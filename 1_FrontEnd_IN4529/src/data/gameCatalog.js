@@ -101,32 +101,37 @@ export function getInventoryItemMeta(itemId) {
 export const ROLES = {
   Farmer: {
     id: 'Farmer', nameVi: 'Nông Dân', folder: 'Farmer 2/Farmer', price: 0,
+    attackStyle: 'melee',
     banned: [], favorite: null,
-    skillShort: 'Chọt giáo thẳng. Bù Nhìn 2 HP, Combo x2 hồi +1 HP, +25% Vàng.',
+    skillShort: 'Chọt giáo cận chiến. Bù Nhìn 2 HP, Combo x2 hồi +1 HP, +25% Vàng.',
     vfxKey: 'spear_thrust',
   },
   Ranger: {
     id: 'Ranger', nameVi: 'Xạ Thủ', folder: 'Archer 3/Archer', price: 250,
+    attackStyle: 'ranged',
     banned: ['pumpkin'], favorite: 'carrot',
-    skillShort: 'Bắn tên bỏ qua Khiêu Khích & Quái Bay. +15% Crit/Cà Rốt, mở chữ đầu.',
+    skillShort: 'Bắn tên tầm xa bỏ qua Khiêu Khích & Quái Bay. +15% Crit/Cà Rốt, mở chữ đầu.',
     vfxKey: 'arrow_original',
   },
   Assassin: {
     id: 'Assassin', nameVi: 'Sát Thủ', folder: 'Assasin/Assasin', price: 350,
+    attackStyle: 'melee',
     banned: ['watermelon'], maxPumpkins: 2, favorite: 'tomato',
-    skillShort: 'Chém 2 nhát liên hoàn. Đòn đầu x2, né 30%, 10s Thần Tốc (+1 lượt).',
+    skillShort: 'Áp sát chém 2 nhát liên hoàn. Đòn đầu x2, né 30%, 10s Thần Tốc (+1 lượt).',
     vfxKey: 'double_slash',
   },
   Paladin: {
     id: 'Paladin', nameVi: 'Hộ Vệ', folder: 'Tanker/Tanker', price: 450,
+    attackStyle: 'melee',
     banned: ['tomato'], favorite: 'pumpkin',
-    skillShort: 'Kiếm đơn vàng rực. Bí Ngô 6 HP, Combo x3 dựng Khiên Thánh đỡ 100% & phản 1 DMG.',
+    skillShort: 'Lao tới chém kiếm vàng. Bí Ngô 6 HP, Combo x3 dựng Khiên Thánh đỡ 100% & phản 1 DMG.',
     vfxKey: 'sword_gold',
   },
   Mage: {
     id: 'Mage', nameVi: 'Pháp Sư', folder: 'Mage/Mage', price: 550,
+    attackStyle: 'ranged',
     banned: ['potato'], favorite: 'watermelon',
-    skillShort: 'Phép xa bỏ qua Khiêu Khích. 5 hệ (20%/hệ): Lửa, Điện, Thảo, Băng, Phép thuần.',
+    skillShort: 'Phép tầm xa bỏ qua Khiêu Khích. 5 hệ (20%/hệ): Lửa, Điện, Thảo, Băng, Phép thuần.',
     vfxKey: 'arcane_missiles',
   },
 };
@@ -165,61 +170,269 @@ export const COMBAT_ITEMS = [
 ];
 
 // Từ điển 24 Hiệu Ứng Buff / Debuff / Trạng Thái (100% đường dẫn PNG thật đã kiểm chứng — 0 ảnh lỗi!)
+// Mỗi hiệu ứng gắn đầy đủ danh sách `sources` ({ kind: 'role' | 'item' | 'monster', id, note? }) để tra cứu trong Sách Bách Khoa!
 export const EFFECT_GUIDE = [
   // --- TRANG 1: 12 BUFFS & ĐẶC TÍNH CHIẾN ĐẤU ---
-  { key: 'shield',        type: 'Buff',   name: 'Holy / Shell Shield',  icon: '/assets/Effect/BuffsAndDebuffs/Buffs/defense_boost.png',                         desc: 'Chặn 100% sát thương đòn đánh tiếp theo (Khiên Thánh Hộ Vệ phản thêm 1 DMG).' },
-  { key: 'atk_boost',     type: 'Buff',   name: 'Power Surge (x2/x3)',  icon: '/assets/Effect/BuffsAndDebuffs/Buffs/attack_boost.png',                          desc: 'Nhân sát thương đòn đánh kế tiếp (Blood Rage x3 / Mushroom x2 / Đòn đầu Sát Thủ).' },
-  { key: 'crit_up',       type: 'Buff',   name: 'Eagle Crit (+15%)',    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/critical_boost.png',                        desc: 'Tăng +15% tỉ lệ nổ Chí Mạng Double Shot của Xạ Thủ theo mỗi quả Cà Rốt.' },
-  { key: 'swiftness',     type: 'Buff',   name: 'Blitz Speed (10s)',    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/swiftness.png',                             desc: 'Ám Sát Thần Tốc: giải đúng từ trong 10s được thưởng thêm +1 lượt đánh.' },
-  { key: 'regen',         type: 'Buff',   name: 'Nature Regen',         icon: '/assets/Effect/BuffsAndDebuffs/Buffs/regeneration.png',                          desc: 'Hồi máu nông sản (Nông Dân Combo x2, Pháp Sư hệ Thảo, hoặc Đom Đóm Wisp).' },
-  { key: 'immunity',      type: 'Buff',   name: 'Antidote Resistance',  icon: '/assets/Effect/BuffsAndDebuffs/Buffs/negative_status_resistance.png',            desc: 'Miễn nhiễm hoàn toàn Độc, Thiêu Đốt, Băng & Mù gợi ý trong 2 lượt.' },
-  { key: 'element_boost', type: 'Buff',   name: 'Five Elements Surge',  icon: '/assets/Effect/BuffsAndDebuffs/Buffs/element_boost.png',                         desc: 'Pháp Sư kích hoạt ngẫu nhiên 5 hệ (20%/hệ): Lửa, Điện, Thảo, Băng, Phép thuần.' },
-  { key: 'lucky_boost',   type: 'Buff',   name: 'Fortune Bonus (Gold)', icon: '/assets/Effect/BuffsAndDebuffs/Buffs/lucky_boost.png',                           desc: 'Tăng Vàng/EXP thưởng (Nông Dân +25%, Nhẫn Vàng Lục Bảo x2, Chìa Đồng +30G).' },
-  { key: 'thorns_buff',   type: 'Buff',   name: 'Thorn / Shock Guard',  icon: '/assets/Effect/BuffsAndDebuffs/Spells/thorn_vine_spell.png',                     desc: 'Phản sát thương lại kẻ tấn công cận chiến (Iron Thorn Ring -2 DMG / Sứa Điện -1 DMG).' },
-  { key: 'divine_guard',  type: 'Buff',   name: 'Scarecrow / Angel',    icon: '/assets/Effect/BuffsAndDebuffs/Spells/divine_protection_spell.png',              desc: 'Bù Nhìn Rơm đỡ hộ 2 HP cho Nông Dân hoặc Thiên Thần hồi sinh 100% 3 quả.' },
-  { key: 'taunt',         type: 'Enemy',  name: 'Taunt (Khiêu Khích)',  icon: '/assets/Effect/BuffsAndDebuffs/Buffs/knockback_resistance.png',                  desc: 'Xương Kiếm Sĩ buộc đòn cận chiến đánh nó trước (Xạ Thủ/Pháp Sư xuyên qua).' },
-  { key: 'stealth',       type: 'Enemy',  name: 'Stealth (Tàng Hình)',  icon: '/assets/Effect/BuffsAndDebuffs/Buffs/ghost_form_(physical_damage_immunity).png', desc: 'Bóng Ma tàng hình không thể chọn khi ⏱️ > 1. Dùng True Sight Eye hoặc Sét lan!' },
+  {
+    key: 'shield', type: 'Buff', name: 'Holy / Shell Shield',
+    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/defense_boost.png',
+    desc: 'Chặn 100% sát thương đòn đánh tiếp theo (Khiên Thánh Hộ Vệ phản thêm 1 DMG).',
+    sources: [
+      { kind: 'role', id: 'Paladin', note: 'Combo x3' },
+      { kind: 'item', id: 'turtle_shell_shield', note: '+2 Khiên' },
+      { kind: 'monster', id: 'slime-golden-hour', note: '1 Giáp' },
+      { kind: 'monster', id: 'stone_dragon_boss', note: 'Giáp 70%/35% HP' },
+    ],
+  },
+  {
+    key: 'atk_boost', type: 'Buff', name: 'Power Surge (x2/x3)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/attack_boost.png',
+    desc: 'Nhân sát thương đòn đánh kế tiếp (Blood Rage x3 / Mushroom x2 / Đòn đầu Sát Thủ).',
+    sources: [
+      { kind: 'role', id: 'Assassin', note: 'Đòn đầu Wave x2' },
+      { kind: 'item', id: 'blood_rage_flask', note: 'x3 DMG' },
+      { kind: 'item', id: 'spotted_mushroom', note: '50% x2 DMG' },
+    ],
+  },
+  {
+    key: 'crit_up', type: 'Buff', name: 'Eagle Crit (+15%)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/critical_boost.png',
+    desc: 'Tăng +15% tỉ lệ nổ Chí Mạng Double Shot của Xạ Thủ theo mỗi quả Cà Rốt.',
+    sources: [
+      { kind: 'role', id: 'Ranger', note: '+15%/Cà Rốt' },
+      { kind: 'item', id: 'master_quill_ink', note: 'Giải & Crit ngay' },
+    ],
+  },
+  {
+    key: 'swiftness', type: 'Buff', name: 'Blitz Speed (10s)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/swiftness.png',
+    desc: 'Ám Sát Thần Tốc: giải đúng từ trong 10s được thưởng thêm +1 lượt đánh.',
+    sources: [
+      { kind: 'role', id: 'Assassin', note: 'Giải <=10s' },
+      { kind: 'item', id: 'orange_haste_vial', note: 'Reset 10s Blitz' },
+    ],
+  },
+  {
+    key: 'regen', type: 'Buff', name: 'Nature Regen',
+    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/regeneration.png',
+    desc: 'Hồi máu nông sản (Nông Dân Combo x2, Pháp Sư hệ Thảo, vật phẩm hồi máu, hoặc Đom Đóm Wisp).',
+    sources: [
+      { kind: 'role', id: 'Farmer', note: 'Combo x2 (+1 HP)' },
+      { kind: 'role', id: 'Mage', note: 'Hệ Thảo (+1 HP)' },
+      { kind: 'item', id: 'small_health_potion', note: '+1 HP' },
+      { kind: 'item', id: 'sparkling_tonic', note: '+1 HP & Combo' },
+      { kind: 'item', id: 'health_jar', note: '+3 HP' },
+      { kind: 'item', id: 'spotted_mushroom', note: '50% +3 HP' },
+      { kind: 'item', id: 'mystery_pink_berry', note: 'Ngẫu nhiên' },
+      { kind: 'monster', id: 'wisp', note: 'Hồi đồng minh' },
+      { kind: 'monster', id: 'slime-neon-pink', note: 'Hút máu' },
+      { kind: 'monster', id: 'ghost-neon-pink', note: 'Hút hồn' },
+    ],
+  },
+  {
+    key: 'immunity', type: 'Buff', name: 'Antidote Resistance',
+    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/negative_status_resistance.png',
+    desc: 'Miễn nhiễm hoàn toàn Độc, Thiêu Đốt, Băng & Mù gợi ý trong 2 lượt.',
+    sources: [
+      { kind: 'item', id: 'green_antidote', note: 'Miễn nhiễm 2 lượt' },
+    ],
+  },
+  {
+    key: 'element_boost', type: 'Buff', name: 'Five Elements Surge',
+    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/element_boost.png',
+    desc: 'Pháp Sư kích hoạt ngẫu nhiên 5 hệ (20%/hệ): Lửa, Điện, Thảo, Băng, Phép thuần.',
+    sources: [
+      { kind: 'role', id: 'Mage', note: 'Nội tại 5 hệ' },
+    ],
+  },
+  {
+    key: 'lucky_boost', type: 'Buff', name: 'Fortune Bonus (Gold)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/lucky_boost.png',
+    desc: 'Tăng Vàng/EXP thưởng (Nông Dân +25%, Nhẫn Vàng Lục Bảo x2, Chìa Đồng +30G).',
+    sources: [
+      { kind: 'role', id: 'Farmer', note: '+25% Vàng' },
+      { kind: 'item', id: 'emerald_gold_ring', note: 'x2 Vàng & EXP' },
+      { kind: 'item', id: 'rusty_bronze_key', note: '+30G khi thắng' },
+      { kind: 'monster', id: 'slime-golden-hour', note: 'Thưởng thêm Vàng' },
+    ],
+  },
+  {
+    key: 'thorns_buff', type: 'Buff', name: 'Thorn / Shock Guard',
+    icon: '/assets/Effect/BuffsAndDebuffs/Spells/thorn_vine_spell.png',
+    desc: 'Phản sát thương lại kẻ tấn công cận chiến (Iron Thorn Ring -2 DMG / Sứa Điện -1 DMG).',
+    sources: [
+      { kind: 'item', id: 'iron_thorn_ring', note: 'Phản 2 DMG (2T)' },
+      { kind: 'monster', id: 'jellyfish', note: 'Phản 1 DMG' },
+      { kind: 'monster', id: 'jellyfish-glacial-blue', note: 'Phản 1 DMG' },
+    ],
+  },
+  {
+    key: 'divine_guard', type: 'Buff', name: 'Scarecrow / Angel',
+    icon: '/assets/Effect/BuffsAndDebuffs/Spells/divine_protection_spell.png',
+    desc: 'Bù Nhìn Rơm đỡ hộ 2 HP cho Nông Dân hoặc Thiên Thần hồi sinh 100% 3 quả.',
+    sources: [
+      { kind: 'role', id: 'Farmer', note: 'Bù Nhìn 2 HP' },
+      { kind: 'item', id: 'angel_wings_elixir', note: 'Hồi sinh 100%' },
+      { kind: 'item', id: 'health_jar', note: 'Vá Bù Nhìn' },
+    ],
+  },
+  {
+    key: 'taunt', type: 'Enemy', name: 'Taunt (Khiêu Khích)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/knockback_resistance.png',
+    desc: 'Xương Kiếm Sĩ buộc đòn cận chiến đánh nó trước (Xạ Thủ/Pháp Sư xuyên qua).',
+    sources: [
+      { kind: 'monster', id: 'skeleton_swordsman', note: 'Khiêu Khích' },
+    ],
+  },
+  {
+    key: 'stealth', type: 'Enemy', name: 'Stealth (Tàng Hình)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Buffs/ghost_form_(physical_damage_immunity).png',
+    desc: 'Bóng Ma tàng hình không thể chọn khi ⏱️ > 1. Dùng True Sight Eye hoặc Sét lan!',
+    sources: [
+      { kind: 'monster', id: 'ghost', note: 'Tàng Hình' },
+      { kind: 'monster', id: 'ghost-glacial-blue', note: 'Tàng Hình' },
+      { kind: 'monster', id: 'ghost-neon-pink', note: 'Tàng Hình' },
+    ],
+  },
 
   // --- TRANG 2: 12 DEBUFFS & NGUYÊN TỐ LỬA / BĂNG / ĐIỆN / ĐỘC ---
-  { key: 'burning',       type: 'Debuff', name: 'Burning (Thiêu Đốt)',  icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/on_fire_(burning).png',                   desc: 'Lửa thiêu đốt gây -1 HP đầu lượt (Pháp Sư Cầu Lửa, Nấm Nổ, Boss Rồng Đá)!' },
-  { key: 'frozen',        type: 'Debuff', name: 'Frozen (Đóng Băng)',   icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/frozen.png',                              desc: 'Đóng băng cứng toàn thân: hoãn +1/+2 lượt đánh của quái (Pháp Sư Băng / Frost Vial)!' },
-  { key: 'slowed',        type: 'Debuff', name: 'Frost Chill (-5/10s)', icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/slowed.png',                              desc: 'Hơi lạnh băng giá từ Slime/Ếch/Ma Băng cắt -5s đến -10s lượt ghép từ kế tiếp!' },
-  { key: 'poison',        type: 'Debuff', name: 'Poisoned (Trúng Độc)', icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/poisoned.png',                            desc: 'Trúng độc từ Nhện Hang / Slime Độc: mất -1 HP cuối lượt. Giải bằng Antidote!' },
-  { key: 'acid',          type: 'Debuff', name: 'Acid Bleed (-1/turn)', icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/bleeding.png',                            desc: 'Bình Axit ăn mòn vĩnh viễn -1 HP mỗi lượt lên quái cho tới khi bị tiêu diệt!' },
-  { key: 'paralyzed',     type: 'Debuff', name: 'Shocked (Sốc Điện)',   icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/paralyzed.png',                           desc: 'Sét đánh lan giật tê liệt quái kế bên (-1 HP & ép Bóng Ma lộ hình ngay)!' },
-  { key: 'blind',         type: 'Debuff', name: 'Blinded Clue',         icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/blinded.png',                             desc: 'Mắt Quỷ làm mờ gợi ý tiếng Việt 1 lượt. Bấm Gợi ý VN hoặc uống Antidote.' },
-  { key: 'hidden_char',   type: 'Debuff', name: 'Shadow Confused',      icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/confused.png',                            desc: 'Pháp Sư Bóng Tối che ẩn 1 ký tự trên ô đáp án (vẫn giữ khung để tự đoán).' },
-  { key: 'stunned',       type: 'Debuff', name: 'Bear Trap Stun',       icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/stunned.png',                             desc: 'Bị Bẫy Gấu Sắt trói chặt: vô hiệu hóa Khiêu Khích & kéo Quái Bay xuống đất!' },
-  { key: 'armor_break',   type: 'Debuff', name: 'Armor Shattered',      icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/defense_down.png',                        desc: 'Phá vỡ Giáp Vàng / Giáp Nham Thạch Boss bằng Piercing Arrow hoặc Phép Thuần!' },
-  { key: 'cursed',        type: 'Enemy',  name: 'Boss Rage Curse',      icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/cursed_(disarmed+silenced).png',          desc: 'Rồng Đá Cổ Đại dưới 40% HP nổi Cuồng Nộ: đánh mỗi lượt (1T) & cắt còn 30s!' },
-  { key: 'time_freeze',   type: 'Buff',   name: 'Void Time Freeze',     icon: '/assets/Effect/BuffsAndDebuffs/Spells/ice_spell.png',                            desc: 'Đồng Hồ Hư Không đóng băng tuyệt đối đồng hồ đếm ngược 60s suốt lượt hiện tại!' },
+  {
+    key: 'burning', type: 'Debuff', name: 'Burning (Thiêu Đốt)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/on_fire_(burning).png',
+    desc: 'Lửa thiêu đốt gây -1 HP đầu lượt (Pháp Sư Cầu Lửa, Nấm Nổ, Boss Rồng Đá)!',
+    sources: [
+      { kind: 'role', id: 'Mage', note: 'Hệ Lửa (20%)' },
+      { kind: 'monster', id: 'explosive_shroom', note: 'Nổ lửa AoE' },
+      { kind: 'monster', id: 'stone_dragon_boss', note: 'Thổi Lửa' },
+    ],
+  },
+  {
+    key: 'frozen', type: 'Debuff', name: 'Frozen (Đóng Băng)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/frozen.png',
+    desc: 'Đóng băng cứng toàn thân: hoãn +1/+2 lượt đánh của quái (Pháp Sư Băng / Frost Vial)!',
+    sources: [
+      { kind: 'role', id: 'Mage', note: 'Hệ Băng (+1T)' },
+      { kind: 'item', id: 'frost_freeze_vial', note: 'Đóng băng toàn sân' },
+      { kind: 'item', id: 'mystery_pink_berry', note: 'Ngẫu nhiên' },
+    ],
+  },
+  {
+    key: 'slowed', type: 'Debuff', name: 'Frost Chill (-5/10s)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/slowed.png',
+    desc: 'Hơi lạnh băng giá từ Slime/Ếch/Ma Băng cắt -5s đến -10s lượt ghép từ kế tiếp!',
+    sources: [
+      { kind: 'monster', id: 'slime-glacial-blue', note: '-5s' },
+      { kind: 'monster', id: 'frog-glacial-blue', note: '-10s' },
+      { kind: 'monster', id: 'ghost-glacial-blue', note: '-10s' },
+      { kind: 'monster', id: 'jellyfish-glacial-blue', note: '-10s' },
+      { kind: 'monster', id: 'flying-skull-glacial-blue', note: '-10s' },
+    ],
+  },
+  {
+    key: 'poison', type: 'Debuff', name: 'Poisoned (Trúng Độc)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/poisoned.png',
+    desc: 'Trúng độc từ Nhện Hang / Slime Độc: mất -1 HP cuối lượt. Giải bằng Antidote!',
+    sources: [
+      { kind: 'monster', id: 'slime-toxic-green', note: 'Độc -1 HP' },
+      { kind: 'monster', id: 'cave_spider', note: 'Cắn độc' },
+      { kind: 'monster', id: 'flying-skull-toxic-green', note: 'Phun độc' },
+      { kind: 'item', id: 'spotted_mushroom', note: '50% tự trúng độc' },
+    ],
+  },
+  {
+    key: 'acid', type: 'Debuff', name: 'Acid Bleed (-1/turn)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/bleeding.png',
+    desc: 'Bình Axit ăn mòn vĩnh viễn -1 HP mỗi lượt lên quái cho tới khi bị tiêu diệt!',
+    sources: [
+      { kind: 'item', id: 'toxic_acid_flask', note: '-1 HP mỗi lượt' },
+    ],
+  },
+  {
+    key: 'paralyzed', type: 'Debuff', name: 'Shocked (Sốc Điện)',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/paralyzed.png',
+    desc: 'Sét đánh lan giật tê liệt quái kế bên (-1 HP & ép Bóng Ma lộ hình ngay)!',
+    sources: [
+      { kind: 'role', id: 'Mage', note: 'Hệ Điện (20%)' },
+    ],
+  },
+  {
+    key: 'blind', type: 'Debuff', name: 'Blinded Clue',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/blinded.png',
+    desc: 'Mắt Quỷ làm mờ gợi ý tiếng Việt 1 lượt. Bấm Gợi ý VN hoặc uống Antidote.',
+    sources: [
+      { kind: 'monster', id: 'eyeball', note: 'Bắn laser làm mờ' },
+    ],
+  },
+  {
+    key: 'hidden_char', type: 'Debuff', name: 'Shadow Confused',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/confused.png',
+    desc: 'Pháp Sư Bóng Tối che ẩn 1 ký tự trên ô đáp án (vẫn giữ khung để tự đoán).',
+    sources: [
+      { kind: 'monster', id: 'shadow_mage', note: 'Ẩn 1 chữ cái' },
+      { kind: 'monster', id: 'flying-skull-arcane-violet', note: 'Ẩn 1 chữ cái' },
+    ],
+  },
+  {
+    key: 'stunned', type: 'Debuff', name: 'Bear Trap Stun',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/stunned.png',
+    desc: 'Bị Bẫy Gấu Sắt trói chặt: vô hiệu hóa Khiêu Khích & kéo Quái Bay xuống đất!',
+    sources: [
+      { kind: 'item', id: 'iron_bear_trap', note: 'Phá Taunt & hạ Bay' },
+    ],
+  },
+  {
+    key: 'armor_break', type: 'Debuff', name: 'Armor Shattered',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/defense_down.png',
+    desc: 'Phá vỡ Giáp Vàng / Giáp Nham Thạch Boss bằng Piercing Arrow hoặc Phép Thuần!',
+    sources: [
+      { kind: 'item', id: 'piercing_arrow', note: 'Phá sạch Giáp' },
+      { kind: 'role', id: 'Mage', note: 'Phép Thuần xuyên giáp' },
+    ],
+  },
+  {
+    key: 'cursed', type: 'Enemy', name: 'Boss Rage Curse',
+    icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/cursed_(disarmed+silenced).png',
+    desc: 'Rồng Đá Cổ Đại dưới 40% HP nổi Cuồng Nộ: đánh mỗi lượt (1T) & cắt còn 30s!',
+    sources: [
+      { kind: 'monster', id: 'stone_dragon_boss', note: 'Cuồng Nộ <40% HP' },
+    ],
+  },
+  {
+    key: 'time_freeze', type: 'Buff', name: 'Void Time Freeze',
+    icon: '/assets/Effect/BuffsAndDebuffs/Spells/ice_spell.png',
+    desc: 'Đồng Hồ Hư Không đóng băng tuyệt đối đồng hồ đếm ngược 60s suốt lượt hiện tại!',
+    sources: [
+      { kind: 'item', id: 'void_hourglass', note: 'Đóng băng 60s' },
+    ],
+  },
 ];
 
 // Danh mục 12 Chủng tộc Quái & Biến thể Màu (khớp Monster2D/ & Effect/Combat/)
+// attackStyle: 'melee' (lao áp sát Hero tung đòn rồi bật về) | 'ranged' (đứng xa tụ lực & phóng đạn/tia/phép!)
 export const MONSTER_DEFS = {
-  slime:                { code: 'slime',                name: 'Slime Hang',        hp: 2, timer: 2, dmg: 1, img: '/assets/Monster2D/Slime/slime.png',                 json: '/assets/Monster2D/Slime/slime.json',                 vfx: 'ground_slam',      skill: 'Quái cơ bản nhảy húc 1 DMG.', counter: 'Đánh thường bằng mọi chức vụ.' },
-  'slime-glacial-blue': { code: 'slime-glacial-blue',   name: 'Slime Băng',        hp: 3, timer: 2, dmg: 1, img: '/assets/Monster2D/Slime/slime-glacial-blue.png',    json: '/assets/Monster2D/Slime/slime-glacial-blue.json',    vfx: 'snowflake_burst',  cutSec: 5, skill: 'Nhầy băng gây 1 DMG & cắt 5s lượt kế.', counter: 'Dùng Espresso Shot hoặc kết liễu nhanh.' },
-  'slime-golden-hour':  { code: 'slime-golden-hour',    name: 'Slime Giáp Vàng',   hp: 3, timer: 2, dmg: 1, armor: 1, img: '/assets/Monster2D/Slime/slime-golden-hour.png', json: '/assets/Monster2D/Slime/slime-golden-hour.json', vfx: 'ground_slam', skill: 'Có 1 tầng Giáp Vàng; hạ xong +50% Vàng.', counter: 'Phá giáp bằng 1 đòn rồi dồn sát thương.' },
-  'slime-toxic-green':  { code: 'slime-toxic-green',    name: 'Slime Độc',         hp: 3, timer: 2, dmg: 1, poison: true, img: '/assets/Monster2D/Slime/slime-toxic-green.png', json: '/assets/Monster2D/Slime/slime-toxic-green.json', vfx: 'toxic_puddle', skill: 'Gây 1 DMG + Trúng Độc (-1 HP lượt sau).', counter: 'Uống Green Antidote giải độc.' },
-  'slime-neon-pink':    { code: 'slime-neon-pink',      name: 'Slime Hút Máu',     hp: 3, timer: 2, dmg: 1, lifesteal: true, img: '/assets/Monster2D/Slime/slime-neon-pink.png', json: '/assets/Monster2D/Slime/slime-neon-pink.json', vfx: 'arcane_beam_pink', skill: 'Đánh trúng tự hút máu hồi +1 HP.', counter: 'Dồn Combo hạ dứt điểm trong 1–2 lượt.' },
-  frog:                 { code: 'frog',                 name: 'Ếch Đầm Lầy',       hp: 2, timer: 1, dmg: 1, img: '/assets/Monster2D/Frog/frog.png',                   json: '/assets/Monster2D/Frog/frog.json',                   vfx: 'sword_slash_green',skill: 'Cực nhanh — đánh liên tục mỗi lượt (⏱️ 1).', counter: 'Ưu tiên hạ trước hoặc dùng Frost Freeze.' },
-  'frog-glacial-blue':  { code: 'frog-glacial-blue',    name: 'Ếch Băng Tốc',      hp: 3, timer: 1, dmg: 1, cutSec: 10, img: '/assets/Monster2D/Frog/frog-glacial-blue.png', json: '/assets/Monster2D/Frog/frog-glacial-blue.json', vfx: 'ice_spikes', skill: 'Đánh mỗi lượt (⏱️ 1) & cắt 10s lượt kế.', counter: 'Dùng Iron Thorn Ring phản 2 DMG hoặc hạ sớm.' },
-  skeleton_swordsman:   { code: 'skeleton_swordsman',   name: 'Xương Kiếm Sĩ',     hp: 3, timer: 2, dmg: 1, taunt: true, img: '/assets/Monster2D/skeleton_swordsman/idle.png', vfx: 'sword_slash_blue', skill: 'Khiêu Khích (Taunt) buộc cận chiến đánh trước.', counter: 'Dùng Xạ Thủ/Pháp Sư bắn xuyên hoặc Iron Bear Trap.' },
-  cave_spider:          { code: 'cave_spider',          name: 'Nhện Hang Độc',     hp: 2, timer: 2, dmg: 1, poison: true, img: '/assets/Monster2D/cave_spider/cave_spider.png', vfx: 'toxic_puddle', skill: 'Cắn gây Trúng Độc (-1 HP lượt sau).', counter: 'Dùng Green Antidote hoặc hạ nhanh.' },
-  explosive_shroom:     { code: 'explosive_shroom',     name: 'Nấm Cảm Tử',        hp: 2, timer: 3, dmg: 2, bomb: true, burn: true, img: '/assets/Monster2D/explosive_shroom/explosive_shroom.png', vfx: 'small_explosion', skill: 'Hết 3 lượt tự nổ lửa AoE gây 2 DMG + Thiêu Đốt!', counter: 'Dồn sát thương gỡ bom trước khi ⏱️ về 0.' },
-  ghost:                { code: 'ghost',                name: 'Bóng Ma Hang',      hp: 2, timer: 2, dmg: 1, stealth: true, img: '/assets/Monster2D/Ghost/ghost.png',          json: '/assets/Monster2D/Ghost/ghost.json',                 vfx: 'smoke_bomb',       skill: 'Tàng Hình không chọn được khi ⏱️ > 1.', counter: 'Chờ lộ diện (⏱️ 1), True Sight Eye, hoặc Sét lan.' },
-  'ghost-glacial-blue': { code: 'ghost-glacial-blue',   name: 'Bóng Ma Băng',      hp: 3, timer: 2, dmg: 1, stealth: true, cutSec: 10, img: '/assets/Monster2D/Ghost/ghost-glacial-blue.png', json: '/assets/Monster2D/Ghost/ghost-glacial-blue.json', vfx: 'smoke_bomb', skill: 'Tàng Hình & cắt 10s khi tấn công.', counter: 'Dùng True Sight Eye ép hiện hình.' },
-  'ghost-neon-pink':    { code: 'ghost-neon-pink',      name: 'Bóng Ma Hút Hồn',   hp: 3, timer: 2, dmg: 1, stealth: true, lifesteal: true, img: '/assets/Monster2D/Ghost/ghost-neon-pink.png', json: '/assets/Monster2D/Ghost/ghost-neon-pink.json', vfx: 'smoke_bomb', skill: 'Tàng Hình & hút máu hồi +1 HP.', counter: 'Dùng True Sight Eye rồi dồn sát thương.' },
-  jellyfish:            { code: 'jellyfish',            name: 'Sứa Điện',          hp: 3, timer: 2, dmg: 1, thorns: true, img: '/assets/Monster2D/Jellyfish/jellyfish.png',  json: '/assets/Monster2D/Jellyfish/jellyfish.json',         vfx: 'zap_hit',          skill: 'Phản Sốc Điện (-1 HP với đòn cận chiến).', counter: 'Xạ Thủ/Pháp Sư đánh xa hoặc Khiên Thánh Hộ Vệ.' },
-  'jellyfish-glacial-blue': { code: 'jellyfish-glacial-blue', name: 'Sứa Điện Băng', hp: 4, timer: 2, dmg: 1, thorns: true, cutSec: 10, img: '/assets/Monster2D/Jellyfish/jellyfish-glacial-blue.png', json: '/assets/Monster2D/Jellyfish/jellyfish-glacial-blue.json', vfx: 'thunderclap', skill: 'Phản Điện cận chiến & đóng băng cắt 10s.', counter: 'Đánh tầm xa hoặc bật Khiên Mai Rùa.' },
-  eyeball:              { code: 'eyeball',              name: 'Mắt Quỷ',           hp: 3, timer: 2, dmg: 1, blind: true, pierceScarecrow: true, img: '/assets/Monster2D/Eye/eyeball.png', json: '/assets/Monster2D/Eye/eyeball.json', vfx: 'arcane_beam', skill: 'Bắn laser xuyên Bù Nhìn & làm mờ gợi ý 1 lượt.', counter: 'Uống Antidote hoặc bấm nút Gợi ý VN [H].' },
-  wisp:                 { code: 'wisp',                 name: 'Đom Đóm Hồi Sinh',  hp: 2, timer: 2, dmg: 0, healer: true, img: '/assets/Monster2D/Wisp/wisp.png',            json: '/assets/Monster2D/Wisp/wisp.json',                   vfx: 'heal_aoe',         skill: 'Hồi +1 HP cho đồng minh bị thương nặng nhất.', counter: 'Bắn tỉa hạ Đom Đóm đầu tiên!' },
-  'flying-skull':       { code: 'flying-skull',         name: 'Đầu Lâu Bay',       hp: 3, timer: 2, dmg: 1, flying: true, img: '/assets/Monster2D/Skull/flying-skull.png',   json: '/assets/Monster2D/Skull/flying-skull.json',          vfx: 'meteor',           skill: 'Trên không né 50% cận chiến (hạ cánh 1 lượt sau khi đánh).', counter: 'Xạ Thủ/Pháp Sư bắn trúng 100%, hoặc Iron Bear Trap.' },
-  'flying-skull-glacial-blue': { code: 'flying-skull-glacial-blue', name: 'Đầu Lâu Băng', hp: 3, timer: 2, dmg: 1, flying: true, cutSec: 10, img: '/assets/Monster2D/Skull/flying-skull-glacial-blue.png', json: '/assets/Monster2D/Skull/flying-skull-glacial-blue.json', vfx: 'icicle_fall', skill: 'Bay né 50% cận chiến & cắt 10s.', counter: 'Dùng Xạ Thủ, Pháp Sư hoặc Bear Trap.' },
-  'flying-skull-toxic-green':  { code: 'flying-skull-toxic-green',  name: 'Đầu Lâu Độc',  hp: 4, timer: 2, dmg: 1, flying: true, poison: true, img: '/assets/Monster2D/Skull/flying-skull-toxic-green.png', json: '/assets/Monster2D/Skull/flying-skull-toxic-green.json', vfx: 'meteor_green', skill: 'Bay né 50% & phun độc (-1 HP).', counter: 'Bắn xa & mang Green Antidote.' },
-  'flying-skull-arcane-violet':{ code: 'flying-skull-arcane-violet',name: 'Đầu Lâu Tím',  hp: 4, timer: 2, dmg: 1, flying: true, hideChar: true, img: '/assets/Monster2D/Skull/flying-skull-arcane-violet.png', json: '/assets/Monster2D/Skull/flying-skull-arcane-violet.json', vfx: 'meteor_purple', skill: 'Bay né 50% & ẩn 1 ký tự ô chữ.', counter: 'True Sight Eye hoặc bắn xa hạ nhanh.' },
-  shadow_mage:          { code: 'shadow_mage',          name: 'Pháp Sư Bóng Tối',  hp: 4, timer: 2, dmg: 1, hideChar: true, img: '/assets/Monster2D/shadow_mage/shadow_mage.png', vfx: 'implosion', skill: 'Che biến mất ký tự trên 1 ô chữ (vẫn giữ khung).', counter: 'Đoán theo ngữ cảnh hoặc dùng True Sight Eye.' },
-  stone_dragon_boss:    { code: 'stone_dragon_boss',    name: 'Rồng Đá Cổ Đại',    hp: 25, timer: 2, dmg: 2, boss: true, burn: true, img: '/assets/Monster2D/stone_dragon_boss/stone_dragon_boss.png', vfx: 'fire_breath', skill: 'Thổi Lửa & Địa Chấn (2 DMG). 70%/35% HP bật Giáp Đá. <40% HP Cuồng Nộ (⏱️ 1, 30s)!', counter: 'Mang Bí Ngô/Dưa Hấu, Piercing Arrow phá giáp & Blood Rage dồn!' },
+  slime:                { code: 'slime',                name: 'Slime Hang',        hp: 2, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 36, img: '/assets/Monster2D/Slime/slime.png',                 json: '/assets/Monster2D/Slime/slime.json',                 vfx: 'ground_slam',        skill: 'Quái cận chiến nhảy húc 1 DMG.', counter: 'Đánh thường bằng mọi chức vụ.' },
+  'slime-glacial-blue': { code: 'slime-glacial-blue',   name: 'Slime Băng',        hp: 3, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 36, img: '/assets/Monster2D/Slime/slime-glacial-blue.png',    json: '/assets/Monster2D/Slime/slime-glacial-blue.json',    vfx: 'frost_nova_blue',    impactVfx: 'snowflake_burst', cutSec: 5, skill: 'Nhảy húc băng gây 1 DMG & cắt 5s lượt kế.', counter: 'Dùng Espresso Shot hoặc kết liễu nhanh.' },
+  'slime-golden-hour':  { code: 'slime-golden-hour',    name: 'Slime Giáp Vàng',   hp: 3, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 38, armor: 1, img: '/assets/Monster2D/Slime/slime-golden-hour.png', json: '/assets/Monster2D/Slime/slime-golden-hour.json', vfx: 'ground_slam',        impactVfx: 'coin_spin', skill: 'Có 1 tầng Giáp Vàng; hạ xong +50% Vàng.', counter: 'Phá giáp bằng 1 đòn rồi dồn sát thương.' },
+  'slime-toxic-green':  { code: 'slime-toxic-green',    name: 'Slime Độc',         hp: 3, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 36, poison: true, img: '/assets/Monster2D/Slime/slime-toxic-green.png', json: '/assets/Monster2D/Slime/slime-toxic-green.json', vfx: 'toxic_puddle',       skill: 'Nhảy phun độc gây 1 DMG + Trúng Độc (-1 HP lượt sau).', counter: 'Uống Green Antidote giải độc.' },
+  'slime-neon-pink':    { code: 'slime-neon-pink',      name: 'Slime Hút Máu',     hp: 3, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 36, lifesteal: true, img: '/assets/Monster2D/Slime/slime-neon-pink.png', json: '/assets/Monster2D/Slime/slime-neon-pink.json', vfx: 'sword_pink',         impactVfx: 'arcane_missiles_pink', skill: 'Nhảy cắn hút máu hồi +1 HP.', counter: 'Dồn Combo hạ dứt điểm trong 1–2 lượt.' },
+  frog:                 { code: 'frog',                 name: 'Ếch Đầm Lầy',       hp: 2, timer: 1, dmg: 1, attackStyle: 'melee',  hopArc: 52, img: '/assets/Monster2D/Frog/frog.png',                   json: '/assets/Monster2D/Frog/frog.json',                   vfx: 'sword_slash_green',  skill: 'Bật nhảy cận chiến cực nhanh — đánh mỗi lượt (⏱️ 1).', counter: 'Ưu tiên hạ trước hoặc dùng Frost Freeze.' },
+  'frog-glacial-blue':  { code: 'frog-glacial-blue',    name: 'Ếch Băng Tốc',      hp: 3, timer: 1, dmg: 1, attackStyle: 'melee',  hopArc: 52, cutSec: 10, img: '/assets/Monster2D/Frog/frog-glacial-blue.png', json: '/assets/Monster2D/Frog/frog-glacial-blue.json', vfx: 'sword_slash_blue',   impactVfx: 'ice_spikes', skill: 'Bật nhảy đánh mỗi lượt (⏱️ 1) & cắt 10s lượt kế.', counter: 'Dùng Iron Thorn Ring phản 2 DMG hoặc hạ sớm.' },
+  skeleton_swordsman:   { code: 'skeleton_swordsman',   name: 'Xương Kiếm Sĩ',     hp: 3, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 12, taunt: true, img: '/assets/Monster2D/skeleton_swordsman/idle.png', vfx: 'sword_slash_blue',   skill: 'Khiêu Khích (Taunt) lao tới chém cận chiến.', counter: 'Dùng Xạ Thủ/Pháp Sư bắn xuyên hoặc Iron Bear Trap.' },
+  cave_spider:          { code: 'cave_spider',          name: 'Nhện Hang Độc',     hp: 2, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 22, poison: true, img: '/assets/Monster2D/cave_spider/cave_spider.png', vfx: 'sword_slash_green',  impactVfx: 'toxic_puddle', skill: 'Lao sát đất cắn gây Trúng Độc (-1 HP lượt sau).', counter: 'Dùng Green Antidote hoặc hạ nhanh.' },
+  explosive_shroom:     { code: 'explosive_shroom',     name: 'Nấm Cảm Tử',        hp: 2, timer: 3, dmg: 2, attackStyle: 'melee',  hopArc: 28, bomb: true, burn: true, img: '/assets/Monster2D/explosive_shroom/explosive_shroom.png', vfx: 'small_explosion',    impactVfx: 'brazier', skill: 'Hết 3 lượt lao tới tự nổ lửa AoE gây 2 DMG + Thiêu Đốt!', counter: 'Dồn sát thương gỡ bom trước khi ⏱️ về 0.' },
+  ghost:                { code: 'ghost',                name: 'Bóng Ma Hang',      hp: 2, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 8,  trailColor: 'rgba(148,163,184,0.45)', stealth: true, img: '/assets/Monster2D/Ghost/ghost.png',          json: '/assets/Monster2D/Ghost/ghost.json',                 vfx: 'smoke_bomb',         impactVfx: 'double_slash', skill: 'Lướt tàng hình áp sát (không chọn được khi ⏱️ > 1).', counter: 'Chờ lộ diện (⏱️ 1), True Sight Eye, hoặc Sét lan.' },
+  'ghost-glacial-blue': { code: 'ghost-glacial-blue',   name: 'Bóng Ma Băng',      hp: 3, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 8,  trailColor: 'rgba(56,189,248,0.45)',  stealth: true, cutSec: 10, img: '/assets/Monster2D/Ghost/ghost-glacial-blue.png', json: '/assets/Monster2D/Ghost/ghost-glacial-blue.json', vfx: 'frost_breath',       impactVfx: 'ice_shatter', skill: 'Lướt tàng hình áp sát & cắt 10s khi tấn công.', counter: 'Dùng True Sight Eye ép hiện hình.' },
+  'ghost-neon-pink':    { code: 'ghost-neon-pink',      name: 'Bóng Ma Hút Hồn',   hp: 3, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 8,  trailColor: 'rgba(244,114,182,0.45)', stealth: true, lifesteal: true, img: '/assets/Monster2D/Ghost/ghost-neon-pink.png', json: '/assets/Monster2D/Ghost/ghost-neon-pink.json', vfx: 'sword_pink',         impactVfx: 'arcane_missiles_pink', skill: 'Lướt tàng hình áp sát & hút máu hồi +1 HP.', counter: 'Dùng True Sight Eye rồi dồn sát thương.' },
+  jellyfish:            { code: 'jellyfish',            name: 'Sứa Điện',          hp: 3, timer: 2, dmg: 1, attackStyle: 'ranged', thorns: true, img: '/assets/Monster2D/Jellyfish/jellyfish.png',  json: '/assets/Monster2D/Jellyfish/jellyfish.json',         vfx: 'arcane_beam_blue',   impactVfx: 'zap_hit', skill: 'Phóng tia điện tầm xa & Phản Sốc Điện (-1 HP cận chiến).', counter: 'Xạ Thủ/Pháp Sư đánh xa hoặc Khiên Thánh Hộ Vệ.' },
+  'jellyfish-glacial-blue': { code: 'jellyfish-glacial-blue', name: 'Sứa Điện Băng', hp: 4, timer: 2, dmg: 1, attackStyle: 'ranged', thorns: true, cutSec: 10, img: '/assets/Monster2D/Jellyfish/jellyfish-glacial-blue.png', json: '/assets/Monster2D/Jellyfish/jellyfish-glacial-blue.json', vfx: 'ice_lance',          impactVfx: 'thunderclap', skill: 'Phóng thương điện băng tầm xa, phản điện & cắt 10s.', counter: 'Đánh tầm xa hoặc bật Khiên Mai Rùa.' },
+  eyeball:              { code: 'eyeball',              name: 'Mắt Quỷ',           hp: 3, timer: 2, dmg: 1, attackStyle: 'ranged', blind: true, pierceScarecrow: true, img: '/assets/Monster2D/Eye/eyeball.png', json: '/assets/Monster2D/Eye/eyeball.json', vfx: 'arcane_beam',        impactVfx: 'implosion', skill: 'Bắn tia laser tầm xa xuyên Bù Nhìn & làm mờ gợi ý 1 lượt.', counter: 'Uống Antidote hoặc bấm nút Gợi ý VN [H].' },
+  wisp:                 { code: 'wisp',                 name: 'Đom Đóm Hồi Sinh',  hp: 2, timer: 2, dmg: 0, attackStyle: 'ranged', healer: true, img: '/assets/Monster2D/Wisp/wisp.png',            json: '/assets/Monster2D/Wisp/wisp.json',                   vfx: 'arcane_missiles_gold', impactVfx: 'heal_aoe', skill: 'Bắn cầu ánh sáng hồi +1 HP cho đồng minh bị thương nặng nhất.', counter: 'Bắn tỉa hạ Đom Đóm đầu tiên!' },
+  'flying-skull':       { code: 'flying-skull',         name: 'Đầu Lâu Bay',       hp: 3, timer: 2, dmg: 1, attackStyle: 'ranged', flying: true, img: '/assets/Monster2D/Skull/flying-skull.png',   json: '/assets/Monster2D/Skull/flying-skull.json',          vfx: 'meteor',             impactVfx: 'small_explosion', skill: 'Trên không phóng thiên thạch (né 50% cận chiến).', counter: 'Xạ Thủ/Pháp Sư bắn trúng 100%, hoặc Iron Bear Trap.' },
+  'flying-skull-glacial-blue': { code: 'flying-skull-glacial-blue', name: 'Đầu Lâu Băng', hp: 3, timer: 2, dmg: 1, attackStyle: 'ranged', flying: true, cutSec: 10, img: '/assets/Monster2D/Skull/flying-skull-glacial-blue.png', json: '/assets/Monster2D/Skull/flying-skull-glacial-blue.json', vfx: 'meteor_blue',        impactVfx: 'icicle_fall', skill: 'Bay phóng thiên thạch băng & cắt 10s.', counter: 'Dùng Xạ Thủ, Pháp Sư hoặc Bear Trap.' },
+  'flying-skull-toxic-green':  { code: 'flying-skull-toxic-green',  name: 'Đầu Lâu Độc',  hp: 4, timer: 2, dmg: 1, attackStyle: 'ranged', flying: true, poison: true, img: '/assets/Monster2D/Skull/flying-skull-toxic-green.png', json: '/assets/Monster2D/Skull/flying-skull-toxic-green.json', vfx: 'meteor_green',       impactVfx: 'toxic_puddle', skill: 'Bay phóng cầu độc (-1 HP) & né 50% cận chiến.', counter: 'Bắn xa & mang Green Antidote.' },
+  'flying-skull-arcane-violet':{ code: 'flying-skull-arcane-violet',name: 'Đầu Lâu Tím',  hp: 4, timer: 2, dmg: 1, attackStyle: 'ranged', flying: true, hideChar: true, img: '/assets/Monster2D/Skull/flying-skull-arcane-violet.png', json: '/assets/Monster2D/Skull/flying-skull-arcane-violet.json', vfx: 'meteor_purple',      impactVfx: 'implosion', skill: 'Bay phóng cầu tím & ẩn 1 ký tự ô chữ.', counter: 'True Sight Eye hoặc bắn xa hạ nhanh.' },
+  shadow_mage:          { code: 'shadow_mage',          name: 'Pháp Sư Bóng Tối',  hp: 4, timer: 2, dmg: 1, attackStyle: 'ranged', hideChar: true, img: '/assets/Monster2D/shadow_mage/shadow_mage.png', vfx: 'arcane_missiles',    impactVfx: 'implosion', skill: 'Bắn đạn bóng tối tầm xa & che ẩn 1 ký tự trên ô chữ.', counter: 'Đoán theo ngữ cảnh hoặc dùng True Sight Eye.' },
+  stone_dragon_boss:    { code: 'stone_dragon_boss',    name: 'Rồng Đá Cổ Đại',    hp: 25, timer: 2, dmg: 2, attackStyle: 'ranged', boss: true, burn: true, img: '/assets/Monster2D/stone_dragon_boss/stone_dragon_boss.png', vfx: 'fireball',           impactVfx: 'fire_breath', skill: 'Thổi Lửa, Thiên Thạch & Bão Lửa (2 DMG). 70%/35% HP bật Giáp Đá. <40% HP Cuồng Nộ!', counter: 'Mang Bí Ngô/Dưa Hấu, Piercing Arrow phá giáp & Blood Rage dồn!' },
 };
 
 // 10 Màn Đấu Multi-Wave tăng dần 4 bậc (khớp 100% MonsterFactory.cs — 100% nền hang đơn chuẩn Stardew)

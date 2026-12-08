@@ -16,6 +16,6 @@
   <ItemGroup>
     <ProjectReference Include="..\WordFarm.Domain\WordFarm.Domain.csproj" />
     <ProjectReference Include="..\WordFarm.Application\WordFarm.Application.csproj" />
-    <ProjectReference Include="..\..\3_BackEnd_IN4533\WordFarm.Infrastructure\WordFarm.Infrastructure.csproj" />
+    <ProjectReference Include="..\WordFarm.Infrastructure\WordFarm.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

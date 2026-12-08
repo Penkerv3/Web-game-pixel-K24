@@ -1,20 +1,27 @@
-# 5 FARM CROPS (HP) & 24 UNIQUE COMBAT ITEMS BY TIER (`D` → `SS`)
+# 10 FARM CROPS (HP 1-5) & 24 UNIQUE COMBAT ITEMS BY TIER (`D` → `SS`)
 
 > **Ảnh xem trước đầy đủ 24 vật phẩm theo Tier:** `Model/UI/preview_24_items_tiers.png`
 > **Quy tắc ngôn ngữ:** Tài liệu `.md` giải thích tiếng Việt cho dễ đọc; **khi code vào game thật, toàn bộ tên & mô tả vật phẩm hiển thị bằng TIẾNG ANH chuẩn** (đồng bộ với game học tiếng Anh).
-> **Quy tắc phân biệt:** 5 nông sản sống (`Carrot`, `Tomato`, `Potato`, `Watermelon`, `Pumpkin`) CHỈ làm máu (Loadout 3 ô). 24 vật phẩm Balo bên dưới chia 7 bậc **D → C → B → A → S → S+ → SS** với kỹ năng độc nhất!
+> **Quy tắc phân biệt:** 10 nông sản sống (model từ `Model/TemplateObject/crops/`) CHỈ làm máu (Loadout 3 ô, HP 1→5). Quả Tủ **không còn +1 HP**: mang **đủ 3/3 quả Tủ** thì kỹ năng Role được **⭐ Cường Hóa**, còn lại (0–2 quả Tủ) ở bản **Thường** (trừ **Xạ Thủ & Sát Thủ** giữ cơ chế riêng — xem `HERO_ROLES_AND_SKILLS.md`). 24 vật phẩm Balo bên dưới chia 7 bậc **D → SS**!
 
 ---
 
-## PART 1: 5 FARM CROPS (HP LOADOUT ONLY)
+## PART 1: 10 FARM CROPS (HP LOADOUT ONLY)
 
-| # | Crop | Base HP | Growth | Seed Price | Favorite Role (+1 HP) | Banned By |
-| :-: | :--- | :-: | :-: | :-: | :--- | :--- |
-| 1 | **Carrot** | 1 HP | 15s | 10G | Ranger (→ 2 HP, +15% Crit) | None |
-| 2 | **Tomato** | 2 HP | 30s | 25G | Assassin (→ 3 HP) | Paladin |
-| 3 | **Potato** | 3 HP | 45s | 50G | — | Mage |
-| 4 | **Watermelon** | 4 HP | 60s | 90G | Mage (→ 5 HP) | Assassin |
-| 5 | **Pumpkin** | 5 HP | 90s | 150G | Paladin (→ 6 HP) | Ranger *(Assassin max 2)* |
+| # | Crop | Base HP | Growth | Seed Price | Model (`TemplateObject/crops/`) | ⭐ Favorite Of (Empowered) | ❌ Banned By |
+| :-: | :--- | :-: | :-: | :-: | :--- | :--- | :--- |
+| 1 | **Carrot** | 1 HP | 15s | 10G | `carrot/` | Ranger | Alchemist |
+| 2 | **Radish** | 1 HP | 15s | 10G | `radish/` | Trapper | Blacksmith |
+| 3 | **Tomato** | 2 HP | 30s | 25G | `tomato/` | Assassin | Paladin |
+| 4 | **Beetroot** | 2 HP | 30s | 25G | `beetroot/` | Alchemist | Trapper |
+| 5 | **Potato** | 3 HP | 45s | 50G | `potato/` | — (trung lập) | Mage |
+| 6 | **Eggplant** | 3 HP | 45s | 50G | `eggplant/` | Bard | Cleric |
+| 7 | **Watermelon** | 4 HP | 60s | 90G | `Free_pixel_food_16x16/Icons/fruit_watermelon.png` (chỉ có icon tĩnh) | Mage | Assassin |
+| 8 | **Broccoli** | 4 HP | 60s | 90G | `broccoli/` | Blacksmith | Bard |
+| 9 | **Pumpkin** | 5 HP | 90s | 150G | `pumpkin/` | Paladin | Ranger |
+| 10 | **Cauliflower** | 5 HP | 90s | 150G | `cauliflower/` | Cleric | — |
+
+> **Farmer:** mọi quả đều là Tủ (Cường Hóa khi mang 3 loại khác nhau), không cấm quả nào. **Assassin:** tối đa 2 Pumpkin. `Watermelon` chỉ có icon tĩnh trong `TemplateObject` (chưa có sprite sinh trưởng).
 
 ---
 

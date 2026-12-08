@@ -62,21 +62,67 @@ const ROLE_DETAILS = {
   },
 };
 
-export default function BookCodexModal({ snapshot, onClose, onRoleChange, onLogout }) {
-  const [tab, setTab] = useState('roles');
+/** Biểu tượng Cuốn Sách Bách Khoa 16-bit Pixel Art sắc nét */
+export function PixelBookIcon({ size = '1.85rem' }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width={size}
+      height={size}
+      style={{ display: 'block', imageRendering: 'pixelated', shapeRendering: 'crispEdges', flexShrink: 0 }}
+      aria-hidden="true"
+    >
+      {/* Viền đen pixel */}
+      <rect x="2" y="1" width="12" height="14" fill="#24140b" />
+      <rect x="1" y="2" width="14" height="12" fill="#24140b" />
+      {/* Gáy sách màu nâu đậm */}
+      <rect x="2" y="2" width="3" height="12" fill="#6b341c" />
+      <rect x="3" y="2" width="1" height="12" fill="#8c4727" />
+      {/* Bìa sách đỏ rượu / da cổ */}
+      <rect x="5" y="2" width="8" height="10" fill="#9c3328" />
+      <rect x="6" y="3" width="6" height="8" fill="#b84233" />
+      {/* Họa tiết chữ thập / phù hiệu vàng giữa bìa */}
+      <rect x="8" y="4" width="2" height="6" fill="#facc15" />
+      <rect x="7" y="6" width="4" height="2" fill="#facc15" />
+      {/* Nút khóa vàng rìa bìa */}
+      <rect x="12" y="6" width="2" height="2" fill="#fde047" />
+      {/* Mép trang giấy kem dưới đáy sách */}
+      <rect x="5" y="12" width="8" height="2" fill="#f5e6c4" />
+      <rect x="5" y="13" width="8" height="1" fill="#d9c091" />
+      {/* Dải ruy-băng đánh dấu trang xanh ngọc */}
+      <rect x="10" y="13" width="2" height="3" fill="#22c55e" />
+      <rect x="10" y="15" width="1" height="1" fill="#15803d" />
+    </svg>
+  );
+}
+
+export default function BookCodexModal({
+  snapshot,
+  onClose,
+  onRoleChange,
+  onLogout,
+  initialTab = 'roles',
+  initialMonsterCode = null,
+  inBattle = false,
+}) {
+  const [tab, setTab] = useState(initialTab);
   const [vocabPage, setVocabPage] = useState(1);
   const [vocabFilter, setVocabFilter] = useState('all');
   const [vocabData, setVocabData] = useState({ page: 1, totalPages: 10, items: [] });
 
   // State chọn mục bên Trang Trái -> Hiển thị chi tiết bên Trang Phải!
   const [selectedRoleId, setSelectedRoleId] = useState(snapshot.role || 'Farmer');
-  const [monsterPage, setMonsterPage] = useState(1);
   const monsterList = Object.values(MONSTER_DEFS);
-  const [selectedMonsterCode, setSelectedMonsterCode] = useState(monsterList[0]?.code || 'slime');
+  const initMobIdx = initialMonsterCode ? monsterList.findIndex(m => m.code === initialMonsterCode) : -1;
+  const [monsterPage, setMonsterPage] = useState(initMobIdx >= 0 ? Math.floor(initMobIdx / 9) + 1 : 1);
+  const [selectedMonsterCode, setSelectedMonsterCode] = useState(
+    initMobIdx >= 0 ? monsterList[initMobIdx].code : (monsterList[0]?.code || 'slime')
+  );
 
   const [itemPage, setItemPage] = useState(1);
   const [selectedItemCode, setSelectedItemCode] = useState(COMBAT_ITEMS[0]?.code || 'empty_water_vial');
   const [effectPage, setEffectPage] = useState(1);
+  const [effectFilter, setEffectFilter] = useState('all'); // 'all' | 'unseen'
   const [selectedEffectKey, setSelectedEffectKey] = useState(EFFECT_GUIDE[0]?.key || 'shield');
 
   const [soundOn, setSoundOn] = useState(soundFx.enabled);
@@ -105,15 +151,77 @@ export default function BookCodexModal({ snapshot, onClose, onRoleChange, onLogo
   const pagedItems = COMBAT_ITEMS.slice((itemPage - 1) * itemsPerPage, itemPage * itemsPerPage);
   const activeItem = COMBAT_ITEMS.find(i => i.code === selectedItemCode) || COMBAT_ITEMS[0];
 
-  // Phân trang lưới 4x3 cho 24 Hiệu Ứng Buff / Debuff (12 hiệu ứng/trang -> 2 trang)
+  // Phân trang lưới 4x3 cho 24 Hiệu Ứng Buff / Debuff (hỗ trợ lọc riêng các hiệu ứng CHƯA GẶP / CHƯA DÙNG!)
+  const seenEffectsSet = new Set(snapshot.seenEffects || []);
+  const unseenEffectCount = EFFECT_GUIDE.filter(e => !seenEffectsSet.has(e.key)).length;
+  const filteredEffects = effectFilter === 'unseen'
+    ? EFFECT_GUIDE.filter(e => !seenEffectsSet.has(e.key))
+    : EFFECT_GUIDE;
   const effectsPerPage = 12;
-  const effectTotalPages = Math.ceil(EFFECT_GUIDE.length / effectsPerPage);
-  const pagedEffects = EFFECT_GUIDE.slice((effectPage - 1) * effectsPerPage, effectPage * effectsPerPage);
+  const effectTotalPages = Math.max(1, Math.ceil(filteredEffects.length / effectsPerPage));
+  const safeEffectPage = Math.min(effectPage, effectTotalPages);
+  const pagedEffects = filteredEffects.slice((safeEffectPage - 1) * effectsPerPage, safeEffectPage * effectsPerPage);
 
   const activeRole = ROLES[selectedRoleId] || ROLES.Farmer;
   const activeRoleUnlocked = unlockedRoles.includes(activeRole.id);
   const activeRoleDetail = ROLE_DETAILS[activeRole.id] || ROLE_DETAILS.Farmer;
   const activeEffect = EFFECT_GUIDE.find(e => e.key === selectedEffectKey) || EFFECT_GUIDE[0];
+  const activeEffectSeen = seenEffectsSet.has(activeEffect.key);
+
+  const resolveEffectSource = (src) => {
+    if (src.kind === 'role') {
+      const r = ROLES[src.id];
+      if (!r) return null;
+      return {
+        key: `role:${r.id}`,
+        kind: 'role',
+        kindLabel: 'CHỨC VỤ',
+        name: r.nameVi,
+        icon: heroSpritePath(r.id, 'south-east'),
+        note: src.note,
+        onJump: () => { soundFx.keyClick(); setSelectedRoleId(r.id); setTab('roles'); },
+      };
+    }
+    if (src.kind === 'item') {
+      const it = COMBAT_ITEMS.find(i => i.code === src.id);
+      if (!it) return null;
+      return {
+        key: `item:${it.code}`,
+        kind: 'item',
+        kindLabel: 'VẬT PHẨM',
+        name: it.nameEn,
+        icon: it.icon,
+        note: src.note,
+        onJump: () => {
+          soundFx.keyClick();
+          const idx = COMBAT_ITEMS.findIndex(x => x.code === it.code);
+          if (idx >= 0) setItemPage(Math.floor(idx / 12) + 1);
+          setSelectedItemCode(it.code);
+          setTab('items');
+        },
+      };
+    }
+    if (src.kind === 'monster') {
+      const m = MONSTER_DEFS[src.id];
+      if (!m) return null;
+      return {
+        key: `monster:${m.code}`,
+        kind: 'monster',
+        kindLabel: m.boss ? 'BOSS' : 'QUÁI VẬT',
+        name: m.name,
+        icon: m.img,
+        note: src.note,
+        onJump: () => {
+          soundFx.keyClick();
+          const idx = monsterList.findIndex(x => x.code === m.code);
+          if (idx >= 0) setMonsterPage(Math.floor(idx / 9) + 1);
+          setSelectedMonsterCode(m.code);
+          setTab('monsters');
+        },
+      };
+    }
+    return null;
+  };
 
   const seenSet = new Set(snapshot.seenMonsters || []);
   const cropName = (key) => CROPS.find(c => c.key === key)?.nameVi || key;
@@ -284,11 +392,15 @@ export default function BookCodexModal({ snapshot, onClose, onRoleChange, onLogo
                     </div>
 
                     <div className="grimoire-detail-footer">
-                      {activeRoleUnlocked ? (
+                      {inBattle ? (
+                        <button className="px-btn px-btn--wood" disabled style={{ width: '100%', padding: '0.55rem' }}>
+                          {snapshot.role === activeRole.id ? '★ CHỨC VỤ ĐANG CHIẾN ĐẤU' : 'VỀ NÔNG TRẠI ĐỂ ĐỔI CHỨC VỤ'}
+                        </button>
+                      ) : activeRoleUnlocked ? (
                         <button
                           className={`px-btn ${snapshot.role === activeRole.id ? 'px-btn--gold' : ''}`}
                           style={{ width: '100%', padding: '0.55rem' }}
-                          onClick={() => { soundFx.harvest(); onRoleChange(activeRole.id); }}
+                          onClick={() => { soundFx.harvest(); onRoleChange?.(activeRole.id); }}
                         >
                           {snapshot.role === activeRole.id ? '★ ĐANG SỬ DỤNG CHỨC VỤ NÀY' : `CHỌN CHỨC VỤ ${activeRole.nameVi.toUpperCase()}`}
                         </button>
@@ -509,46 +621,77 @@ export default function BookCodexModal({ snapshot, onClose, onRoleChange, onLogo
               )}
 
               {/* ================================================================= */}
-              {/* TAB 4: 24 HIỆU ỨNG BUFF/DEBUFF — TRÁI: LƯỚI 4x3 (2 TRANG) | PHẢI: GIẢI THÍCH */}
+              {/* TAB 4: 24 HIỆU ỨNG BUFF/DEBUFF — TRÁI: LƯỚI 4x3 (2 TRANG) | PHẢI: GIẢI THÍCH & NGUỒN */}
               {/* ================================================================= */}
               {tab === 'effects' && (
                 <>
                   <div className="grimoire-page">
                     <div className="grimoire-subbar">
                       <span className="grimoire-subbar-title">
-                        {effectPage === 1 ? '12 HIỆU ỨNG BUFF & ĐẶC TÍNH' : '12 HIỆU ỨNG DEBUFF & LỬA / BĂNG'}
+                        ĐÃ GẶP/DÙNG: {EFFECT_GUIDE.length - unseenEffectCount}/{EFFECT_GUIDE.length}
                       </span>
-                      <span style={{ fontSize: '0.92rem', color: '#6b4b2a' }}>Tổng {EFFECT_GUIDE.length} hiệu ứng</span>
+                      <div style={{ display: 'flex', gap: '0.24rem' }}>
+                        <button
+                          type="button"
+                          className={`px-btn px-btn--sm ${effectFilter === 'all' ? 'px-btn--gold' : 'px-btn--wood'}`}
+                          onClick={() => { soundFx.keyClick(); setEffectFilter('all'); setEffectPage(1); }}
+                        >
+                          Tất cả
+                        </button>
+                        <button
+                          type="button"
+                          className={`px-btn px-btn--sm ${effectFilter === 'unseen' ? 'px-btn--red' : 'px-btn--wood'}`}
+                          onClick={() => { soundFx.keyClick(); setEffectFilter('unseen'); setEffectPage(1); }}
+                        >
+                          Chưa gặp ({unseenEffectCount})
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="grimoire-grid grimoire-grid--4x3">
-                      {[...pagedEffects, ...Array(Math.max(0, effectsPerPage - pagedEffects.length)).fill(null)].map((ef, idx) => {
-                        if (!ef) return <div key={`empty_e_${idx}`} className="grimoire-cell grimoire-cell--locked" />;
-                        const isSelected = activeEffect.key === ef.key;
-                        return (
-                          <button
-                            key={ef.key}
-                            type="button"
-                            onClick={() => { soundFx.keyClick(); setSelectedEffectKey(ef.key); }}
-                            className={`grimoire-cell ${isSelected ? 'selected' : ''}`}
-                          >
-                            <div style={{ width: '2.7rem', height: '2.7rem', background: '#271911', border: '0.14rem solid #4b2d18', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <img src={ef.icon} alt={ef.name} style={{ width: '2.2rem', height: '2.2rem' }} />
-                            </div>
-                            <span className="grimoire-cell-name">{ef.type}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {filteredEffects.length === 0 ? (
+                      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: '#2e7d32', fontWeight: 700, fontSize: '1.05rem', padding: '1rem' }}>
+                        🎉 Bạn đã gặp và sử dụng đầy đủ toàn bộ {EFFECT_GUIDE.length}/{EFFECT_GUIDE.length} hiệu ứng trong trận đấu!
+                      </div>
+                    ) : (
+                      <div className="grimoire-grid grimoire-grid--4x3">
+                        {[...pagedEffects, ...Array(Math.max(0, effectsPerPage - pagedEffects.length)).fill(null)].map((ef, idx) => {
+                          if (!ef) return <div key={`empty_e_${idx}`} className="grimoire-cell grimoire-cell--locked" />;
+                          const isSelected = activeEffect.key === ef.key;
+                          const isEfSeen = seenEffectsSet.has(ef.key);
+                          return (
+                            <button
+                              key={ef.key}
+                              type="button"
+                              onClick={() => { soundFx.keyClick(); setSelectedEffectKey(ef.key); }}
+                              className={`grimoire-cell ${isSelected ? 'selected' : ''} ${!isEfSeen ? 'grimoire-cell--unseen' : ''}`}
+                              title={`${ef.name} — ${isEfSeen ? 'Đã gặp/dùng trong trận' : 'Chưa từng gặp hoặc chưa sử dụng'}`}
+                            >
+                              <span className={`grimoire-cell-tag ${isEfSeen ? '' : 'grimoire-cell-tag--unseen'}`}>
+                                {isEfSeen ? '✓' : 'CHƯA'}
+                              </span>
+                              <div style={{
+                                width: '2.55rem', height: '2.55rem', background: '#271911',
+                                border: '0.14rem solid #4b2d18', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                opacity: isEfSeen ? 1 : 0.65,
+                                filter: isEfSeen ? 'none' : 'grayscale(0.45)',
+                              }}>
+                                <img src={ef.icon} alt={ef.name} style={{ width: '2.05rem', height: '2.05rem' }} />
+                              </div>
+                              <span className="grimoire-cell-name">{ef.type}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     <div className="grimoire-pager">
-                      <button className="grimoire-arrow-btn" disabled={effectPage <= 1} onClick={() => { soundFx.keyClick(); setEffectPage(p => p - 1); }}>◀</button>
-                      <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.82rem', color: '#4a321b' }}>{effectPage} / {effectTotalPages}</span>
-                      <button className="grimoire-arrow-btn" disabled={effectPage >= effectTotalPages} onClick={() => { soundFx.keyClick(); setEffectPage(p => p + 1); }}>▶</button>
+                      <button className="grimoire-arrow-btn" disabled={safeEffectPage <= 1} onClick={() => { soundFx.keyClick(); setEffectPage(p => Math.max(1, p - 1)); }}>◀</button>
+                      <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.82rem', color: '#4a321b' }}>{safeEffectPage} / {effectTotalPages}</span>
+                      <button className="grimoire-arrow-btn" disabled={safeEffectPage >= effectTotalPages} onClick={() => { soundFx.keyClick(); setEffectPage(p => Math.min(effectTotalPages, p + 1)); }}>▶</button>
                     </div>
                   </div>
 
-                  {/* TRANG PHẢI: CHI TIẾT HIỆU ỨNG */}
+                  {/* TRANG PHẢI: CHI TIẾT HIỆU ỨNG + TRẠNG THÁI ĐÃ GẶP + NGUỒN GÂY RA */}
                   <div className="grimoire-page grimoire-detail-page">
                     <div className="grimoire-name-header">
                       <div className="grimoire-name-banner">{activeEffect.name}</div>
@@ -565,29 +708,61 @@ export default function BookCodexModal({ snapshot, onClose, onRoleChange, onLogo
 
                     <div className="grimoire-profile-top">
                       <div className="grimoire-portrait-box grimoire-portrait-box--dark">
-                        <img src={activeEffect.icon} alt={activeEffect.name} style={{ width: '4.4rem', height: '4.4rem' }} />
+                        <img
+                          src={activeEffect.icon}
+                          alt={activeEffect.name}
+                          style={{ width: '4.1rem', height: '4.1rem', opacity: activeEffectSeen ? 1 : 0.72, filter: activeEffectSeen ? 'none' : 'grayscale(0.35)' }}
+                        />
                       </div>
                       <div className="grimoire-stats-col">
                         <div className="grimoire-rank-line">Phân loại: {activeEffect.type}</div>
                         <div className="grimoire-type-line">
                           {activeEffect.type === 'Buff' ? 'Hiệu ứng có lợi cho Anh Hùng' : (activeEffect.type === 'Debuff' ? 'Bùa bất lợi cần hóa giải' : 'Đặc tính phòng thủ của Quái')}
                         </div>
+                        <div className={`grimoire-seen-pill ${activeEffectSeen ? 'grimoire-seen-pill--seen' : 'grimoire-seen-pill--unseen'}`}>
+                          {activeEffectSeen
+                            ? '✓ ĐÃ GẶP / ĐÃ SỬ DỤNG TRONG TRẬN'
+                            : '⚠ CHƯA TỪNG SỬ DỤNG / CHƯA GẶP TRONG TRẬN'}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="grimoire-skill-panel">
+                    <div className="grimoire-skill-panel" style={{ gap: '0.45rem' }}>
                       <div className="grimoire-skill-panel-head">
                         <div className="grimoire-mini-icon-box" style={{ background: '#271911' }}>
-                          <img src={activeEffect.icon} alt="" style={{ width: '2rem', height: '2rem' }} />
+                          <img src={activeEffect.icon} alt="" style={{ width: '1.9rem', height: '1.9rem' }} />
                         </div>
                         <div>
-                          <div style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.82rem', color: '#2b180b' }}>
+                          <div style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.78rem', color: '#2b180b' }}>
                             CƠ CHẾ HOẠT ĐỘNG
                           </div>
-                          <div style={{ fontSize: '0.92rem', color: '#8f4718' }}>Status ID: {activeEffect.key}</div>
+                          <div style={{ fontSize: '0.88rem', color: '#8f4718' }}>Status ID: {activeEffect.key}</div>
                         </div>
                       </div>
-                      <p className="grimoire-skill-desc" style={{ fontSize: '1.14rem' }}>{activeEffect.desc}</p>
+                      <p className="grimoire-skill-desc" style={{ fontSize: '1.02rem', margin: 0 }}>{activeEffect.desc}</p>
+
+                      {/* NGUỒN GÂY RA HIỆU ỨNG: VẬT PHẨM / CHỨC VỤ / QUÁI VẬT */}
+                      <div className="grimoire-sources-block">
+                        <div className="grimoire-sources-title">
+                          NGUỒN GÂY RA HIỆU ỨNG ({(activeEffect.sources || []).length}) — Bấm để xem chi tiết:
+                        </div>
+                        <div className="grimoire-sources-list">
+                          {(activeEffect.sources || []).map(resolveEffectSource).filter(Boolean).map(src => (
+                            <button
+                              key={src.key}
+                              type="button"
+                              className={`grimoire-source-chip grimoire-source-chip--${src.kind}`}
+                              onClick={src.onJump}
+                              title={`Bấm để mở trang chi tiết ${src.name}`}
+                            >
+                              <img src={src.icon} alt={src.name} className="grimoire-source-icon" />
+                              <span className={`grimoire-source-kind grimoire-source-kind--${src.kind}`}>{src.kindLabel}</span>
+                              <span className="grimoire-source-name">{src.name}</span>
+                              {src.note && <span className="grimoire-source-note">({src.note})</span>}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </>
@@ -662,7 +837,9 @@ export default function BookCodexModal({ snapshot, onClose, onRoleChange, onLogo
                       <button className="px-btn px-btn--blue" style={{ flex: 1 }} onClick={() => { soundFx.enabled = !soundFx.enabled; setSoundOn(soundFx.enabled); }}>
                         ÂM THANH: {soundOn ? 'BẬT' : 'TẮT'}
                       </button>
-                      <button className="px-btn px-btn--red" style={{ flex: 1 }} onClick={onLogout}>ĐĂNG XUẤT</button>
+                      {!inBattle && onLogout && (
+                        <button className="px-btn px-btn--red" style={{ flex: 1 }} onClick={onLogout}>ĐĂNG XUẤT</button>
+                      )}
                     </div>
                   </div>
 

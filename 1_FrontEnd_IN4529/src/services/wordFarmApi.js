@@ -9,7 +9,7 @@
 // ============================================================================
 import { apiClient } from './apiClient';
 import vocab100 from '../data/vocab_100.json';
-import { CROPS, ROLES, COMBAT_ITEMS, STAGES, validateRoleLoadout } from '../data/gameCatalog';
+import { CROPS, ROLES, COMBAT_ITEMS, STAGES, MONSTER_DEFS, validateRoleLoadout } from '../data/gameCatalog';
 
 const LOCAL_DB_KEY = 'wf_pixel2dst_local_accounts_v1';
 export const MAX_STACK = 64;
@@ -18,7 +18,13 @@ let isServerOnline = false;
 export const getConnectionMode = () => (isServerOnline ? 'PostgreSQL API' : 'Local Mirror');
 
 function readLocalDb() {
-  try { return JSON.parse(localStorage.getItem(LOCAL_DB_KEY) || '{}'); } catch { return {}; }
+  let db = {};
+  try { db = JSON.parse(localStorage.getItem(LOCAL_DB_KEY) || '{}'); } catch { db = {}; }
+  if (!db.testfull) {
+    db.testfull = { password: 'test123456', profile: makeTestFullProfile() };
+    try { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db)); } catch {}
+  }
+  return db;
 }
 function writeLocalDb(db) { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db)); }
 
@@ -27,6 +33,8 @@ function ensureStorageLayout(p) {
   if (!Array.isArray(p.unlockedRoles) || p.unlockedRoles.length === 0) p.unlockedRoles = ['Farmer'];
   if (!p.unlockedRoles.includes('Farmer')) p.unlockedRoles.unshift('Farmer');
   if (!p.unlockedRoles.includes(p.role)) p.role = 'Farmer';
+  if (!Array.isArray(p.seenMonsters)) p.seenMonsters = [];
+  if (!Array.isArray(p.seenEffects)) p.seenEffects = [];
 
   if (!Array.isArray(p.hotbarSlots) || p.hotbarSlots.length !== 8 || !Array.isArray(p.chestItems)) {
     p.hotbarSlots = [
@@ -299,7 +307,64 @@ function makeDefaultLocalProfile(username) {
     cropInventories: [],
     backpackItems: [],
     seenMonsters: [],
+    seenEffects: [],
     vocabProgress: {},
+  };
+  syncTotalsFromStorage(profile);
+  return profile;
+}
+
+function makeTestFullProfile() {
+  const now = Date.now();
+  const vocabProgress = {};
+  vocab100.forEach((v, idx) => {
+    if (idx < 80) vocabProgress[v.id] = 'Mastered';
+    else if (idx < 90) vocabProgress[v.id] = 'NeedReview';
+  });
+
+  const profile = {
+    userId: 'local-testfull',
+    username: 'testfull',
+    displayName: 'testfull',
+    role: 'Farmer',
+    unlockedRoles: Object.keys(ROLES),
+    level: 20, exp: 9999, gold: 99999, unlockedStage: STAGES.length, scarecrowHp: 2,
+    posX: 12.6, posY: 5.3, facing: 'south',
+    loadoutCrops: ['pumpkin', 'pumpkin', 'pumpkin'],
+    combatBagSlots: [
+      { code: 'angel_wings_elixir', qty: 10 },
+      { code: 'master_quill_ink', qty: 10 },
+      { code: 'crimson_fire_bomb', qty: 10 },
+      { code: 'blood_rage_flask', qty: 10 },
+      { code: 'piercing_arrow', qty: 10 },
+      { code: 'frost_freeze_vial', qty: 10 },
+    ],
+    activeBagItems: [],
+    plots: Array.from({ length: 16 }, (_, i) => (
+      i < CROPS.length
+        ? { plotIndex: i, cropKey: CROPS[i].key, state: 'Harvestable', isWatered: true, matureAtMs: now - 1000, remainingSeconds: 0 }
+        : { plotIndex: i, cropKey: null, state: 'Empty', isWatered: false, matureAtMs: null, remainingSeconds: 0 }
+    )),
+    hotbarSlots: [
+      { id: 'tool:hoe', qty: 1 },
+      { id: 'tool:water', qty: 1 },
+      { id: 'seed:carrot', qty: 64 },
+      { id: 'seed:tomato', qty: 64 },
+      { id: 'seed:potato', qty: 64 },
+      { id: 'seed:watermelon', qty: 64 },
+      { id: 'seed:pumpkin', qty: 64 },
+      { id: 'crop:pumpkin', qty: 64 },
+    ],
+    chestItems: [
+      ...CROPS.map(c => ({ id: `seed:${c.key}`, qty: 64 })),
+      ...CROPS.map(c => ({ id: `crop:${c.key}`, qty: 64 })),
+      ...COMBAT_ITEMS.map(it => ({ id: `item:${it.code}`, qty: 20 })),
+    ],
+    cropInventories: [],
+    backpackItems: [],
+    seenMonsters: Object.keys(MONSTER_DEFS),
+    seenEffects: [],
+    vocabProgress,
   };
   syncTotalsFromStorage(profile);
   return profile;
@@ -328,6 +393,8 @@ function hydrateLocalSnapshot(p) {
     chestItems: p.chestItems.map(c => ({ ...c })),
     loadoutCrops: [...p.loadoutCrops],
     combatBagSlots: p.combatBagSlots.map(s => (s ? { ...s } : null)),
+    seenMonsters: [...(p.seenMonsters || [])],
+    seenEffects: [...(p.seenEffects || [])],
     usedHotbarSlots,
     plots,
     masteredVocabCount: mastered,
@@ -880,6 +947,22 @@ export const wordFarmApi = {
     }
   },
 
+  async markEffectsSeen(effectKeys) {
+    const keys = Array.isArray(effectKeys) ? effectKeys.filter(Boolean) : [effectKeys].filter(Boolean);
+    if (!keys.length) return;
+    const loc = currentLocalUser();
+    if (!loc) return;
+    if (!Array.isArray(loc.acc.profile.seenEffects)) loc.acc.profile.seenEffects = [];
+    let changed = false;
+    for (const k of keys) {
+      if (!loc.acc.profile.seenEffects.includes(k)) {
+        loc.acc.profile.seenEffects.push(k);
+        changed = true;
+      }
+    }
+    if (changed) writeLocalDb(loc.db);
+  },
+
   /** Dùng 1 vật phẩm trong trận -> TRỪ THẬT 1 cái trực tiếp trong combatBagSlots (hết x0 tự biến mất!) */
   async consumeCombatItem(itemCode) {
     if (isServerOnline) return hydrateLocalSnapshot((await apiClient.post('/api/battle/use-item', { itemCode })).data);
@@ -934,5 +1017,152 @@ export const wordFarmApi = {
     const totalPages = Math.max(1, Math.ceil(list.length / 10));
     const safePage = Math.min(Math.max(1, page), totalPages);
     return { page: safePage, pageSize: 10, totalItems: list.length, totalPages, items: list.slice((safePage - 1) * 10, safePage * 10) };
+  },
+
+  // =========================================================================
+  // [DEV ADMIN TOOL] Điều khiển tài khoản, nông trại, kho đồ & Reset nhanh!
+  // =========================================================================
+  devMutateProfile(mutator) {
+    const loc = currentLocalUser();
+    if (!loc || (loc.acc.profile.username || loc.uname || '').toLowerCase() !== 'testfull') return null;
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    mutator(p);
+    syncTotalsFromStorage(p);
+    writeLocalDb(loc.db);
+    return hydrateLocalSnapshot(p);
+  },
+
+  devAddGold(amount) {
+    return this.devMutateProfile(p => {
+      p.gold = Math.max(0, (p.gold || 0) + amount);
+    });
+  },
+
+  devSetGold(gold) {
+    return this.devMutateProfile(p => {
+      p.gold = Math.max(0, gold);
+    });
+  },
+
+  devUnlockAll() {
+    return this.devMutateProfile(p => {
+      p.unlockedStage = STAGES.length;
+      p.unlockedRoles = Object.keys(ROLES);
+      p.seenMonsters = Object.keys(MONSTER_DEFS);
+    });
+  },
+
+  devSetRole(roleId) {
+    if (!ROLES[roleId]) return null;
+    return this.devMutateProfile(p => {
+      if (!p.unlockedRoles.includes(roleId)) p.unlockedRoles.push(roleId);
+      p.role = roleId;
+      p.scarecrowHp = roleId === 'Farmer' ? 2 : 0;
+    });
+  },
+
+  devRefillFullInventory() {
+    return this.devMutateProfile(p => {
+      const role = ROLES[p.role] || ROLES.Farmer;
+      const safeCrop = role.banned?.includes('pumpkin') ? (role.banned?.includes('watermelon') ? 'potato' : 'watermelon') : 'pumpkin';
+      const maxPump = role.maxPumpkins || 3;
+      p.loadoutCrops = [0, 1, 2].map(i => (safeCrop === 'pumpkin' && i >= maxPump ? 'tomato' : safeCrop));
+      p.combatBagSlots = [
+        { code: 'angel_wings_elixir', qty: 10 },
+        { code: 'master_quill_ink', qty: 10 },
+        { code: 'crimson_fire_bomb', qty: 10 },
+        { code: 'blood_rage_flask', qty: 10 },
+        { code: 'piercing_arrow', qty: 10 },
+        { code: 'frost_freeze_vial', qty: 10 },
+      ];
+      p.hotbarSlots = [
+        { id: 'tool:hoe', qty: 1 },
+        { id: 'tool:water', qty: 1 },
+        { id: 'seed:carrot', qty: 64 },
+        { id: 'seed:tomato', qty: 64 },
+        { id: 'seed:potato', qty: 64 },
+        { id: 'seed:watermelon', qty: 64 },
+        { id: 'seed:pumpkin', qty: 64 },
+        { id: 'crop:pumpkin', qty: 64 },
+      ];
+      p.chestItems = [
+        ...CROPS.map(c => ({ id: `seed:${c.key}`, qty: 64 })),
+        ...CROPS.map(c => ({ id: `crop:${c.key}`, qty: 64 })),
+        ...COMBAT_ITEMS.map(it => ({ id: `item:${it.code}`, qty: 20 })),
+      ];
+    });
+  },
+
+  devInstantGrowAll() {
+    const now = Date.now();
+    return this.devMutateProfile(p => {
+      p.plots = p.plots.map((pl, i) => {
+        if (pl.state === 'Growing' || pl.state === 'Tilled' || pl.state === 'Pest') {
+          return {
+            ...pl,
+            cropKey: pl.cropKey || CROPS[i % CROPS.length].key,
+            state: 'Harvestable',
+            isWatered: true,
+            matureAtMs: now - 1000,
+            remainingSeconds: 0,
+          };
+        }
+        return pl;
+      });
+      // Nếu cả 16 ô đều Empty thì trồng chín sẵn 5 loại cây đầu
+      if (p.plots.every(pl => pl.state === 'Empty')) {
+        for (let i = 0; i < CROPS.length; i++) {
+          p.plots[i] = { plotIndex: i, cropKey: CROPS[i].key, state: 'Harvestable', isWatered: true, matureAtMs: now - 1000, remainingSeconds: 0 };
+        }
+      }
+    });
+  },
+
+  devSpawnPest() {
+    return this.devMutateProfile(p => {
+      const idx = p.plots.findIndex(pl => pl.state !== 'Pest');
+      const target = idx >= 0 ? idx : 0;
+      p.plots[target] = {
+        ...p.plots[target],
+        cropKey: p.plots[target].cropKey || 'carrot',
+        state: 'Pest',
+        isWatered: true,
+      };
+    });
+  },
+
+  devResetFarmPlots() {
+    return this.devMutateProfile(p => {
+      p.plots = Array.from({ length: 16 }, (_, i) => ({
+        plotIndex: i, cropKey: null, state: 'Empty', isWatered: false, matureAtMs: null, remainingSeconds: 0,
+      }));
+    });
+  },
+
+  devEnsureBattleLoadout() {
+    return this.devMutateProfile(p => {
+      const role = ROLES[p.role] || ROLES.Farmer;
+      const valid = !p.loadoutCrops.some(k => !k) && validateRoleLoadout(p.role, p.loadoutCrops).ok;
+      if (!valid) {
+        const pick = role.banned?.includes('pumpkin')
+          ? (role.banned?.includes('watermelon') ? 'potato' : 'watermelon')
+          : 'pumpkin';
+        const maxPump = role.maxPumpkins || 3;
+        p.loadoutCrops = [0, 1, 2].map(i => (pick === 'pumpkin' && i >= maxPump ? 'tomato' : pick));
+      }
+    });
+  },
+
+  devResetAccount(mode = 'testfull') {
+    const loc = currentLocalUser();
+    if (!loc || (loc.acc.profile.username || loc.uname || '').toLowerCase() !== 'testfull') return null;
+    const uname = loc.acc.profile.username || loc.uname;
+    const nextProfile = mode === 'testfull'
+      ? { ...makeTestFullProfile(), userId: loc.acc.profile.userId, username: uname, displayName: uname }
+      : makeDefaultLocalProfile(uname);
+    loc.acc.profile = nextProfile;
+    writeLocalDb(loc.db);
+    return hydrateLocalSnapshot(nextProfile);
   },
 };

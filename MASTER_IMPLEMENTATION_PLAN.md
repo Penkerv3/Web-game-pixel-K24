@@ -1,4 +1,4 @@
-# KẾ HOẠCH TRIỂN KHAI TỔNG THỂ DỰ ÁN 3 MÔN HỌC (`Pixel2DST`)
+﻿# KẾ HOẠCH TRIỂN KHAI TỔNG THỂ DỰ ÁN 3 MÔN HỌC (`Pixel2DST`)
 
 > **Tài liệu nguồn đối chiếu (100% bám sát giáo trình trong `3_mon/`, không tự suy diễn):**
 > - **Môn 1 — FrontEnd (`IN4529`):** Chương 01 (HTML5), Chương 02 (Kiến trúc 5 File CSS + `rem`), Chương 03 (JS hiện đại + DOM/Canvas), Chương 04 (React 18 Components/Hooks), Chương 05 (Axios Clean API Client + Interceptors), Chương 06 (Build & Deploy).
@@ -63,6 +63,15 @@ Pixel2DST/
 │   │   ├── Battle/                             #   StartBattleStageCommand, SubmitWordAttackCommand, UseCombatItemCommand, ResolveMonsterTurnCommand
 │   │   ├── Codex/                              #   GetVocabCodexQuery, RequestHintCommand
 │   │   └── DTOs/                               #   Toàn bộ Request/Response DTOs
+│   ├── WordFarm.Infrastructure/                # Tầng 3 Clean Arch (EF Core Npgsql, Security, Caching)
+│   │   ├── Persistence/                        #   WordFarmDbContext, Repositories (dùng FOR UPDATE), UnitOfWork, DbSeeder
+│   │   ├── Security/                           #   Pbkdf2PasswordHasher (có muối), JwtTokenService (HS256 + RefreshToken)
+│   │   └── Caching/                            #   CacheAsideService (IMemoryCache / Redis TTL 10 phút cho 100 từ & Catalog)
+│   ├── WordFarm.API/                           # Tầng 4 Presentation API (ASP.NET Core 8 Web API)
+│   │   ├── Controllers/                        #   AuthController, PlayerController, FarmController, ShopController, BattleController, CodexController
+│   │   ├── Middleware/                         #   GlobalExceptionMiddleware (RFC 9457 Problem Details), RateLimit, CORS
+│   │   ├── Program.cs                          #   DI Container (AddScoped/AddSingleton chuẩn Câu 5d Đề thi IN4211!), Swagger/Scalar
+│   │   └── appsettings.json                    #   ConnectionString PostgreSQL thật + JWT config
 │   └── WordFarm.Tests/                         # Chương 06: xUnit Unit Tests (Domain State, Role Bans, 5 Strategies, 24 Items, Auth)
 │
 └── 3_BackEnd_IN4533/                           # [MÔN 3: BACK-END & CSDL — IN4533]
@@ -70,16 +79,7 @@ Pixel2DST/
     │   ├── 01_schema_full.sql                  #   DDL PostgreSQL chuẩn 3NF (12 bảng + Unique Index + Check + FK + Cascade)
     │   ├── 02_seed_catalogs_and_100_vocab.sql  #   Seed 5 cây, 24 vật phẩm Tier D→SS, 10 màn, & ĐỦ 100 TỪ VỰNG từ vocab_dataset.js!
     │   └── 03_queries_and_locking_demo.sql     #   Truy vấn mẫu ACID Transaction + SELECT ... FOR UPDATE chống Race Condition
-    ├── docker-compose.yml                      #   PostgreSQL 16 + Redis 7
-    ├── WordFarm.Infrastructure/                # Tầng 3 Clean Arch (EF Core Npgsql, Security, Caching)
-    │   ├── Persistence/                        #   WordFarmDbContext, Repositories (dùng FOR UPDATE), UnitOfWork, DbSeeder
-    │   ├── Security/                           #   Pbkdf2PasswordHasher (có muối), JwtTokenService (HS256 + RefreshToken)
-    │   └── Caching/                            #   CacheAsideService (IMemoryCache / Redis TTL 10 phút cho 100 từ & Catalog)
-    └── WordFarm.API/                           # Tầng 4 Presentation API (ASP.NET Core 8 Web API)
-        ├── Controllers/                        #   AuthController, PlayerController, FarmController, ShopController, BattleController, CodexController
-        ├── Middleware/                         #   GlobalExceptionMiddleware (RFC 9457 Problem Details), RateLimit, CORS
-        ├── Program.cs                          #   DI Container (AddScoped/AddSingleton chuẩn Câu 5d Đề thi IN4211!), Swagger/Scalar
-        └── appsettings.json                    #   ConnectionString PostgreSQL thật + JWT config
+    └── docker-compose.yml                      #   PostgreSQL 16 + Redis 7
 ```
 
 ---
@@ -88,9 +88,9 @@ Pixel2DST/
 
 Mọi hành động trong game đều chạy thông suốt theo chuỗi:
 1. **Front-End (`1_FrontEnd_IN4529`):** Bắt sự kiện bàn phím/chuột → gọi `wordFarmApi.js` qua `apiClient.js` (Axios tự đính kèm `Authorization: Bearer <JWT>`).
-2. **Back-End API (`3_BackEnd_IN4533/WordFarm.API`):** Qua CORS → Rate Limiter → JWT Auth Middleware → Controller validate DTO → gọi Application Handler.
+2. **Back-End API (`2_OOP_CSharp_IN4211/WordFarm.API`):** Qua CORS → Rate Limiter → JWT Auth Middleware → Controller validate DTO → gọi Application Handler.
 3. **OOP Clean Architecture (`2_OOP_CSharp_IN4211`):** Application Handler gọi Domain Entity (`FarmPlot`, `HeroProfile`, `BattleSession`), `RoleLoadoutSpecification`, `IAttackStrategy`, `MonsterFactory`, `CombatItemEffectFactory`.
-4. **Back-End Persistence (`3_BackEnd_IN4533/WordFarm.Infrastructure`):** Repository thực thi EF Core / PostgreSQL thật (`SELECT ... FOR UPDATE` trong Transaction) + Cache-Aside → trả JSON Response (hoặc lỗi RFC 9457) về Front-End cập nhật Canvas & Pixel UI tức thì!
+4. **Back-End Persistence (`2_OOP_CSharp_IN4211/WordFarm.Infrastructure`):** Repository thực thi EF Core / PostgreSQL thật (`SELECT ... FOR UPDATE` trong Transaction) + Cache-Aside → trả JSON Response (hoặc lỗi RFC 9457) về Front-End cập nhật Canvas & Pixel UI tức thì!
 
 ---
 

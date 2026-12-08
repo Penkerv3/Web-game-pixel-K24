@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -9,9 +9,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WordFarm.Application", "2_O
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WordFarm.Tests", "2_OOP_CSharp_IN4211\WordFarm.Tests\WordFarm.Tests.csproj", "{017FC565-89CD-4AEA-B4D8-F81BD933C03B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WordFarm.Infrastructure", "3_BackEnd_IN4533\WordFarm.Infrastructure\WordFarm.Infrastructure.csproj", "{986C8697-E6FA-45E8-A744-06E4F4F25222}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WordFarm.Infrastructure", "2_OOP_CSharp_IN4211\WordFarm.Infrastructure\WordFarm.Infrastructure.csproj", "{986C8697-E6FA-45E8-A744-06E4F4F25222}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WordFarm.API", "3_BackEnd_IN4533\WordFarm.API\WordFarm.API.csproj", "{C381DA75-7D1F-4A07-8F83-6F627715CF2F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WordFarm.API", "2_OOP_CSharp_IN4211\WordFarm.API\WordFarm.API.csproj", "{C381DA75-7D1F-4A07-8F83-6F627715CF2F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

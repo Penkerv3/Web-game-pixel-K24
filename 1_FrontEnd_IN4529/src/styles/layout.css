@@ -75,7 +75,7 @@
   background: linear-gradient(180deg, var(--parchment-bg), var(--parchment-deep));
   border-top: 0.25rem solid var(--wood-dark);
   display: grid;
-  grid-template-columns: 1fr 10.5rem; /* Trái: Timer + Ô điền từ | Phải: 1 Nút Túi Đồ [I] gọn; */
+  grid-template-columns: 9.5rem 1fr 9.5rem; /* Trái: Túi Đồ | Giữa: Timer + Ô điền từ căn giữa | Phải: Nút ATTACK [ENTER] */
   gap: 0.75rem;
   padding: 0.55rem 0.9rem;
   align-items: center;

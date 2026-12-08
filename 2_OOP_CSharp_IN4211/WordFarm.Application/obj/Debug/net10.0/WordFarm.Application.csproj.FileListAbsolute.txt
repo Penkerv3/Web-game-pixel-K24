@@ -14,3 +14,19 @@ H:\HK1_2026-2027\University\KTHP_3subjects\Pixel2DST\2_OOP_CSharp_IN4211\WordFar
 H:\HK1_2026-2027\University\KTHP_3subjects\Pixel2DST\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\refint\WordFarm.Application.dll
 H:\HK1_2026-2027\University\KTHP_3subjects\Pixel2DST\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\WordFarm.Application.pdb
 H:\HK1_2026-2027\University\KTHP_3subjects\Pixel2DST\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\ref\WordFarm.Application.dll
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\bin\Debug\net10.0\WordFarm.Application.deps.json
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\bin\Debug\net10.0\WordFarm.Application.dll
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\bin\Debug\net10.0\WordFarm.Application.pdb
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\bin\Debug\net10.0\WordFarm.Domain.dll
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\bin\Debug\net10.0\WordFarm.Domain.pdb
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\WordFarm.Application.csproj.AssemblyReference.cache
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\WordFarm.Application.GeneratedMSBuildEditorConfig.editorconfig
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\WordFarm.Application.AssemblyInfoInputs.cache
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\WordFarm.Application.AssemblyInfo.cs
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\WordFarm.Application.csproj.CoreCompileInputs.cache
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\WordFarm.Application.sourcelink.json
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\WordFarm.72FD367C.Up2Date
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\WordFarm.Application.dll
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\refint\WordFarm.Application.dll
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\WordFarm.Application.pdb
+D:\Bài Tập Lớn FullStack\Part5_Trình\Demo-WordFarm\2_OOP_CSharp_IN4211\WordFarm.Application\obj\Debug\net10.0\ref\WordFarm.Application.dll

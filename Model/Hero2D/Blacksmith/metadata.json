@@ -1,0 +1,38 @@
+{
+    "export_version":  "3.1",
+    "states":  [
+                   {
+                       "frames":  {
+                                      "rotations":  {
+                                                        "south-west":  "Blacksmith/rotations/south-west.png",
+                                                        "east":  "Blacksmith/rotations/east.png",
+                                                        "north-east":  "Blacksmith/rotations/north-east.png",
+                                                        "north-west":  "Blacksmith/rotations/north-west.png",
+                                                        "north":  "Blacksmith/rotations/north.png",
+                                                        "south":  "Blacksmith/rotations/south.png",
+                                                        "west":  "Blacksmith/rotations/west.png",
+                                                        "south-east":  "Blacksmith/rotations/south-east.png"
+                                                    },
+                                      "animations":  {
+
+                                                     }
+                                  },
+                       "folder":  "Blacksmith",
+                       "character":  {
+                                         "size":  {
+                                                      "height":  32,
+                                                      "width":  32
+                                                  },
+                                         "id":  "4be58533-f0ed-4fe7-ab84-493d2e523901",
+                                         "created_at":  "2026-12-08T07:17:36.564132+00:00",
+                                         "view":  "low top-down",
+                                         "name":  "Blacksmith",
+                                         "template_id":  "mannequin",
+                                         "prompt":  "chibi cute blacksmith, big head and small body, dark leather apron over red shirt, thick gloves, soot-smudged face, holding a large iron hammer in the right hand, hammer fully visible and not obstructed by the body or head, simple blocky shapes, clean readable silhouette, selective outline, soft shading with hue-shifted shadows, bright saturated colors",
+                                         "directions":  8
+                                     }
+                   }
+               ],
+    "export_date":  "2026-12-08T07:17:36.565138",
+    "group_id":  "e641df27-fa27-42e4-a93c-96e455f8ab6e"
+}

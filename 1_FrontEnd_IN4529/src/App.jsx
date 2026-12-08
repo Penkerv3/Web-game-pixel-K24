@@ -14,11 +14,12 @@ import {
 } from './game/farmCanvasEngine';
 import { soundFx } from './game/soundFx';
 import AuthPixelModal from './components/AuthPixelModal';
-import BookCodexModal from './components/BookCodexModal';
+import BookCodexModal, { PixelBookIcon } from './components/BookCodexModal';
 import ShopPixelModal from './components/ShopPixelModal';
 import ChestStorageModal from './components/ChestStorageModal';
 import LoadoutStageModal from './components/LoadoutStageModal';
 import BattleStageView from './components/BattleStageView';
+import DevAdminPanel from './components/DevAdminPanel';
 
 export default function App() {
   const [snapshot, setSnapshot] = useState(null);
@@ -29,6 +30,9 @@ export default function App() {
   const [farmVocabCard, setFarmVocabCard] = useState(null); // Khung học từ vựng mềm mại sau trồng/thu hoạch/bắt sâu!
   const [pestQuiz, setPestQuiz] = useState(null); // { plotIndex, wordObj, options: [w1..w4], wrongIds: [], fromBattleReview }
   const [toast, setToast] = useState('');
+  const [devAdminOpen, setDevAdminOpen] = useState(false);
+  const battleControllerRef = useRef(null);
+  const isDevAdminAccount = (snapshot?.username || '').toLowerCase() === 'testfull';
 
   // Trạng thái nhân vật đi lại 60fps trên Nông Trại (xuất phát ngay sân trước Nhà Chính!)
   const playerRef = useRef({ x: 12.6, y: 5.3, facing: 'south', moving: false });
@@ -172,10 +176,29 @@ export default function App() {
     }
   };
 
+  // Phím tắt toàn cục [F9] để bật/tắt bảng Dev Admin (CHỈ dành riêng cho tài khoản testfull!)
+  useEffect(() => {
+    if (!isDevAdminAccount) {
+      setDevAdminOpen(false);
+      return;
+    }
+    const onGlobalKey = (e) => {
+      if (e.key === 'F9') {
+        e.preventDefault();
+        setDevAdminOpen(o => !o);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKey);
+    return () => window.removeEventListener('keydown', onGlobalKey);
+  }, [isDevAdminAccount]);
+
   // Bắt phím WASD / Mũi tên / 1-7 / Space / E / B / I / M trên Nông Trại
   useEffect(() => {
     if (!snapshot || battleConfig) return;
     const down = (e) => {
+      if (e.target?.closest?.('.dev-admin-drawer') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName)) {
+        return;
+      }
       if (activeModal || pestQuiz) {
         if (e.key === 'Escape') { setActiveModal(null); setPestQuiz(null); return; }
         // Cho phép bấm phím 1–4 để chọn nhanh đáp án A–D khi bắt sâu!
@@ -336,6 +359,69 @@ export default function App() {
     triggerFarmInteract(null);
   };
 
+  const handleDevJumpStage = (stageNum) => {
+    const s = wordFarmApi.devEnsureBattleLoadout() || snapshotRef.current;
+    if (!s) return;
+    setSnapshot(s);
+    setActiveModal(null);
+    setPestQuiz(null);
+    setBattleConfig({
+      stageNumber: stageNum,
+      loadoutCrops: [...s.loadoutCrops],
+      activeBagCodes: [...(s.activeBagItems || [])],
+      runKey: Date.now(),
+    });
+    soundFx.keyClick();
+  };
+
+  const handleDevResetBattle = () => {
+    setBattleConfig(prev => (prev ? { ...prev, runKey: Date.now() } : prev));
+    soundFx.keyClick();
+  };
+
+  const handleDevSafeExitBattle = () => {
+    setBattleConfig(null);
+    setToast('[DEV] Đã thoát trận an toàn (không mất nông sản)!');
+    soundFx.keyClick();
+  };
+
+  const handleDevRoleChange = (roleId) => {
+    const s = wordFarmApi.devSetRole(roleId);
+    if (s) {
+      setSnapshot(s);
+      setToast(`[DEV] Đã đổi chức vụ sang ${ROLES[roleId]?.nameVi || roleId}!`);
+      soundFx.keyClick();
+    }
+  };
+
+  const handleDevFarmAction = (action, payload) => {
+    let s = null;
+    let msg = '';
+    if (action === 'addGold') { s = wordFarmApi.devAddGold(payload); msg = `[DEV] +${payload}G!`; }
+    else if (action === 'setGold') { s = wordFarmApi.devSetGold(payload); msg = `[DEV] Đặt vàng = ${payload}G!`; }
+    else if (action === 'unlockAll') { s = wordFarmApi.devUnlockAll(); msg = '[DEV] Đã mở khóa 10/10 Màn, 5 Role & 23 Quái!'; }
+    else if (action === 'refillInventory') { s = wordFarmApi.devRefillFullInventory(); msg = '[DEV] Đã bơm full Kho, Hotbar & Túi Hang!'; }
+    else if (action === 'instantGrow') { s = wordFarmApi.devInstantGrowAll(); msg = '[DEV] Toàn bộ cây đã chín sẵn sàng thu hoạch!'; }
+    else if (action === 'spawnPest') { s = wordFarmApi.devSpawnPest(); msg = '[DEV] Đã tạo sâu bệnh trên 1 ô đất để test Quiz!'; }
+    else if (action === 'resetPlots') { s = wordFarmApi.devResetFarmPlots(); msg = '[DEV] Đã dọn trống 16 ô đất!'; }
+    else if (action === 'resetTestFull') {
+      s = wordFarmApi.devResetAccount('testfull');
+      setBattleConfig(null);
+      setActiveModal(null);
+      msg = '[DEV] Đã Reset tài khoản về trạng thái Test Full!';
+    } else if (action === 'resetNewbie') {
+      s = wordFarmApi.devResetAccount('newbie');
+      setBattleConfig(null);
+      setActiveModal(null);
+      msg = '[DEV] Đã Reset tài khoản về Tân Thủ (Lv.1)!';
+    }
+    if (s) {
+      setSnapshot(s);
+      setToast(msg);
+      soundFx.harvest();
+    }
+  };
+
   if (booting) return <div className="game-viewport" style={{ alignItems: 'center', justifyContent: 'center', color: '#f6dfba' }}>Đang tải Word Farm Pixel 2D...</div>;
 
   return (
@@ -353,13 +439,19 @@ export default function App() {
       {/* MÀN HÌNH SÂN KHẤU CHIẾN ĐẤU 10 MÀN MULTI-WAVE */}
       {snapshot && battleConfig && (
         <BattleStageView
+          key={battleConfig.runKey || battleConfig.stageNumber}
           snapshot={snapshot}
           stageNumber={battleConfig.stageNumber}
           loadoutCrops={battleConfig.loadoutCrops}
           activeBagCodes={battleConfig.activeBagCodes}
+          devControllerRef={isDevAdminAccount ? battleControllerRef : null}
           onMarkSeen={(code) => {
             wordFarmApi.markMonsterSeen(code);
             setSnapshot(prev => ({ ...prev, seenMonsters: [...new Set([...prev.seenMonsters, code])] }));
+          }}
+          onMarkEffectsSeen={(keys) => {
+            wordFarmApi.markEffectsSeen(keys);
+            setSnapshot(prev => (prev ? { ...prev, seenEffects: [...new Set([...(prev.seenEffects || []), ...keys])] } : prev));
           }}
           onConsumeItem={async (code) => {
             const s = await wordFarmApi.consumeCombatItem(code);
@@ -391,12 +483,8 @@ export default function App() {
             </div>
           </div>
 
-          {/* 3 NÚT GÓC TRÊN-PHẢI: [B] SỔ SÁCH, [SHOP], [CỔNG HANG] */}
+          {/* 2 NÚT GÓC TRÊN-PHẢI: [SHOP], [CỔNG HANG] */}
           <div className="farm-hud-top-right">
-            <button className="farm-icon-btn" onClick={() => setActiveModal('book')}>
-              <img src="/assets/TemplateObject/Icons/scroll_ancient_hint.png" alt="Book" style={{ width: '1.7rem', height: '1.7rem' }} />
-              <span>SỔ [B]</span>
-            </button>
             <button className="farm-icon-btn" onClick={() => setActiveModal('shop')}>
               <img src="/assets/TemplateObject/Icons/coin_gold_giant.png" alt="Shop" style={{ width: '1.7rem', height: '1.7rem' }} />
               <span>SHOP</span>
@@ -406,6 +494,17 @@ export default function App() {
               <span>HANG [I]</span>
             </button>
           </div>
+
+          {/* CUỐN SÁCH BÁCH KHOA GÓC DƯỚI-PHẢI NÔNG TRẠI (ĐỒNG BỘ 100% VỚI SÁCH TRONG TRẬN ĐẤU!) */}
+          <button
+            type="button"
+            className="battle-book-btn farm-book-btn"
+            onClick={() => { soundFx.keyClick(); setActiveModal('book'); }}
+            title="Mở Sách Bách Khoa (Quái vật, Hiệu ứng & Nguồn gây ra, Vật phẩm, Chức vụ, Từ vựng) [Phím B]"
+          >
+            <PixelBookIcon size="2.15rem" />
+            <span>SÁCH [B]</span>
+          </button>
 
           {toast && (
             <div className="pixel-panel" style={{ position: 'absolute', top: '4.6rem', left: '50%', transform: 'translateX(-50%)', padding: '0.28rem 0.85rem', fontSize: '1rem', zIndex: 30 }}>
@@ -526,6 +625,7 @@ export default function App() {
           {activeModal === 'book' && (
             <BookCodexModal
               snapshot={snapshot}
+              initialTab="monsters"
               onClose={() => setActiveModal(null)}
               onRoleChange={async (role) => setSnapshot(await wordFarmApi.changeRole(role))}
               onLogout={() => { wordFarmApi.logout(); setSnapshot(null); setActiveModal(null); }}
@@ -575,11 +675,28 @@ export default function App() {
               }}
               onEnterStage={(stageNumber, loadoutCrops, activeBagCodes) => {
                 setActiveModal(null);
-                setBattleConfig({ stageNumber, loadoutCrops, activeBagCodes });
+                setBattleConfig({ stageNumber, loadoutCrops, activeBagCodes, runKey: Date.now() });
               }}
             />
           )}
         </>
+      )}
+
+      {/* BẢNG CÔNG CỤ DEV ADMIN ĐIỀU KHIỂN TRẬN ĐẤU & RESET [F9] — CHỈ DÀNH CHO TÀI KHOẢN testfull */}
+      {isDevAdminAccount && (
+        <DevAdminPanel
+          open={devAdminOpen}
+          onToggle={() => setDevAdminOpen(o => !o)}
+          snapshot={snapshot}
+          inBattle={Boolean(battleConfig)}
+          battleStageNumber={battleConfig?.stageNumber}
+          battleControllerRef={battleControllerRef}
+          onResetBattle={handleDevResetBattle}
+          onJumpStage={handleDevJumpStage}
+          onSafeExitBattle={handleDevSafeExitBattle}
+          onDevRoleChange={handleDevRoleChange}
+          onDevFarmAction={handleDevFarmAction}
+        />
       )}
     </div>
   );

@@ -10,6 +10,7 @@ import vocab100 from '../data/vocab_100.json';
 import { CROPS, ROLES, COMBAT_ITEMS, MONSTER_DEFS, STAGES, EFFECT_GUIDE, getEffectiveCropHp } from '../data/gameCatalog';
 import { renderBattleCanvas, getMonsterPositions, getStatusIconHitboxes, preloadBattleVfx } from '../game/battleVfxCanvas';
 import { soundFx } from '../game/soundFx';
+import BookCodexModal, { PixelBookIcon } from './BookCodexModal';
 
 /** Hiển thị chuỗi số nguyên bằng ảnh Pixel thật trong public/assets/UI/Numbers/ */
 function PixelNumber({ value, height = '1.35rem' }) {
@@ -30,21 +31,10 @@ function getStageBaseTimer(stageId) {
   return 60;
 }
 
-/** Tạo khay chữ cái xáo trộn (Fisher-Yates). Màn Khó 7-8 thêm 1 chữ nhiễu, Siêu khó 9-10 thêm 2 chữ nhiễu! */
-function buildScrambledTiles(word, role, stageId) {
+/** Tạo khay chữ cái xáo trộn (Fisher-Yates) — chỉ lấy đúng đủ các chữ cái của từ, không thêm chữ nhiễu! */
+function buildScrambledTiles(word, role) {
   const chars = (word || '').toUpperCase().split('');
-  const decoyCount = stageId >= 9 ? 2 : (stageId >= 7 ? 1 : 0);
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const decoys = [];
-  for (let d = 0; d < decoyCount; d++) {
-    const ch = alphabet[Math.floor(Math.random() * alphabet.length)];
-    decoys.push({ id: `decoy_${d}_${ch}`, ch, used: false, isDecoy: true });
-  }
-
-  const tiles = [
-    ...chars.map((ch, idx) => ({ id: `${idx}_${ch}`, ch, used: false, isDecoy: false })),
-    ...decoys,
-  ];
+  const tiles = chars.map((ch, idx) => ({ id: `${idx}_${ch}`, ch, used: false, isDecoy: false }));
   for (let i = tiles.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
@@ -71,19 +61,24 @@ function spawnMonster(code, uid) {
   const def = MONSTER_DEFS[code] || MONSTER_DEFS.slime;
   return {
     uid, code: def.code, name: def.name, img: def.img, json: def.json, vfx: def.vfx,
+    impactVfx: def.impactVfx || null,
+    attackStyle: def.attackStyle || 'melee',
+    hopArc: def.hopArc || 20,
+    trailColor: def.trailColor || null,
     hp: def.hp, maxHp: def.hp, timer: def.timer, maxTimer: def.timer, dmg: def.dmg,
     armor: def.armor || 0, taunt: !!def.taunt, stealth: !!def.stealth, flying: !!def.flying,
     thorns: !!def.thorns, poison: !!def.poison, burn: !!def.burn, cutSec: def.cutSec || 0,
     lifesteal: !!def.lifesteal, bomb: !!def.bomb, blind: !!def.blind,
     pierceScarecrow: !!def.pierceScarecrow, healer: !!def.healer, hideChar: !!def.hideChar,
-    boss: !!def.boss, alive: true, flashUntil: 0, lungePx: 0, acid: false, burning: false,
+    boss: !!def.boss, alive: true, flashUntil: 0, lungePx: 0, anim: null, acid: false, burning: false,
     frozen: false, triggered70: false, triggered35: false, bossRot: 0,
   };
 }
 
 export default function BattleStageView({
   snapshot, stageNumber, loadoutCrops, activeBagCodes,
-  onMarkSeen, onConsumeItem, onCompleteBattle, onRetreat
+  onMarkSeen, onMarkEffectsSeen, onConsumeItem, onCompleteBattle, onRetreat,
+  devControllerRef
 }) {
   const stage = STAGES.find(s => s.id === stageNumber) || STAGES[0];
   const roleDef = ROLES[snapshot.role] || ROLES.Farmer;
@@ -178,9 +173,21 @@ export default function BattleStageView({
   const [bagOpen, setBagOpen] = useState(false);
   const [bagHover, setBagHover] = useState('Rê chuột vào vật phẩm để xem kỹ năng!');
   const [rolePopup, setRolePopup] = useState(false);
+  const [codexOpen, setCodexOpen] = useState(false);        // Sách Bách Khoa ở góc màn hình trận đấu (Quái, Hiệu ứng, Vật phẩm, Role, Từ vựng!)
   const [effectPopup, setEffectPopup] = useState(null);     // { effectObj, ownerName } khi click icon hiệu ứng!
   const [retreatConfirm, setRetreatConfirm] = useState(false); // Xác nhận rút lui giữa trận (mất tất cả 3 quả!)
   const [seenLocal, setSeenLocal] = useState(() => new Set(snapshot.seenMonsters || []));
+  const seenEffectsRef = useRef(new Set(snapshot.seenEffects || []));
+  const recordEffectsSeen = useCallback((keys) => {
+    const fresh = [];
+    for (const k of keys) {
+      if (k && !seenEffectsRef.current.has(k)) {
+        seenEffectsRef.current.add(k);
+        fresh.push(k);
+      }
+    }
+    if (fresh.length && onMarkEffectsSeen) onMarkEffectsSeen(fresh);
+  }, [onMarkEffectsSeen]);
   const [newMonsterQueue, setNewMonsterQueue] = useState([]);
   const [practiced, setPracticed] = useState([]);
   const practicedRef = useRef([]);
@@ -195,11 +202,13 @@ export default function BattleStageView({
   const [summaryPage, setSummaryPage] = useState(1);
   const [busyTurn, setBusyTurn] = useState(false);
 
-  // Canvas & VFX Refs (60fps mượt)
+  // Canvas & VFX Refs (60fps mượt: hiệu ứng PixelFX + hạt pixel + rung màn hình + lao cận chiến!)
   const canvasRef = useRef(null);
   const vfxRef = useRef([]);
+  const particlesRef = useRef([]);
   const popTextRef = useRef([]);
-  const heroAnimRef = useRef({ lungePx: 0, flashUntil: 0 });
+  const shakeRef = useRef({ until: 0, power: 0 });
+  const heroAnimRef = useRef({ lungePx: 0, flashUntil: 0, anim: null });
   const liveStateRef = useRef({});
 
   // Danh sách quả đã BỊ CẮN MẤT (hp < maxHp) -> mất luôn khỏi kho; quả còn nguyên vẹn (hp === maxHp) -> giữ lại dùng tiếp!
@@ -293,8 +302,35 @@ export default function BattleStageView({
     return { w, h, hx: w * 0.28, hy: h * 0.62 };
   };
 
-  const spawnVfx = (vfxKey, fromX, fromY, toX, toY, durationMs = 560, size = 115, flip = false) => {
-    vfxRef.current.push({ vfxKey, fromX, fromY, toX, toY, startMs: performance.now(), durationMs, size, flip });
+  const spawnVfx = (vfxKey, fromX, fromY, toX, toY, durationMs = 560, size = 135, flip = false, opts = {}) => {
+    vfxRef.current.push({
+      vfxKey, fromX, fromY, toX, toY,
+      startMs: performance.now(),
+      durationMs, size, flip,
+      delayMs: opts.delayMs || 0,
+      modeOverride: opts.modeOverride || null,
+      footOffset: opts.footOffset,
+    });
+  };
+  const spawnParticles = (x, y, color = '#fde047', count = 8, spread = 75) => {
+    const now = performance.now();
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.35 + Math.random() * 0.65) * spread;
+      particlesRef.current.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 22,
+        gravity: 55,
+        size: 3 + Math.floor(Math.random() * 4),
+        color,
+        startMs: now,
+        durationMs: 320 + Math.random() * 200,
+      });
+    }
+  };
+  const triggerShake = (power = 5, durationMs = 200) => {
+    shakeRef.current = { until: performance.now() + durationMs, power };
   };
   const spawnPopText = (text, x, y, color = '#ffe066') => {
     popTextRef.current.push({ text, x, y, color, startMs: performance.now() });
@@ -318,13 +354,53 @@ export default function BattleStageView({
   if (clueBlind) heroEffects.push('blind');
   if (obscuredIdx >= 0) heroEffects.push('hidden_char');
 
+  // Tự động ghi nhận các hiệu ứng đã gặp / đã sử dụng trong trận vào Sách Bách Khoa!
+  const activeEffectSig = [
+    ...heroEffects,
+    ...monsters.flatMap(m => {
+      if (!m.alive) return [];
+      const arr = [];
+      if (m.taunt) arr.push('taunt');
+      if (m.stealth) arr.push('stealth');
+      if (m.armor > 0) arr.push('shield');
+      if (m.thorns) arr.push('thorns_buff');
+      if (m.healer) arr.push('regen');
+      if (m.burning) arr.push('burning');
+      if (m.frozen) arr.push('frozen');
+      if (m.acid) arr.push('acid');
+      if (m.paralyzed) arr.push('paralyzed');
+      if (m.stunned) arr.push('stunned');
+      if (m.armorBroken) arr.push('armor_break');
+      if (m.boss && m.hp <= 10) arr.push('cursed');
+      return arr;
+    }),
+  ].join('|');
+
+  useEffect(() => {
+    if (!activeEffectSig) return;
+    recordEffectsSeen(activeEffectSig.split('|'));
+  }, [activeEffectSig, recordEffectsSeen]);
+
+  const heroHpTotal = fruits.reduce((sum, f) => sum + Math.max(0, f.hp), 0);
+  const heroMaxHpTotal = fruits.reduce((sum, f) => sum + f.maxHp, 0);
+
   liveStateRef.current = {
     bgSrc: stage.bg, role: snapshot.role, scarecrowHp, monsters, targetIdx, heroEffects,
-    heroLungePx: heroAnimRef.current.lungePx, heroFlashUntil: heroAnimRef.current.flashUntil,
-    activeVfx: vfxRef.current, popTexts: popTextRef.current,
+    heroHp: heroHpTotal,
+    heroMaxHp: heroMaxHpTotal,
+    holyShield,
+    heroBurn,
+    heroLungePx: heroAnimRef.current.lungePx,
+    heroFlashUntil: heroAnimRef.current.flashUntil,
+    heroAnim: heroAnimRef.current.anim,
+    activeVfx: vfxRef.current,
+    particles: particlesRef.current,
+    popTexts: popTextRef.current,
+    shakeUntil: shakeRef.current.until,
+    shakePower: shakeRef.current.power,
   };
 
-  // Vòng lặp vẽ Canvas 60fps (có làm mượt lungePx giật lùi khi đánh!)
+  // Vòng lặp vẽ Canvas 60fps (cận chiến lao tới, đạn tầm xa bay xoay hướng, hạt pixel & rung màn hình!)
   useEffect(() => {
     let rafId;
     const loop = (now) => {
@@ -338,12 +414,17 @@ export default function BattleStageView({
         heroAnimRef.current.lungePx *= 0.84;
         if (Math.abs(heroAnimRef.current.lungePx) < 0.4) heroAnimRef.current.lungePx = 0;
 
-        vfxRef.current = vfxRef.current.filter(v => now - v.startMs <= v.durationMs + 40);
+        vfxRef.current = vfxRef.current.filter(v => now - (v.startMs + (v.delayMs || 0)) <= v.durationMs + 40);
+        particlesRef.current = particlesRef.current.filter(p => now - p.startMs <= p.durationMs + 20);
         popTextRef.current = popTextRef.current.filter(p => now - p.startMs <= 980);
         liveStateRef.current.activeVfx = vfxRef.current;
+        liveStateRef.current.particles = particlesRef.current;
         liveStateRef.current.popTexts = popTextRef.current;
         liveStateRef.current.heroLungePx = heroAnimRef.current.lungePx;
         liveStateRef.current.heroFlashUntil = heroAnimRef.current.flashUntil;
+        liveStateRef.current.heroAnim = heroAnimRef.current.anim;
+        liveStateRef.current.shakeUntil = shakeRef.current.until;
+        liveStateRef.current.shakePower = shakeRef.current.power;
         renderBattleCanvas(cvs.getContext('2d'), cvs.width, cvs.height, liveStateRef.current, now);
       }
       rafId = requestAnimationFrame(loop);
@@ -352,9 +433,9 @@ export default function BattleStageView({
     return () => cancelAnimationFrame(rafId);
   }, []);
 
-  // Bộ đếm thời gian (tạm dừng khi mở Popup Quái mới / Xem hiệu ứng / Role / Hỏi rút lui / Đóng băng)
+  // Bộ đếm thời gian (tạm dừng khi mở Popup Quái mới / Xem hiệu ứng / Role / Sách Bách Khoa / Hỏi rút lui / Đóng băng)
   useEffect(() => {
-    if (outcome || newMonsterQueue.length > 0 || busyTurn || timerFrozen || effectPopup || rolePopup || retreatConfirm) return;
+    if (outcome || newMonsterQueue.length > 0 || busyTurn || timerFrozen || effectPopup || rolePopup || codexOpen || retreatConfirm) return;
     const id = setInterval(() => {
       setTimeLeft(prev => {
         if (prev <= 0.1) {
@@ -366,7 +447,7 @@ export default function BattleStageView({
       });
     }, 100);
     return () => clearInterval(id);
-  }, [outcome, newMonsterQueue.length, busyTurn, timerFrozen, effectPopup, rolePopup, retreatConfirm, wordObj]);
+  }, [outcome, newMonsterQueue.length, busyTurn, timerFrozen, effectPopup, rolePopup, codexOpen, retreatConfirm, wordObj]);
 
   // =========================================================================
   // TRỪ MÁU ĐỒNG BỘ VÀO 3 QUẢ NÔNG SẢN (CHỈ CHẾT KHI CẢ 3 QUẢ ĐỀU VỀ 0 HP!)
@@ -436,6 +517,7 @@ export default function BattleStageView({
       }
     }
     syncFruits(nextFruits);
+    recordEffectsSeen(['regen']);
     spawnVfx('heal_aoe', hx, hy, hx, hy, 600, 115);
     spawnPopText(`+${amount} HP`, hx, hy - 48, '#4ade80');
   };
@@ -512,8 +594,8 @@ export default function BattleStageView({
 
     // 1. Xử lý Độc & Thiêu Đốt Lửa trên Hero cuối lượt
     if ((heroPoisonRef.current || heroBurnRef.current) && immuneTurnsRef.current <= 0) {
-      if (heroBurnRef.current) spawnVfx('fire_breath', hx, hy, hx, hy, 520, 140);
-      if (heroPoisonRef.current) spawnVfx('toxic_puddle', hx, hy, hx, hy, 520, 140);
+      if (heroBurnRef.current) spawnVfx('brazier', hx, hy, hx, hy, 540, 115, false, { footOffset: 30 });
+      if (heroPoisonRef.current) spawnVfx('toxic_puddle', hx, hy, hx, hy, 520, 125);
       const pHit = applyDamageToHero(1, true, false);
       syncPoison(false);
       syncBurn(false);
@@ -548,63 +630,168 @@ export default function BattleStageView({
       if (m.stealth && m.timer <= 1) m.stealth = false;
       if (m.timer > 0) continue;
 
-      // Quái tới lượt tung chiêu!
+      // Quái tới lượt tung chiêu! Phân biệt rõ CẬN CHIẾN (lao sát Hero) vs TẦM XA (bắn đạn/tia/phép)!
       m.timer = m.maxTimer;
-      m.lungePx = 28;
-      syncMonsters([...updated]);
 
       if (m.healer) {
-        const ally = updated.filter(a => a.alive && a.hp < a.maxHp).sort((a, b) => a.hp - b.hp)[0];
-        if (ally) {
-          ally.hp = Math.min(ally.maxHp, ally.hp + 1);
-          spawnPopText('+1 HP', pos.x, pos.y - 36, '#4ade80');
+        // Đom Đóm Hồi Sinh (Tầm xa): tụ sáng -> phóng cầu ánh sáng tới đồng minh bị thương!
+        const allyIdx = updated.findIndex(a => a.alive && a.hp < a.maxHp);
+        const targetAlly = updated.filter(a => a.alive && a.hp < a.maxHp).sort((a, b) => a.hp - b.hp)[0];
+        const aIdx = targetAlly ? updated.indexOf(targetAlly) : allyIdx;
+        const aPos = (aIdx >= 0 && positions[aIdx]) ? positions[aIdx] : pos;
+        m.anim = { type: 'cast', durationMs: 420, startMs: performance.now(), auraColor: '#4ade80' };
+        syncMonsters([...updated]);
+        if (targetAlly && aIdx !== i) {
+          spawnVfx('arcane_missiles_gold', pos.x, pos.y, aPos.x, aPos.y, 280, 120);
+          await new Promise(r => setTimeout(r, 270));
         }
-        spawnVfx('heal_aoe', pos.x, pos.y, pos.x, pos.y, 550, 100);
-        setCombatLog(`${m.name} hồi +1 HP cho đồng minh!`);
+        if (targetAlly) {
+          targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + 1);
+          spawnPopText('+1 HP', aPos.x, aPos.y - 36, '#4ade80');
+        }
+        spawnVfx('heal_aoe', aPos.x, aPos.y, aPos.x, aPos.y, 520, 130);
+        spawnParticles(aPos.x, aPos.y, '#4ade80', 8, 55);
+        setCombatLog(`${m.name} bắn cầu ánh sáng hồi +1 HP cho đồng minh!`);
+        syncMonsters([...updated]);
+        await new Promise(r => setTimeout(r, 340));
+        m.anim = null;
+        syncMonsters([...updated]);
+        continue;
+      }
+
+      const isMeleeMob = m.attackStyle === 'melee';
+      let fxKey = m.vfx;
+      let impactFx = m.impactVfx;
+      let isAoE = m.bomb;
+      let shakePow = m.boss ? 8 : (m.bomb ? 7 : 4);
+
+      if (isMeleeMob) {
+        // === QUÁI CẬN CHIẾN: LAO ÁP SÁT TRƯỚC MẶT HERO -> TUNG ĐÒN PIXELFX -> BẬT VỀ ===
+        const dashMs = 230;
+        const holdMs = m.bomb ? 180 : 220;
+        const returnMs = m.bomb ? 80 : 230;
+        m.anim = {
+          type: 'dash',
+          toDx: (hx + 58) - pos.x,
+          toDy: hy - pos.y,
+          arcHeight: m.hopArc || 24,
+          startMs: performance.now(),
+          dashMs, holdMs, returnMs,
+          trailColor: m.trailColor || null,
+        };
+        spawnParticles(pos.x, pos.y + 24, '#cbd5e1', 6, 42);
+        syncMonsters([...updated]);
+        await new Promise(r => setTimeout(r, dashMs));
+
+        // Đã áp sát Hero -> tung hiệu ứng đánh cận chiến riêng của từng quái!
+        spawnVfx(fxKey, hx + 18, hy, hx, hy, 520, m.bomb ? 185 : 155, true);
+        if (impactFx && impactFx !== 'arcane_missiles_pink') {
+          spawnVfx(impactFx, hx, hy, hx, hy, 540, 150, true, { delayMs: 85 });
+        }
+        if (m.lifesteal) {
+          // Cầu hút máu bay ngược từ Hero về lại Quái!
+          spawnVfx('arcane_missiles_pink', hx, hy, pos.x, pos.y, 340, 125, false, { delayMs: 110 });
+        }
+        spawnParticles(hx, hy, m.poison ? '#4ade80' : (m.cutSec ? '#38bdf8' : (m.burn ? '#fb923c' : '#fde047')), 10, 75);
       } else {
-        let fxKey = m.vfx;
-        let isAoE = m.bomb;
+        // === QUÁI TẦM XA: TỤ LỰC TẠI CHỖ -> PHÓNG ĐẠN / TIA LASER / THIÊN THẠCH BAY TỚI HERO ===
+        let auraColor = '#a855f7';
+        if (m.boss) auraColor = '#f97316';
+        else if (m.cutSec > 0) auraColor = '#38bdf8';
+        else if (m.poison) auraColor = '#4ade80';
+        else if (m.thorns) auraColor = '#60a5fa';
+
+        m.anim = { type: 'cast', durationMs: 420, startMs: performance.now(), auraColor };
+        spawnVfx('charge_up', pos.x - 18, pos.y - 6, pos.x - 18, pos.y - 6, 260, 105);
+        syncMonsters([...updated]);
+
+        const launchX = pos.x - 24;
+        const launchY = m.flying ? pos.y - 26 : pos.y - 4;
+        let flightMs = 280;
+
         if (m.boss) {
           m.bossRot = (m.bossRot + 1) % 3;
-          if (m.hp <= 10) { fxKey = 'fire_tornado'; isAoE = true; nextSec = Math.min(nextSec, 30); }
-          else if (m.bossRot === 1) { fxKey = 'fire_breath'; }
-          else { fxKey = 'ground_slam'; isAoE = true; }
+          if (m.hp <= 10) {
+            // Boss Cuồng Nộ: Cầu Lửa -> Bão Lửa & Nổ Plasma bám đúng chân model Hero!
+            isAoE = true;
+            nextSec = Math.min(nextSec, 30);
+            spawnVfx('fireball', launchX - 18, launchY - 8, hx, hy, 260, 135);
+            spawnVfx('fire_tornado', hx, hy, hx, hy, 680, 155, false, { delayMs: 210, footOffset: 32 });
+            spawnVfx('plasma_explosion', hx, hy, hx, hy, 560, 165, false, { delayMs: 260, footOffset: 30 });
+            flightMs = 260;
+          } else if (m.bossRot === 1) {
+            // Boss Thổi Lửa tầm xa: Luồng lửa phun trực tiếp từ miệng Rồng tới Hero!
+            spawnVfx('fire_breath', pos.x - 42, pos.y - 12, hx, hy, 580, 155);
+            spawnVfx('brazier', hx, hy, hx, hy, 540, 120, false, { delayMs: 180, footOffset: 30 });
+            flightMs = 260;
+          } else {
+            // Boss Mưa Thiên Thạch + Địa Chấn bám chuẩn chân model Hero!
+            isAoE = true;
+            spawnVfx('meteor', hx, hy, hx, hy, 620, 180, false, { footOffset: 30 });
+            spawnVfx('ground_slam', hx, hy, hx, hy, 560, 165, false, { delayMs: 250, footOffset: 32 });
+            flightMs = 290;
+          }
+        } else if (m.code === 'shadow_mage') {
+          spawnVfx('arcane_missiles', launchX, launchY, hx, hy, 280, 135);
+          spawnVfx('arcane_missiles', launchX, launchY - 14, hx, hy + 8, 290, 135, false, { delayMs: 85 });
+          flightMs = 280;
+        } else if (m.flying) {
+          // Đầu Lâu Bay gọi thiên thạch rơi chuẩn vào chân Hero!
+          spawnVfx(fxKey, hx, hy, hx, hy, 620, 165, false, { footOffset: 30 });
+          flightMs = 280;
+        } else {
+          // Mắt Quỷ (Laser Beam), Sứa Điện (Tia sét / Thương băng)
+          spawnVfx(fxKey, launchX, launchY, hx, hy, 320, 145, true);
+          flightMs = 250;
         }
-        spawnVfx(fxKey, pos.x, pos.y, hx, hy, 640, m.boss ? 185 : 155, true);
-        if (m.cutSec > 0) {
-          spawnVfx('snowflake_burst', pos.x, pos.y, hx, hy, 640, 155); // Hiệu ứng băng nổ rõ trên Hero!
-          nextSec = Math.max(15, nextSec - m.cutSec);
-          if (immuneTurnsRef.current <= 0) setHeroChilled(true);
-        }
-        if (m.burn && immuneTurnsRef.current <= 0) {
-          spawnVfx('fire_breath', pos.x, pos.y, hx, hy, 620, 155, true); // Hiệu ứng lửa thiêu rõ trên Hero!
-          syncBurn(true);
-        }
-        if (m.bomb) { m.hp = 0; m.alive = false; }
-        if (m.flying) m.flying = false;
-        if (m.lifesteal) m.hp = Math.min(m.maxHp, m.hp + 1);
-        if (m.poison && immuneTurnsRef.current <= 0) syncPoison(true);
-        if (m.blind && immuneTurnsRef.current <= 0) setClueBlind(true);
-        if (m.hideChar && immuneTurnsRef.current <= 0) setObscuredIdx(Math.floor(Math.random() * 4));
 
-        const hit = applyDamageToHero(m.dmg, m.pierceScarecrow, isAoE);
-        if (hit.blocked && snapshot.role === 'Paladin') {
-          m.hp = Math.max(0, m.hp - 1);
-          m.flashUntil = performance.now() + 280;
-          spawnPopText('Phản -1', pos.x, pos.y - 34, '#facc15');
-          if (m.hp <= 0) m.alive = false;
+        await new Promise(r => setTimeout(r, flightMs));
+
+        // Đạn/tia chạm Hero -> nổ Impact PixelFX!
+        if (!m.boss && impactFx) {
+          spawnVfx(impactFx, hx, hy, hx, hy, 540, 155, true);
         }
-        if (thornTurnsRef.current > 0 && m.alive) {
-          m.hp = Math.max(0, m.hp - 2);
-          m.flashUntil = performance.now() + 280;
-          spawnPopText('Gai -2', pos.x, pos.y - 34, '#fb923c');
-          if (m.hp <= 0) m.alive = false;
-        }
-        setCombatLog(`${m.name} tấn công (-${m.dmg} HP)!`);
-        if (hit.dead) { killer = m.name; break; }
+        spawnParticles(hx, hy, auraColor, 10, 82);
       }
-      await new Promise(r => setTimeout(r, 620));
+
+      // Áp dụng sát thương & hiệu ứng NGAY THỜI ĐIỂM CHẠM ĐÒN!
+      triggerShake(shakePow, 210);
+      if (m.cutSec > 0) {
+        spawnVfx('snowflake_burst', hx, hy, hx, hy, 560, 150);
+        nextSec = Math.max(15, nextSec - m.cutSec);
+        if (immuneTurnsRef.current <= 0) setHeroChilled(true);
+      }
+      if (m.burn && immuneTurnsRef.current <= 0) {
+        if (!isMeleeMob && !m.boss) spawnVfx('brazier', hx, hy, hx, hy, 540, 115, false, { footOffset: 30 });
+        syncBurn(true);
+      }
+      if (m.bomb) { m.hp = 0; m.alive = false; }
+      if (m.flying) m.flying = false;
+      if (m.lifesteal) m.hp = Math.min(m.maxHp, m.hp + 1);
+      if (m.poison && immuneTurnsRef.current <= 0) syncPoison(true);
+      if (m.blind && immuneTurnsRef.current <= 0) setClueBlind(true);
+      if (m.hideChar && immuneTurnsRef.current <= 0) setObscuredIdx(Math.floor(Math.random() * 4));
+
+      const hit = applyDamageToHero(m.dmg, m.pierceScarecrow, isAoE);
+      if (hit.blocked && snapshot.role === 'Paladin') {
+        m.hp = Math.max(0, m.hp - 1);
+        m.flashUntil = performance.now() + 280;
+        spawnPopText('Phản -1', pos.x, pos.y - 34, '#facc15');
+        if (m.hp <= 0) m.alive = false;
+      }
+      if (thornTurnsRef.current > 0 && m.alive) {
+        m.hp = Math.max(0, m.hp - 2);
+        m.flashUntil = performance.now() + 280;
+        spawnPopText('Gai -2', pos.x, pos.y - 34, '#fb923c');
+        if (m.hp <= 0) m.alive = false;
+      }
+      setCombatLog(`${m.name} ${isMeleeMob ? 'áp sát tấn công' : 'tấn công tầm xa'} (-${m.dmg} HP)!`);
+      syncMonsters([...updated]);
+      if (hit.dead) { killer = m.name; break; }
+
+      await new Promise(r => setTimeout(r, isMeleeMob ? 430 : 340));
       m.lungePx = 0;
+      m.anim = null;
       syncMonsters([...updated]);
     }
 
@@ -656,15 +843,14 @@ export default function BattleStageView({
     runMonsterTurn(monstersRef.current, penaltyNextSec);
   };
 
-  // Xử lý nộp từ vựng ĐÚNG -> TÍNH SÁT THƯƠNG CHÍNH XÁC + HIỆU ỨNG VFX + CHUYỂN LƯỢT/THẮNG!
-  const handleSubmitWord = (forceCorrect = false, forceCrit = false) => {
+  // Xử lý nộp từ vựng ĐÚNG -> CHOREOGRAPHY CẬN CHIẾN (LAO ÁP SÁT) vs TẦM XA (BẮN ĐẠN/PHÉP) + TÍNH SÁT THƯƠNG!
+  const handleSubmitWord = async (forceCorrect = false, forceCrit = false) => {
     if (busyTurn || outcomeRef.current || newMonsterQueue.length > 0) return;
     const ok = forceCorrect || typed.trim().toUpperCase() === wordObj.word.toUpperCase();
     if (!ok) { handleWrongOrTimeout(false); return; }
 
     setBusyTurn(true); // Khóa ngay tránh bấm Enter đúp!
     soundFx.attack();
-    heroAnimRef.current.lungePx = 36; // Hero lao tới tung đòn rõ ràng!
 
     const newCombo = combo + 1;
     setCombo(newCombo);
@@ -674,7 +860,8 @@ export default function BattleStageView({
 
     // Xác định mục tiêu (bắt buộc đánh quái Taunt nếu cận chiến!)
     const updated = monstersRef.current.map(m => ({ ...m }));
-    const bypassTaunt = snapshot.role === 'Ranger' || snapshot.role === 'Mage';
+    const isRangedHero = roleDef.attackStyle === 'ranged';
+    const bypassTaunt = isRangedHero;
     let tIdx = targetIdx;
     const tauntIdx = updated.findIndex(m => m.alive && m.taunt);
     if (!bypassTaunt && tauntIdx >= 0) tIdx = tauntIdx;
@@ -682,7 +869,6 @@ export default function BattleStageView({
       tIdx = updated.findIndex(m => m.alive && !m.stealth);
     }
     if (tIdx < 0) {
-      // Nếu tất cả quái còn lại đang Tàng hình -> bỏ qua đòn & qua lượt quái
       setCombatLog('Quái đang Tàng Hình! Hãy chờ lộ diện hoặc dùng True Sight Eye.');
       setTimeout(() => runMonsterTurn(updated, stageBaseSec), 480);
       return;
@@ -694,47 +880,151 @@ export default function BattleStageView({
     const positions = getMonsterPositions(updated.length, w, h);
     const pos = positions[tIdx] || { x: w * 0.7, y: hy };
 
-    // Tính sát thương chuẩn từng Role & 5 Hệ Pháp Sư
+    // Tính sát thương & chuẩn bị combo hiệu ứng riêng theo từng Chức vụ / 5 Hệ Pháp Sư
     let dmg = (forceCrit ? 2 : 1) * dmgMult;
-    let vfxKey = roleDef.vfxKey;
     let ignoreArmor = false;
     let extraTurn = false;
+    let isCritShot = forceCrit;
+    let mageEl = -1;
     let log = '';
+    const isFlyingMiss = !bypassTaunt && target.flying && Math.random() < 0.5;
 
     if (snapshot.role === 'Farmer') {
-      vfxKey = 'spear_thrust';
-      log = `Nông Dân đâm giáo thẳng tới (-${dmg} HP)!`;
+      log = `Nông Dân lao tới đâm giáo (-${dmg} HP)!`;
       if (newCombo % 2 === 0) { healHero(1); log += ' Combo x2 hồi +1 HP!'; }
     } else if (snapshot.role === 'Ranger') {
       const carrots = loadoutCrops.filter(k => k === 'carrot').length;
-      const crit = forceCrit || Math.random() < Math.min(0.45, carrots * 0.15);
-      if (crit) { dmg = Math.max(dmg, 2 * dmgMult); vfxKey = 'arrow_green'; log = `Xạ Thủ CHÍ MẠNG Double Shot (-${dmg} HP)!`; }
-      else { vfxKey = 'arrow_original'; log = `Xạ Thủ bắn tên xuyên rào (-${dmg} HP)!`; }
+      isCritShot = forceCrit || Math.random() < Math.min(0.45, carrots * 0.15);
+      if (isCritShot) { dmg = Math.max(dmg, 2 * dmgMult); log = `Xạ Thủ CHÍ MẠNG Double Shot (-${dmg} HP)!`; }
+      else { log = `Xạ Thủ bắn tên tầm xa (-${dmg} HP)!`; }
     } else if (snapshot.role === 'Assassin') {
       if (firstHitWave) dmg *= 2;
-      vfxKey = 'double_slash';
-      spawnVfx('sword_pink', pos.x - 10, pos.y - 10, pos.x + 12, pos.y + 10, 480, 110);
       const elapsed = turnMaxSec - timeLeft;
       const blitzLimit = Math.max(4, 10 - loadoutCrops.filter(k => k === 'pumpkin').length * 3);
       if (!usedBlitzBonus && elapsed <= blitzLimit) { extraTurn = true; setUsedBlitzBonus(true); }
-      log = extraTurn ? `Sát Thủ Ám Sát Thần Tốc (-${dmg} HP) — THÊM 1 LƯỢT!` : `Sát Thủ chém 2 nhát (-${dmg} HP)!`;
+      log = extraTurn ? `Sát Thủ tốc biến Ám Sát (-${dmg} HP) — THÊM 1 LƯỢT!` : `Sát Thủ áp sát chém 2 nhát (-${dmg} HP)!`;
     } else if (snapshot.role === 'Paladin') {
-      vfxKey = 'sword_gold';
       if (newCombo % 3 === 0) {
         syncHolyShield(holyShieldRef.current + 1);
-        spawnVfx('shield_block', hx, hy, hx, hy, 560, 115);
-        log = `Hộ Vệ chém kiếm vàng (-${dmg} HP) & dựng KHIÊN THÁNH!`;
+        spawnVfx('shield_block', hx, hy, hx, hy, 560, 125);
+        log = `Hộ Vệ lao tới chém kiếm vàng (-${dmg} HP) & dựng KHIÊN THÁNH!`;
       } else {
-        log = `Hộ Vệ vung kiếm đơn (-${dmg} HP)!`;
+        log = `Hộ Vệ lao tới chém kiếm vàng (-${dmg} HP)!`;
       }
     } else if (snapshot.role === 'Mage') {
-      const el = Math.floor(Math.random() * 5); // 5 Hệ: 20% mỗi hệ!
-      if (el === 0) {
-        vfxKey = 'fireball';
+      mageEl = Math.floor(Math.random() * 5); // 5 Hệ: 20% mỗi hệ!
+      if (mageEl === 0) {
+        log = `Pháp Sư [🔥 LỬA]: Phóng Cầu Lửa (-${dmg} HP + Thiêu đốt 1 HP)!`;
+      } else if (mageEl === 1) {
+        log = `Pháp Sư [⚡ ĐIỆN]: Phóng Sét Lan (-${dmg} HP) & giật quái kế bên!`;
+      } else if (mageEl === 2) {
+        log = `Pháp Sư [🌿 THẢO]: Phép Thảo tầm xa (-${dmg} HP) & hồi +1 HP!`;
+      } else if (mageEl === 3) {
+        log = `Pháp Sư [❄️ BĂNG]: Phóng Thương Băng (-${dmg} HP & làm chậm +1 lượt)!`;
+      } else {
+        dmg = 2 * dmgMult;
+        ignoreArmor = true;
+        recordEffectsSeen(['armor_break']);
+        log = `Pháp Sư [✨ PHÉP THUẦN]: Loạt Đạn Năng Lượng xuyên giáp (-${dmg} HP)!`;
+      }
+    }
+
+    setDmgMult(1);
+    setFirstHitWave(false);
+
+    // =========================================================================
+    // PHA 1: DI CHUYỂN CẬN CHIẾN (LAO SÁT MỤC TIÊU) HOẶC PHÓNG ĐẠN TẦM XA
+    // =========================================================================
+    if (!isRangedHero) {
+      // CẬN CHIẾN (Farmer / Assassin / Paladin): Lao thẳng tới sát trước mặt mục tiêu!
+      const dashMs = snapshot.role === 'Assassin' ? 180 : 220;
+      const holdMs = snapshot.role === 'Assassin' ? 260 : 230;
+      const returnMs = 220;
+      heroAnimRef.current.anim = {
+        type: 'dash',
+        toDx: (pos.x - 58) - hx,
+        toDy: pos.y - hy,
+        arcHeight: snapshot.role === 'Paladin' ? 30 : (snapshot.role === 'Assassin' ? 10 : 18),
+        startMs: performance.now(),
+        dashMs, holdMs, returnMs,
+        trailColor: snapshot.role === 'Assassin' ? '#a855f7' : (snapshot.role === 'Paladin' ? '#facc15' : null),
+      };
+      spawnParticles(hx, hy + 26, '#d6b483', 7, 48);
+      await new Promise(r => setTimeout(r, dashMs));
+
+      // Tới sát mục tiêu -> tung hiệu ứng vũ khí cận chiến riêng!
+      if (!isFlyingMiss) {
+        if (snapshot.role === 'Farmer') {
+          spawnVfx('spear_thrust', pos.x - 24, pos.y, pos.x, pos.y, 460, 155);
+          spawnParticles(pos.x, pos.y, '#fde047', 10, 82);
+        } else if (snapshot.role === 'Assassin') {
+          spawnVfx('double_slash', pos.x, pos.y, pos.x, pos.y, 420, 155);
+          spawnVfx('sword_pink', pos.x - 8, pos.y - 6, pos.x + 8, pos.y + 6, 420, 155, true, { delayMs: 110 });
+          if (dmg >= 2) {
+            spawnVfx('lightning_violet', pos.x, pos.y - 10, pos.x, pos.y, 460, 160, false, { delayMs: 65 });
+          }
+          spawnParticles(pos.x, pos.y, '#c084fc', 12, 92);
+        } else if (snapshot.role === 'Paladin') {
+          spawnVfx('sword_gold', pos.x, pos.y, pos.x, pos.y, 480, 165);
+          spawnVfx('ground_slam', pos.x, pos.y + 14, pos.x, pos.y + 14, 460, 150, false, { delayMs: 85 });
+          spawnParticles(pos.x, pos.y, '#facc15', 12, 90);
+        }
+      }
+    } else if (snapshot.role === 'Ranger') {
+      // XẠ THỦ (Tầm xa): Giật lùi khi bắn cung -> phóng mũi tên bay xoay góc xuyên sân!
+      heroAnimRef.current.anim = { type: 'recoil', toDx: -16, toDy: -3, durationMs: 280, startMs: performance.now() };
+      const launchX = hx + 28;
+      const launchY = hy - 6;
+      if (isCritShot) {
+        spawnVfx('arrow_green', launchX, launchY - 6, pos.x, pos.y, 260, 145);
+        spawnVfx('arrow_green', launchX, launchY + 8, pos.x, pos.y, 260, 145, false, { delayMs: 90 });
+      } else {
+        spawnVfx('arrow_original', launchX, launchY, pos.x, pos.y, 270, 140);
+      }
+      await new Promise(r => setTimeout(r, 260));
+
+      // Khi tên cắm trúng quái -> hiệu ứng nổ chạm đích!
+      spawnVfx(isCritShot ? 'plasma_explosion' : 'zap_hit', pos.x, pos.y, pos.x, pos.y, 420, isCritShot ? 160 : 125);
+      spawnParticles(pos.x, pos.y, isCritShot ? '#4ade80' : '#fde68a', isCritShot ? 14 : 9, 88);
+    } else if (snapshot.role === 'Mage') {
+      // PHÁP SƯ (Tầm xa — 5 Hệ Nguyên Tố riêng biệt): Tụ phép tại chỗ -> phóng đạn phép -> nổ tác động!
+      const auraColors = ['#fb923c', '#38bdf8', '#4ade80', '#7dd3fc', '#c084fc'];
+      const aura = auraColors[mageEl] || '#c084fc';
+      heroAnimRef.current.anim = { type: 'cast', durationMs: 420, startMs: performance.now(), auraColor: aura };
+      spawnVfx('charge_up', hx + 22, hy - 8, hx + 22, hy - 8, 240, 105);
+
+      const launchX = hx + 28;
+      const launchY = hy - 8;
+      let travelMs = 280;
+
+      if (mageEl === 0) {
+        spawnVfx('fireball', launchX, launchY, pos.x, pos.y, 290, 155);
+        travelMs = 280;
+      } else if (mageEl === 1) {
+        spawnVfx('arcane_missiles_blue', launchX, launchY, pos.x, pos.y, 250, 140);
+        travelMs = 240;
+      } else if (mageEl === 2) {
+        spawnVfx('arcane_missiles_green', launchX, launchY, pos.x, pos.y, 280, 145);
+        travelMs = 270;
+      } else if (mageEl === 3) {
+        spawnVfx('ice_lance', launchX, launchY, pos.x, pos.y, 270, 165);
+        travelMs = 260;
+      } else {
+        spawnVfx('arcane_missiles', launchX, launchY - 12, pos.x, pos.y, 260, 140);
+        spawnVfx('arcane_missiles', launchX, launchY + 10, pos.x, pos.y, 260, 140, false, { delayMs: 70 });
+        spawnVfx('arcane_missiles_gold', launchX, launchY, pos.x, pos.y, 270, 145, false, { delayMs: 135 });
+        travelMs = 270;
+      }
+
+      await new Promise(r => setTimeout(r, travelMs));
+
+      // Phép chạm mục tiêu -> Nổ hiệu ứng nguyên tố riêng (khớp chuẩn tỉ lệ & chân model mục tiêu!)
+      const mobFoot = target.boss ? 48 : 28;
+      if (mageEl === 0) {
         target.burning = true;
-        log = `Pháp Sư [🔥 LỬA]: Cầu lửa (-${dmg} HP + Thiêu đốt 1 HP)!`;
-      } else if (el === 1) {
-        vfxKey = 'chain_lightning';
+        spawnVfx('small_explosion', pos.x, pos.y, pos.x, pos.y, 480, target.boss ? 195 : 145, false, { footOffset: mobFoot });
+      } else if (mageEl === 1) {
+        spawnVfx('lightning_strike', pos.x, pos.y - 24, pos.x, pos.y, 480, 165);
         const otherIdx = updated.findIndex((m, i) => i !== tIdx && m.alive);
         if (otherIdx >= 0) {
           const other = updated[otherIdx];
@@ -743,46 +1033,41 @@ export default function BattleStageView({
           other.hp = Math.max(0, other.hp - 1);
           other.flashUntil = performance.now() + 340;
           const oPos = positions[otherIdx] || pos;
-          spawnVfx('zap_hit', pos.x, pos.y, oPos.x, oPos.y, 560, 150);
+          spawnVfx('chain_lightning', pos.x, pos.y, oPos.x, oPos.y, 440, 150);
+          spawnVfx('zap_hit', oPos.x, oPos.y, oPos.x, oPos.y, 440, 135, false, { delayMs: 60 });
           spawnPopText('⚡ -1', oPos.x, oPos.y - 34, '#38bdf8');
           if (other.hp <= 0) other.alive = false;
         }
-        log = `Pháp Sư [⚡ ĐIỆN]: Sét đánh (-${dmg} HP) & giật lan quái kế bên!`;
-      } else if (el === 2) {
-        vfxKey = 'heal_aoe';
+      } else if (mageEl === 2) {
+        spawnVfx('snowflake_burst', pos.x, pos.y, pos.x, pos.y, 420, 130);
         healHero(1);
-        log = `Pháp Sư [🌿 THẢO]: Phép thảo (-${dmg} HP) & hồi +1 HP!`;
-      } else if (el === 3) {
-        vfxKey = 'ice_lance';
+      } else if (mageEl === 3) {
         target.timer += 1;
         target.frozen = true;
-        log = `Pháp Sư [❄️ BĂNG]: Thương băng (-${dmg} HP & làm chậm +1 lượt)!`;
+        spawnVfx('ice_shatter', pos.x, pos.y, pos.x, pos.y, 500, 165);
       } else {
-        vfxKey = 'arcane_missiles';
-        dmg = 2 * dmgMult;
-        ignoreArmor = true;
-        log = `Pháp Sư [✨ PHÉP THUẦN]: Đạn năng lượng xuyên giáp (-${dmg} HP)!`;
+        spawnVfx('plasma_explosion', pos.x, pos.y, pos.x, pos.y, 500, 175);
       }
+      spawnParticles(pos.x, pos.y, aura, 12, 92);
     }
 
-    setDmgMult(1);
-    setFirstHitWave(false);
-
-    // Quái Bay né 50% đòn cận chiến
-    if (!bypassTaunt && target.flying && Math.random() < 0.5) {
+    // =========================================================================
+    // PHA 2: ÁP DỤNG SÁT THƯƠNG, GIÁP, PHẢN ĐIỆN & CHUYỂN LƯỢT
+    // =========================================================================
+    if (isFlyingMiss) {
       spawnPopText('MISS (BAY)!', pos.x, pos.y - 34, '#cbd5e1');
       setCombatLog(`${target.name} bay lên né đòn cận chiến!`);
     } else {
-      spawnVfx(vfxKey, hx + 20, hy, pos.x, pos.y, 520, 120);
+      triggerShake(dmg >= 2 || isCritShot ? 6 : 3.5, 190);
       if (target.armor > 0 && !ignoreArmor) {
         target.armor -= 1;
-        spawnVfx('shield_block', pos.x, pos.y, pos.x, pos.y, 460, 100);
+        spawnVfx('shield_block', pos.x, pos.y, pos.x, pos.y, 460, 120);
         spawnPopText('GIÁP ĐỠ!', pos.x, pos.y - 38, '#fbbf24');
         log = `${target.name} dùng Giáp chặn đòn! (Còn ${target.armor} giáp)`;
       } else {
         target.hp = Math.max(0, target.hp - dmg);
         target.flashUntil = performance.now() + 340;
-        spawnPopText(`-${dmg}`, pos.x, pos.y - 34, '#ffe066');
+        spawnPopText(`-${dmg}`, pos.x, pos.y - 34, isCritShot || dmg >= 2 ? '#fbbf24' : '#ffe066');
         if (target.boss && !target.triggered70 && target.hp <= 17 && target.hp > 0) {
           target.triggered70 = true; target.armor += 2; log += ' 🐉 BOSS bật Giáp Nham Thạch!';
         }
@@ -793,7 +1078,7 @@ export default function BattleStageView({
       }
       // Sứa Điện phản sốc 1 DMG cận chiến
       if (!bypassTaunt && target.thorns) {
-        spawnVfx('zap_hit', pos.x, pos.y, hx, hy, 450, 95);
+        spawnVfx('zap_hit', pos.x, pos.y, pos.x - 40, pos.y, 450, 115);
         const thornHit = applyDamageToHero(1, false, false);
         if (thornHit.dead) {
           syncMonsters(updated);
@@ -806,18 +1091,24 @@ export default function BattleStageView({
 
     syncMonsters(updated);
 
+    // Chờ Hero bật về chỗ cũ (nếu cận chiến) hoặc hiệu ứng nổ xong rồi chuyển lượt!
+    const recoveryMs = !isRangedHero ? 440 : 380;
     if (updated.every(m => !m.alive)) {
-      setTimeout(() => advanceWaveOrWin(), 520);
+      setTimeout(() => advanceWaveOrWin(), recoveryMs);
     } else if (extraTurn) {
       const nextAlive = updated.findIndex(m => m.alive && !m.stealth);
       if (nextAlive >= 0) setTargetIdx(nextAlive);
       setTimeout(() => {
+        heroAnimRef.current.anim = null;
         setWordObj(pickNextWord());
         setTimeLeft(stageBaseSec);
         setBusyTurn(false);
-      }, 420);
+      }, recoveryMs);
     } else {
-      setTimeout(() => runMonsterTurn(updated, stageBaseSec), 540);
+      setTimeout(() => {
+        heroAnimRef.current.anim = null;
+        runMonsterTurn(updated, stageBaseSec);
+      }, recoveryMs);
     }
   };
 
@@ -929,10 +1220,12 @@ export default function BattleStageView({
         break;
       }
       case 'master_quill_ink':
+        recordEffectsSeen(['crit_up']);
         applyExactPrefix(wordObj.word);
         handleSubmitWord(true, true); // Giải đúng 100% & đánh Chí Mạng ngay!
         return;
       case 'angel_wings_elixir':
+        recordEffectsSeen(['divine_guard']);
         syncFruits(fruitsRef.current.map(f => ({ ...f, hp: f.maxHp })));
         syncPoison(false);
         setClueBlind(false);
@@ -959,6 +1252,9 @@ export default function BattleStageView({
   // Phím tắt bàn phím trong Chiến Đấu
   useEffect(() => {
     const onKeyDown = (e) => {
+      if (e.target?.closest?.('.dev-admin-drawer') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName)) {
+        return;
+      }
       if (newMonsterQueue.length > 0) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dismissNewMonster(); }
         return;
@@ -966,14 +1262,15 @@ export default function BattleStageView({
       if (outcomeRef.current) return;
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (effectPopup) setEffectPopup(null);
+        if (codexOpen) setCodexOpen(false);
+        else if (effectPopup) setEffectPopup(null);
         else if (rolePopup) setRolePopup(false);
         else if (retreatConfirm) setRetreatConfirm(false);
         else if (bagOpen) setBagOpen(false);
         else setRetreatConfirm(true);
         return;
       }
-      if (effectPopup || rolePopup || retreatConfirm) return;
+      if (codexOpen || effectPopup || rolePopup || retreatConfirm) return;
       if (e.key === 'Tab') {
         e.preventDefault();
         const aliveIdxs = monstersRef.current.map((m, i) => (m.alive && !m.stealth ? i : -1)).filter(i => i >= 0);
@@ -1030,6 +1327,245 @@ export default function BattleStageView({
     }
     setNewMonsterQueue(q => q.slice(1));
   };
+
+  // =========================================================================
+  // [DEV ADMIN CONTROLLER] Đăng ký state sống & hàm điều khiển trận đấu trực tiếp!
+  // =========================================================================
+  useEffect(() => () => {
+    if (devControllerRef) devControllerRef.current = null;
+  }, [devControllerRef]);
+
+  if (devControllerRef) {
+    devControllerRef.current = {
+      getState: () => ({
+        stageId: stage.id,
+        stageTier: stage.tier,
+        waveIdx: waveIdxRef.current,
+        totalWaves: stage.waves.length,
+        wordObj,
+        timeLeft,
+        turnMaxSec,
+        timerFrozen,
+        fruits: fruitsRef.current,
+        scarecrowHp: scarecrowRef.current,
+        combo,
+        holyShield: holyShieldRef.current,
+        dmgMult,
+        immuneTurns: immuneTurnsRef.current,
+        thornTurns: thornTurnsRef.current,
+        heroPoison: heroPoisonRef.current,
+        heroBurn: heroBurnRef.current,
+        heroChilled,
+        clueBlind,
+        obscuredIdx,
+        monsters: monstersRef.current,
+        targetIdx,
+        outcome: outcomeRef.current,
+        busyTurn,
+        role: snapshot.role,
+      }),
+      fillWord: () => {
+        if (!wordObj || outcomeRef.current) return;
+        applyExactPrefix(wordObj.word);
+        setCombatLog(`[DEV] Đã điền sẵn đáp án: ${wordObj.word}`);
+      },
+      autoSolve: (forceCrit = false) => {
+        if (!wordObj || busyTurn || outcomeRef.current) return;
+        applyExactPrefix(wordObj.word);
+        handleSubmitWord(true, forceCrit);
+      },
+      nextWord: () => {
+        if (outcomeRef.current) return;
+        const w = pickNextWord();
+        setWordObj(w);
+        setTurnMaxSec(stageBaseSec);
+        setTimeLeft(stageBaseSec);
+        setClueBlind(false);
+        setObscuredIdx(-1);
+        setCombatLog(`[DEV] Đổi sang từ mới: ${w.word} (${w.meaningVi})`);
+      },
+      toggleFreezeTimer: () => {
+        setTimerFrozen(prev => {
+          setCombatLog(prev ? '[DEV] Tiếp tục chạy đồng hồ!' : '[DEV] Đã đóng băng đồng hồ!');
+          return !prev;
+        });
+      },
+      addTime: (sec) => {
+        setTimeLeft(prev => {
+          const next = Math.max(0.5, +(prev + sec).toFixed(1));
+          setTurnMaxSec(mx => Math.max(mx, Math.ceil(next)));
+          return next;
+        });
+      },
+      setTime: (sec) => {
+        const next = Math.max(0.5, sec);
+        setTurnMaxSec(mx => Math.max(mx, Math.ceil(next)));
+        setTimeLeft(next);
+      },
+      fullHealHero: () => {
+        syncFruits(fruitsRef.current.map(f => ({ ...f, hp: f.maxHp })));
+        if (snapshot.role === 'Farmer') syncScarecrow(2);
+        syncPoison(false);
+        syncBurn(false);
+        setHeroChilled(false);
+        setClueBlind(false);
+        setObscuredIdx(-1);
+        const { hx, hy } = getStageCoords();
+        spawnVfx('angel_revive', hx, hy, hx, hy, 600, 140);
+        spawnPopText('DEV FULL HP', hx, hy - 48, '#4ade80');
+        setCombatLog('[DEV] Hồi đầy 100% HP 3 quả & xóa sạch Debuff!');
+      },
+      damageHero: (dmg = 1) => {
+        if (outcomeRef.current) return;
+        const hit = applyDamageToHero(dmg, true, false);
+        setCombatLog(`[DEV] Gây -${dmg} HP lên Hero.`);
+        if (hit.dead) triggerDefeat('Dev Admin');
+      },
+      setCombo: (val) => {
+        setCombo(Math.max(0, val));
+        setCombatLog(`[DEV] Đặt Combo = x${Math.max(0, val)}`);
+      },
+      addShield: (n = 2) => {
+        syncHolyShield(holyShieldRef.current + n);
+        setCombatLog(`[DEV] +${n} Khiên Thánh (hiện có ${holyShieldRef.current}).`);
+      },
+      setDmgMult: (n = 3) => {
+        setDmgMult(n);
+        setCombatLog(`[DEV] Sát thương đòn kế tiếp = x${n}!`);
+      },
+      clearDebuffs: () => {
+        syncPoison(false);
+        syncBurn(false);
+        setHeroChilled(false);
+        setClueBlind(false);
+        setObscuredIdx(-1);
+        setCombatLog('[DEV] Đã giải sạch mọi Debuff trên Hero!');
+      },
+      toggleHeroEffect: (kind) => {
+        if (kind === 'poison') syncPoison(!heroPoisonRef.current);
+        else if (kind === 'burn') syncBurn(!heroBurnRef.current);
+        else if (kind === 'chilled') setHeroChilled(v => !v);
+        else if (kind === 'blind') setClueBlind(v => !v);
+        else if (kind === 'hideChar') setObscuredIdx(v => (v >= 0 ? -1 : 0));
+        else if (kind === 'immunity') syncImmune(immuneTurnsRef.current > 0 ? 0 : 3);
+        else if (kind === 'thorns') syncThorn(thornTurnsRef.current > 0 ? 0 : 3);
+      },
+      resetWave: () => {
+        if (outcomeRef.current) return;
+        const curW = waveIdxRef.current;
+        const freshMobs = stage.waves[curW].map((c, i) => spawnMonster(c, `w${curW}_r${Date.now()}_${i}`));
+        syncMonsters(freshMobs);
+        setTargetIdx(0);
+        setFirstHitWave(true);
+        setBusyTurn(false);
+        setTurnMaxSec(stageBaseSec);
+        setTimeLeft(stageBaseSec);
+        setCombatLog(`[DEV] Đã reset Wave ${curW + 1}/${stage.waves.length}!`);
+      },
+      nextWave: () => {
+        if (outcomeRef.current) return;
+        advanceWaveOrWin();
+      },
+      killAllMonsters: () => {
+        if (outcomeRef.current) return;
+        const updated = monstersRef.current.map(m => ({ ...m, hp: 0, alive: false }));
+        syncMonsters(updated);
+        setCombatLog('[DEV] Tiêu diệt toàn bộ quái đợt này!');
+        setBusyTurn(true);
+        setTimeout(() => advanceWaveOrWin(), 320);
+      },
+      freezeAllMonsters: () => {
+        const updated = monstersRef.current.map(m => (m.alive ? { ...m, timer: m.timer + 2, frozen: true } : m));
+        syncMonsters(updated);
+        setCombatLog('[DEV] Đóng băng toàn bộ quái (+2 lượt)!');
+      },
+      forceMonstersAttack: () => {
+        if (busyTurn || outcomeRef.current) return;
+        const updated = monstersRef.current.map(m => (m.alive ? { ...m, timer: 1 } : m));
+        syncMonsters(updated);
+        runMonsterTurn(updated, stageBaseSec);
+      },
+      stepMonsterTurn: () => {
+        if (busyTurn || outcomeRef.current) return;
+        runMonsterTurn(monstersRef.current, stageBaseSec);
+      },
+      damageMonster: (idx, dmg = 1) => {
+        if (outcomeRef.current) return;
+        const updated = monstersRef.current.map((m, i) => {
+          if (i !== idx || !m.alive) return m;
+          const nextHp = Math.max(0, m.hp - dmg);
+          return { ...m, hp: nextHp, alive: nextHp > 0, flashUntil: performance.now() + 260 };
+        });
+        syncMonsters(updated);
+        if (updated.every(m => !m.alive)) {
+          setBusyTurn(true);
+          setTimeout(() => advanceWaveOrWin(), 350);
+        }
+      },
+      healMonster: (idx, amt = 2) => {
+        const updated = monstersRef.current.map((m, i) => (
+          i === idx ? { ...m, hp: Math.min(m.maxHp, m.hp + amt), alive: true } : m
+        ));
+        syncMonsters(updated);
+      },
+      killMonster: (idx) => {
+        if (outcomeRef.current) return;
+        const updated = monstersRef.current.map((m, i) => (
+          i === idx ? { ...m, hp: 0, alive: false } : m
+        ));
+        syncMonsters(updated);
+        if (updated.every(m => !m.alive)) {
+          setBusyTurn(true);
+          setTimeout(() => advanceWaveOrWin(), 350);
+        }
+      },
+      setMonsterTimer: (idx, val) => {
+        const updated = monstersRef.current.map((m, i) => (
+          i === idx ? { ...m, timer: Math.max(1, val) } : m
+        ));
+        syncMonsters(updated);
+      },
+      breakMonsterArmor: (idx) => {
+        const updated = monstersRef.current.map((m, i) => (
+          i === idx ? { ...m, armor: 0, armorBroken: true } : m
+        ));
+        syncMonsters(updated);
+      },
+      toggleMonsterFlag: (idx, flag) => {
+        const updated = monstersRef.current.map((m, i) => (
+          i === idx ? { ...m, [flag]: !m[flag] } : m
+        ));
+        syncMonsters(updated);
+      },
+      spawnMonster: (code, replaceAll = false) => {
+        if (outcomeRef.current || !MONSTER_DEFS[code]) return;
+        const newMob = spawnMonster(code, `dev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+        const next = replaceAll ? [newMob] : [...monstersRef.current.filter(m => m.alive).slice(0, 4), newMob];
+        syncMonsters(next);
+        setTargetIdx(next.length - 1);
+        setCombatLog(`[DEV] Đã triệu hồi ${newMob.name}${replaceAll ? ' (thay toàn bộ Wave)' : ''}!`);
+      },
+      instantWin: () => {
+        if (outcomeRef.current) return;
+        waveIdxRef.current = stage.waves.length - 1;
+        setWaveIdx(stage.waves.length - 1);
+        syncMonsters(monstersRef.current.map(m => ({ ...m, hp: 0, alive: false })));
+        advanceWaveOrWin();
+      },
+      instantDefeat: () => {
+        if (outcomeRef.current) return;
+        syncFruits(fruitsRef.current.map(f => ({ ...f, hp: 0 })));
+        triggerDefeat('Dev Admin Test');
+      },
+      dismissPopups: () => {
+        setNewMonsterQueue([]);
+        setCodexOpen(false);
+        setEffectPopup(null);
+        setRolePopup(false);
+        setRetreatConfirm(false);
+      },
+    };
+  }
 
   // Click trên Canvas: Ưu tiên kiểm tra CLICK VÀO ICON HIỆU ỨNG dưới chân Hero/Quái -> Mở Popup giải thích!
   const handleCanvasClick = (e) => {
@@ -1118,11 +1654,30 @@ export default function BattleStageView({
         <div style={{ position: 'absolute', top: '0.45rem', left: '50%', transform: 'translateX(-50%)', background: 'rgba(246, 223, 186, 0.94)', border: '0.15rem solid #4b2d18', padding: '0.22rem 0.8rem', fontSize: '1rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
           {combatLog}
         </div>
+        {/* CUỐN SÁCH BÁCH KHOA GÓC MÀN HÌNH: Tổng hợp toàn bộ Quái vật, Hiệu ứng, Vật phẩm, Chức vụ & Từ vựng */}
+        <button
+          type="button"
+          className="battle-book-btn"
+          onClick={() => { soundFx.keyClick(); setCodexOpen(true); }}
+          title="Mở Sách Bách Khoa (Quái vật, Hiệu ứng, Vật phẩm, Chức vụ, Từ vựng)"
+        >
+          <PixelBookIcon size="2.05rem" />
+          <span>SÁCH</span>
+        </button>
       </div>
 
-      {/* 3. BOTTOM DECK SÁNG ẤM: Timer + Gợi Ý + Ô Đáp Án + Khay Chữ Xáo Trộn + 1 Nút Túi Đồ */}
+      {/* 3. BOTTOM DECK SÁNG ẤM: Trái Túi Đồ | Giữa Timer + Gợi Ý + Ô Đáp Án + Chữ Xáo | Phải ATTACK [ENTER] */}
       <footer className="battle-bottom-deck">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+        {/* CỘT TRÁI: KHO ĐỒ / TÚI ĐỒ CHIẾN ĐẤU */}
+        <button className="pixel-panel clickable" onClick={() => setBagOpen(o => !o)}
+          style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', background: bagOpen ? '#fff1b3' : '#e8c794' }}>
+          <img src="/assets/FarmClean/chest.png" alt="Bag" style={{ width: '3.2rem', height: '2.5rem' }} />
+          <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem' }}>TÚI ĐỒ</span>
+          <span style={{ fontSize: '0.88rem' }}>({liveBagCodes.length} món)</span>
+        </button>
+
+        {/* CỘT GIỮA: TIMER + GỢI Ý + Ô ĐÁP ÁN CĂN GIỮA + KHAY CHỮ XÁO CĂN GIỮA */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <div style={{ flex: 1, height: '1.1rem', background: '#3a2416', border: '0.16rem solid #4b2d18', position: 'relative' }}>
               <div style={{
@@ -1147,8 +1702,8 @@ export default function BattleStageView({
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-            <div className="word-slots-row">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="word-slots-row" style={{ justifyContent: 'center' }}>
               {wordObj.word.split('').map((_, idx) => {
                 const slot = filledSlots[idx];
                 const ch = slot?.ch;
@@ -1169,17 +1724,10 @@ export default function BattleStageView({
                 );
               })}
             </div>
-            <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexShrink: 0 }}>
-              <button className="px-btn" disabled={busyTurn} onClick={() => handleSubmitWord(false)}>ATTACK [ENTER]</button>
-              <span style={{ fontSize: '0.86rem', color: 'var(--ink-soft)' }}>[Tab] Đổi quái</span>
-            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', background: 'rgba(139, 85, 43, 0.16)', border: '0.14rem solid #8b552b', padding: '0.26rem 0.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'nowrap', overflow: 'hidden' }}>
-              <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.64rem', color: '#4b2d18', marginRight: '0.2rem', flexShrink: 0 }}>
-                {stage.id >= 7 ? 'CHỮ XÁO (+NHIỄU):' : 'CHỮ XÁO:'}
-              </span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(139, 85, 43, 0.16)', border: '0.14rem solid #8b552b', padding: '0.26rem 0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', flexWrap: 'nowrap', overflow: 'hidden' }}>
               {letterTiles.map((tile) => (
                 <button
                   key={tile.id}
@@ -1194,19 +1742,34 @@ export default function BattleStageView({
                 </button>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }}>
-              <button type="button" className="px-btn px-btn--gold px-btn--sm" onClick={handleReshuffleTiles}>XÁO</button>
-              <button type="button" className="px-btn px-btn--wood px-btn--sm" onClick={handleClearSlots}>XÓA</button>
-            </div>
           </div>
         </div>
 
-        <button className="pixel-panel clickable" onClick={() => setBagOpen(o => !o)}
-          style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', background: bagOpen ? '#fff1b3' : '#e8c794' }}>
-          <img src="/assets/FarmClean/chest.png" alt="Bag" style={{ width: '3.2rem', height: '2.5rem' }} />
-          <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem' }}>TÚI ĐỒ</span>
-          <span style={{ fontSize: '0.88rem' }}>({liveBagCodes.length} món)</span>
-        </button>
+        {/* CỘT PHẢI: NÚT ATTACK [ENTER] (VỊ TRÍ KHO ĐỒ TRƯỚC ĐÓ) */}
+        <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+          <button
+            className="px-btn"
+            disabled={busyTurn}
+            onClick={() => handleSubmitWord(false)}
+            style={{
+              flex: 1,
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.25rem',
+              fontSize: '0.86rem',
+              lineHeight: 1.25,
+            }}
+          >
+            <span>ATTACK</span>
+            <span style={{ fontSize: '0.68rem', opacity: 0.92 }}>[ENTER]</span>
+          </button>
+          <span style={{ textAlign: 'center', fontSize: '0.82rem', color: 'var(--ink-soft)', whiteSpace: 'nowrap' }}>
+            [Tab] Đổi quái
+          </span>
+        </div>
       </footer>
 
       {/* POPOVER 6 VẬT PHẨM KHI BẤM TÚI ĐỒ (DÙNG HẾT x0 LÀ TỰ MẤT KHỎI Ô!) */}
@@ -1268,22 +1831,75 @@ export default function BattleStageView({
         </div>
       )}
 
-      {/* POPUP CUỘN GIẤY TỐI GIẢI THÍCH HIỆU ỨNG KHI BẤM VÀO ICON DƯỚI CHÂN HERO / QUÁI */}
-      {effectPopup && (
-        <div className="modal-backdrop" onClick={() => setEffectPopup(null)}>
-          <div className="scroll-popup" onClick={e => e.stopPropagation()}>
-            <span className={`tier-badge ${effectPopup.effectObj.type === 'Buff' ? 'tier-C' : (effectPopup.effectObj.type === 'Debuff' ? 'tier-SPlus' : 'tier-S')}`} style={{ fontSize: '0.56rem' }}>
-              {effectPopup.effectObj.type.toUpperCase()} • {effectPopup.ownerName}
-            </span>
-            <div style={{ width: '3rem', height: '3rem', background: '#1a100b', border: '0.16rem solid #d9a44b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <img src={effectPopup.effectObj.icon} alt={effectPopup.effectObj.name} style={{ width: '2.3rem', height: '2.3rem' }} />
-            </div>
-            <h3 className="scroll-title">{effectPopup.effectObj.name}</h3>
-            <div className="scroll-text">{effectPopup.effectObj.desc}</div>
-            <button className="px-btn px-btn--sm" onClick={() => setEffectPopup(null)}>ĐÃ HIỂU</button>
-          </div>
-        </div>
+      {/* SÁCH BÁCH KHOA TOÀN TẬP (Mở từ cuốn sách góc màn hình — tạm dừng đồng hồ khi đang đọc!) */}
+      {codexOpen && (
+        <BookCodexModal
+          snapshot={snapshot}
+          initialTab="monsters"
+          initialMonsterCode={(monsters[targetIdx]?.alive ? monsters[targetIdx] : monsters.find(m => m.alive))?.code || null}
+          inBattle={true}
+          onClose={() => setCodexOpen(false)}
+        />
       )}
+
+      {/* POPUP NHỎ GỌN HIỆN ĐẦY ĐỦ CHI TIẾT HIỆU ỨNG KHI BẤM VÀO ICON DƯỚI CHÂN HERO / QUÁI */}
+      {effectPopup && (() => {
+        const ef = effectPopup.effectObj;
+        const typeLabel = ef.type === 'Buff' ? 'BUFF CÓ LỢI' : (ef.type === 'Debuff' ? 'DEBUFF BẤT LỢI' : 'KỸ NĂNG QUÁI');
+        const badgeClass = ef.type === 'Buff' ? 'tier-C' : (ef.type === 'Debuff' ? 'tier-SPlus' : 'tier-S');
+        let liveDetail = null;
+        if (effectPopup.ownerName === 'Anh Hùng') {
+          if (ef.key === 'shield') liveDetail = `Đang có: ${holyShield} tầng Khiên`;
+          else if (ef.key === 'divine_guard') liveDetail = `Bù Nhìn Rơm còn: ${scarecrowHp}/2 HP`;
+          else if (ef.key === 'immunity') liveDetail = `Còn lại: ${immuneTurns} lượt miễn nhiễm`;
+          else if (ef.key === 'thorns_buff') liveDetail = `Còn lại: ${thornTurns} lượt phản gai`;
+          else if (ef.key === 'atk_boost') liveDetail = `Sát thương đòn kế: x${Math.max(dmgMult, snapshot.role === 'Assassin' && firstHitWave ? 2 : 1)}`;
+          else if (ef.key === 'crit_up') liveDetail = `Cà Rốt mang theo: +${loadoutCrops.filter(k => k === 'carrot').length * 15}% Chí Mạng`;
+          else if (ef.key === 'time_freeze') liveDetail = 'Đồng hồ đang đóng băng suốt lượt này';
+        }
+        return (
+          <div className="modal-backdrop" onClick={() => setEffectPopup(null)}>
+            <div className="effect-mini-popup" onClick={e => e.stopPropagation()}>
+              <div className="effect-mini-header">
+                <div className="effect-mini-icon-box">
+                  <img src={ef.icon} alt={ef.name} style={{ width: '2.2rem', height: '2.2rem' }} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                    <span className={`tier-badge ${badgeClass}`} style={{ fontSize: '0.52rem' }}>{typeLabel}</span>
+                    <span style={{ fontSize: '0.84rem', color: '#f3d299' }}>• {effectPopup.ownerName}</span>
+                  </div>
+                  <h3 className="scroll-title" style={{ margin: 0, fontSize: '0.78rem' }}>{ef.name}</h3>
+                </div>
+                <button
+                  type="button"
+                  className="px-btn px-btn--red px-btn--sm"
+                  style={{ padding: '0.18rem 0.45rem', alignSelf: 'flex-start' }}
+                  onClick={() => setEffectPopup(null)}
+                  aria-label="Đóng"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="effect-mini-body">
+                <div className="scroll-text" style={{ textAlign: 'left', fontSize: '0.98rem', lineHeight: 1.42 }}>
+                  {ef.desc}
+                </div>
+                {liveDetail && (
+                  <div className="effect-mini-live">
+                    ⚡ {liveDetail}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="button" className="px-btn px-btn--sm" onClick={() => setEffectPopup(null)}>ĐÃ HIỂU</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* POPUP CUỘN GIẤY TỐI CẢNH BÁO RÚT LUI GIỮA TRẬN -> MẤT TẤT CẢ 3 NÔNG SẢN! */}
       {retreatConfirm && (

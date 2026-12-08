@@ -1,0 +1,458 @@
+// ============================================================================
+// [DEV ADMIN TOOL] DevAdminPanel.jsx — Bảng điều khiển trận đấu & Reset nhanh
+// - Bật/tắt bằng nút [🛠️ DEV] hoặc phím [F9].
+// - Cho phép điều khiển trực tiếp trận đấu (đáp án, timer, wave, HP, buff/debuff,
+//   quái vật, spawn Boss, thắng/thua ngay, reset trận/wave, thoát an toàn không mất quả)
+//   và điều khiển nông trại / reset tài khoản.
+// ============================================================================
+import React, { useEffect, useState } from 'react';
+import { ROLES, STAGES, MONSTER_DEFS } from '../data/gameCatalog';
+
+const ROLE_LIST = Object.values(ROLES);
+const MONSTER_LIST = Object.values(MONSTER_DEFS);
+
+export default function DevAdminPanel({
+  open,
+  onToggle,
+  snapshot,
+  inBattle,
+  battleStageNumber,
+  battleControllerRef,
+  onResetBattle,
+  onJumpStage,
+  onSafeExitBattle,
+  onDevRoleChange,
+  onDevFarmAction,
+}) {
+  const [tab, setTab] = useState(inBattle ? 'battle' : 'farm');
+  const [selectedStage, setSelectedStage] = useState(battleStageNumber || 1);
+  const [selectedMonster, setSelectedMonster] = useState('stone_dragon_boss');
+  const [, setTick] = useState(0);
+
+  // Tự chuyển tab phù hợp khi vào/thoát trận
+  useEffect(() => {
+    setTab(inBattle ? 'battle' : 'farm');
+    if (battleStageNumber) setSelectedStage(battleStageNumber);
+  }, [inBattle, battleStageNumber]);
+
+  // Cập nhật live state trận đấu mỗi 220ms khi panel đang mở
+  useEffect(() => {
+    if (!open || !inBattle) return;
+    const id = setInterval(() => setTick(t => t + 1), 220);
+    return () => clearInterval(id);
+  }, [open, inBattle]);
+
+  const forceRefresh = () => setTick(t => t + 1);
+  const ctrl = inBattle ? battleControllerRef?.current : null;
+  const st = ctrl?.getState?.() || null;
+
+  const runBattle = (fn) => {
+    if (!ctrl || typeof fn !== 'function') return;
+    fn(ctrl);
+    forceRefresh();
+  };
+
+  if (!snapshot || (snapshot.username || '').toLowerCase() !== 'testfull') return null;
+
+  return (
+    <>
+      {/* Nút nổi bật/tắt Dev Admin (luôn gọn ở góc, phím tắt F9) */}
+      <button
+        type="button"
+        className={`dev-admin-fab ${inBattle ? 'in-battle' : ''}`}
+        onClick={onToggle}
+        title="Mở/Đóng công cụ Dev Admin (Phím tắt: F9)"
+      >
+        🛠️ DEV {open ? '✕' : '[F9]'}
+      </button>
+
+      {open && (
+        <aside className="dev-admin-drawer" onClick={e => e.stopPropagation()}>
+          <div className="dev-admin-header">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <span className="dev-badge">DEV ADMIN</span>
+              <span style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
+                {inBattle ? `Màn ${st?.stageId || battleStageNumber} • Wave ${(st?.waveIdx ?? 0) + 1}/${st?.totalWaves || '?'}` : 'Nông Trại'}
+              </span>
+            </div>
+            <button type="button" className="dev-btn dev-btn--red" onClick={onToggle}>ĐÓNG [F9]</button>
+          </div>
+
+          {/* 3 Tab điều khiển */}
+          <div className="dev-admin-tabs">
+            <button
+              type="button"
+              className={`dev-tab ${tab === 'battle' ? 'active' : ''}`}
+              onClick={() => setTab('battle')}
+            >
+              ⚔️ TRẬN ĐẤU
+            </button>
+            <button
+              type="button"
+              className={`dev-tab ${tab === 'monsters' ? 'active' : ''}`}
+              onClick={() => setTab('monsters')}
+              disabled={!inBattle}
+            >
+              👹 QUÁI ({st?.monsters?.filter(m => m.alive).length || 0})
+            </button>
+            <button
+              type="button"
+              className={`dev-tab ${tab === 'farm' ? 'active' : ''}`}
+              onClick={() => setTab('farm')}
+            >
+              🌾 TÀI KHOẢN
+            </button>
+          </div>
+
+          <div className="dev-admin-body">
+            {/* ==================== TAB 1: ĐIỀU KHIỂN TRẬN ĐẤU ==================== */}
+            {tab === 'battle' && (
+              inBattle && st ? (
+                <>
+                  {/* Đáp án hiện tại + Auto Solve */}
+                  <section className="dev-card">
+                    <div className="dev-card-title">📖 ĐÁP ÁN & ĐỒNG HỒ</div>
+                    <div className="dev-answer-box">
+                      <div>
+                        <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>TỪ HIỆN TẠI: </span>
+                        <strong style={{ color: '#fde047', fontSize: '1.05rem', letterSpacing: '0.08rem' }}>
+                          {st.wordObj?.word || '---'}
+                        </strong>
+                        <span style={{ color: '#86efac', marginLeft: '0.4rem', fontSize: '0.86rem' }}>
+                          ({st.wordObj?.meaningVi})
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: st.timerFrozen ? '#38bdf8' : '#e2e8f0' }}>
+                        ⏱️ {Math.ceil(st.timeLeft)}s / {st.turnMaxSec}s {st.timerFrozen ? '(ĐÓNG BĂNG)' : ''}
+                      </div>
+                    </div>
+                    <div className="dev-btn-grid">
+                      <button type="button" className="dev-btn dev-btn--green" onClick={() => runBattle(c => c.autoSolve(false))}>
+                        ⚡ Auto Giải & Đánh
+                      </button>
+                      <button type="button" className="dev-btn dev-btn--gold" onClick={() => runBattle(c => c.autoSolve(true))}>
+                        💥 Auto Chí Mạng
+                      </button>
+                      <button type="button" className="dev-btn" onClick={() => runBattle(c => c.fillWord())}>
+                        📝 Điền Sẵn Từ
+                      </button>
+                      <button type="button" className="dev-btn" onClick={() => runBattle(c => c.nextWord())}>
+                        ⏭️ Đổi Từ Khác
+                      </button>
+                      <button
+                        type="button"
+                        className={`dev-btn ${st.timerFrozen ? 'dev-btn--blue' : ''}`}
+                        onClick={() => runBattle(c => c.toggleFreezeTimer())}
+                      >
+                        {st.timerFrozen ? '▶️ Chạy Timer' : '⏸️ Dừng Timer'}
+                      </button>
+                      <button type="button" className="dev-btn" onClick={() => runBattle(c => c.addTime(30))}>
+                        ⏱️ +30 Giây
+                      </button>
+                      <button type="button" className="dev-btn dev-btn--warn" onClick={() => runBattle(c => c.setTime(1.5))}>
+                        ⌛ Đặt 1.5s (Hết giờ)
+                      </button>
+                      <button type="button" className="dev-btn" onClick={() => runBattle(c => c.dismissPopups())}>
+                        🧹 Đóng Popup
+                      </button>
+                    </div>
+                  </section>
+
+                  {/* Reset trận / Chuyển màn / Wave */}
+                  <section className="dev-card">
+                    <div className="dev-card-title">🔄 RESET & ĐIỀU KHIỂN MÀN</div>
+                    <div className="dev-btn-grid">
+                      <button type="button" className="dev-btn dev-btn--blue" onClick={onResetBattle}>
+                        🔄 Reset Cả Trận
+                      </button>
+                      <button type="button" className="dev-btn" onClick={() => runBattle(c => c.resetWave())}>
+                        ♻️ Reset Wave Này
+                      </button>
+                      <button type="button" className="dev-btn" onClick={() => runBattle(c => c.nextWave())}>
+                        ⏭️ Qua Wave Kế
+                      </button>
+                      <button type="button" className="dev-btn dev-btn--green" onClick={() => runBattle(c => c.instantWin())}>
+                        🏆 Thắng Ngay
+                      </button>
+                      <button type="button" className="dev-btn dev-btn--red" onClick={() => runBattle(c => c.instantDefeat())}>
+                        💀 Thua Ngay
+                      </button>
+                      <button type="button" className="dev-btn dev-btn--gold" onClick={onSafeExitBattle}>
+                        🚪 Thoát (0 mất quả)
+                      </button>
+                    </div>
+                    <div className="dev-inline-row" style={{ marginTop: '0.45rem' }}>
+                      <select
+                        className="dev-select"
+                        value={selectedStage}
+                        onChange={e => setSelectedStage(Number(e.target.value))}
+                      >
+                        {STAGES.map(s => (
+                          <option key={s.id} value={s.id}>
+                            Màn {s.id} ({s.tier} • {s.waves.length} Wave)
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="dev-btn dev-btn--blue"
+                        onClick={() => onJumpStage(selectedStage)}
+                      >
+                        🚀 Đổi Màn
+                      </button>
+                    </div>
+                  </section>
+
+                  {/* Hero HP, Buff, Debuff & Đổi Role */}
+                  <section className="dev-card">
+                    <div className="dev-card-title">
+                      🧙 HERO • Combo x{st.combo} • Khiên {st.holyShield} • DMG x{st.dmgMult}
+                    </div>
+                    <div className="dev-btn-grid">
+                      <button type="button" className="dev-btn dev-btn--green" onClick={() => runBattle(c => c.fullHealHero())}>
+                        ❤️ Hồi 100% HP
+                      </button>
+                      <button type="button" className="dev-btn dev-btn--red" onClick={() => runBattle(c => c.damageHero(1))}>
+                        💔 Hero -1 HP
+                      </button>
+                      <button type="button" className="dev-btn dev-btn--gold" onClick={() => runBattle(c => c.addShield(2))}>
+                        🛡️ +2 Khiên
+                      </button>
+                      <button type="button" className="dev-btn dev-btn--warn" onClick={() => runBattle(c => c.setDmgMult(3))}>
+                        🔥 Đòn Tới x3 DMG
+                      </button>
+                      <button type="button" className="dev-btn" onClick={() => runBattle(c => c.setCombo(st.combo + 1))}>
+                        ⚡ Combo +1
+                      </button>
+                      <button type="button" className="dev-btn" onClick={() => runBattle(c => c.setCombo(3))}>
+                        ⚡ Đặt Combo x3
+                      </button>
+                    </div>
+
+                    <div className="dev-sub-label">Đổi Chức Vụ (Role) trực tiếp:</div>
+                    <div className="dev-chip-row">
+                      {ROLE_LIST.map(r => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          className={`dev-chip ${snapshot.role === r.id ? 'active' : ''}`}
+                          onClick={() => { onDevRoleChange(r.id); forceRefresh(); }}
+                        >
+                          {r.nameVi}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="dev-sub-label">Bật/Tắt Buff & Debuff (test icon & popup):</div>
+                    <div className="dev-chip-row">
+                      <button type="button" className={`dev-chip ${st.heroPoison ? 'danger' : ''}`} onClick={() => runBattle(c => c.toggleHeroEffect('poison'))}>☠️ Độc</button>
+                      <button type="button" className={`dev-chip ${st.heroBurn ? 'danger' : ''}`} onClick={() => runBattle(c => c.toggleHeroEffect('burn'))}>🔥 Cháy</button>
+                      <button type="button" className={`dev-chip ${st.heroChilled ? 'danger' : ''}`} onClick={() => runBattle(c => c.toggleHeroEffect('chilled'))}>❄️ Lạnh</button>
+                      <button type="button" className={`dev-chip ${st.clueBlind ? 'danger' : ''}`} onClick={() => runBattle(c => c.toggleHeroEffect('blind'))}>👁️ Mù</button>
+                      <button type="button" className={`dev-chip ${st.obscuredIdx >= 0 ? 'danger' : ''}`} onClick={() => runBattle(c => c.toggleHeroEffect('hideChar'))}>❓ Ẩn Chữ</button>
+                      <button type="button" className={`dev-chip ${st.immuneTurns > 0 ? 'active' : ''}`} onClick={() => runBattle(c => c.toggleHeroEffect('immunity'))}>✨ Miễn Nhiễm</button>
+                      <button type="button" className={`dev-chip ${st.thornTurns > 0 ? 'active' : ''}`} onClick={() => runBattle(c => c.toggleHeroEffect('thorns'))}>🌵 Gai Phản</button>
+                      <button type="button" className="dev-chip" onClick={() => runBattle(c => c.clearDebuffs())}>🧹 Xóa Hết</button>
+                    </div>
+                  </section>
+                </>
+              ) : (
+                <section className="dev-card">
+                  <div className="dev-card-title">⚔️ VÀO NHANH TRẬN ĐẤU (KHÔNG CẦN ĐỨNG GẦN HANG)</div>
+                  <p style={{ fontSize: '0.82rem', color: '#cbd5e1', marginBottom: '0.5rem' }}>
+                    Bạn đang ở ngoài Nông Trại. Chọn màn bất kỳ để vào thẳng võ đài (tự lắp đủ 3 quả hợp lệ nếu đang thiếu):
+                  </p>
+                  <div className="dev-inline-row">
+                    <select
+                      className="dev-select"
+                      value={selectedStage}
+                      onChange={e => setSelectedStage(Number(e.target.value))}
+                    >
+                      {STAGES.map(s => (
+                        <option key={s.id} value={s.id}>
+                          Màn {s.id} — {s.tier} ({s.waves.length} Wave)
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="dev-btn dev-btn--green"
+                      onClick={() => onJumpStage(selectedStage)}
+                    >
+                      ⚔️ Vào Ngay
+                    </button>
+                  </div>
+                </section>
+              )
+            )}
+
+            {/* ==================== TAB 2: ĐIỀU KHIỂN QUÁI VẬT ==================== */}
+            {tab === 'monsters' && inBattle && st && (
+              <>
+                <section className="dev-card">
+                  <div className="dev-card-title">⚡ THAO TÁC TOÀN SÂN</div>
+                  <div className="dev-btn-grid">
+                    <button type="button" className="dev-btn dev-btn--red" onClick={() => runBattle(c => c.killAllMonsters())}>
+                      💣 Giết Hết Wave
+                    </button>
+                    <button type="button" className="dev-btn dev-btn--blue" onClick={() => runBattle(c => c.freezeAllMonsters())}>
+                      ❄️ Đóng Băng Hết
+                    </button>
+                    <button type="button" className="dev-btn dev-btn--warn" onClick={() => runBattle(c => c.forceMonstersAttack())}>
+                      👹 Quái Đánh Ngay
+                    </button>
+                    <button type="button" className="dev-btn" onClick={() => runBattle(c => c.stepMonsterTurn())}>
+                      ⏩ Qua 1 Lượt Quái
+                    </button>
+                  </div>
+                </section>
+
+                <section className="dev-card">
+                  <div className="dev-card-title">🐉 TRIỆU HỒI QUÁI / BOSS BẤT KỲ</div>
+                  <select
+                    className="dev-select"
+                    style={{ width: '100%', marginBottom: '0.4rem' }}
+                    value={selectedMonster}
+                    onChange={e => setSelectedMonster(e.target.value)}
+                  >
+                    {MONSTER_LIST.map(m => (
+                      <option key={m.code} value={m.code}>
+                        {m.boss ? '👑 [BOSS] ' : ''}{m.name} (HP {m.hp}, ⏱️{m.timer}, DMG {m.dmg})
+                      </option>
+                    ))}
+                  </select>
+                  <div className="dev-btn-grid">
+                    <button type="button" className="dev-btn dev-btn--green" onClick={() => runBattle(c => c.spawnMonster(selectedMonster, false))}>
+                      ➕ Gọi Thêm Vào Sân
+                    </button>
+                    <button type="button" className="dev-btn dev-btn--warn" onClick={() => runBattle(c => c.spawnMonster(selectedMonster, true))}>
+                      ♻️ Thay Cả Wave
+                    </button>
+                  </div>
+                </section>
+
+                <section className="dev-card">
+                  <div className="dev-card-title">📋 DANH SÁCH QUÁI TRÊN SÂN</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {st.monsters.map((m, idx) => (
+                      <div key={m.uid || idx} className={`dev-mob-row ${!m.alive ? 'dead' : ''}`}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.28rem' }}>
+                          <strong style={{ fontSize: '0.84rem', color: m.alive ? '#fde047' : '#64748b' }}>
+                            #{idx + 1} {m.name} {!m.alive ? '(ĐÃ CHẾT)' : ''}
+                          </strong>
+                          <span style={{ fontSize: '0.76rem', color: '#e2e8f0' }}>
+                            ❤️{m.hp}/{m.maxHp} • ⏱️{m.timer} {m.armor > 0 ? `• 🛡️${m.armor}` : ''}
+                          </span>
+                        </div>
+                        <div className="dev-chip-row">
+                          <button type="button" className="dev-chip" onClick={() => runBattle(c => c.damageMonster(idx, 1))}>-1 HP</button>
+                          <button type="button" className="dev-chip" onClick={() => runBattle(c => c.healMonster(idx, 2))}>+2 HP</button>
+                          <button type="button" className="dev-chip danger" onClick={() => runBattle(c => c.killMonster(idx))}>💀 Giết</button>
+                          <button type="button" className="dev-chip" onClick={() => runBattle(c => c.setMonsterTimer(idx, 1))}>⏱️=1</button>
+                          {m.armor > 0 && (
+                            <button type="button" className="dev-chip active" onClick={() => runBattle(c => c.breakMonsterArmor(idx))}>🔓 Phá Giáp</button>
+                          )}
+                          <button type="button" className={`dev-chip ${m.burning ? 'danger' : ''}`} onClick={() => runBattle(c => c.toggleMonsterFlag(idx, 'burning'))}>🔥</button>
+                          <button type="button" className={`dev-chip ${m.acid ? 'danger' : ''}`} onClick={() => runBattle(c => c.toggleMonsterFlag(idx, 'acid'))}>🧪</button>
+                          <button type="button" className={`dev-chip ${m.frozen ? 'active' : ''}`} onClick={() => runBattle(c => c.toggleMonsterFlag(idx, 'frozen'))}>❄️</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
+
+            {/* ==================== TAB 3: TÀI KHOẢN, NÔNG TRẠI & RESET ==================== */}
+            {tab === 'farm' && (
+              <>
+                <section className="dev-card">
+                  <div className="dev-card-title">⚔️ NHẢY NHANH VÀO MÀN CHIẾN ĐẤU</div>
+                  <div className="dev-inline-row">
+                    <select
+                      className="dev-select"
+                      value={selectedStage}
+                      onChange={e => setSelectedStage(Number(e.target.value))}
+                    >
+                      {STAGES.map(s => (
+                        <option key={s.id} value={s.id}>
+                          Màn {s.id} — {s.tier} ({s.waves.length} Wave)
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="dev-btn dev-btn--green"
+                      onClick={() => onJumpStage(selectedStage)}
+                    >
+                      🚀 Vào Màn
+                    </button>
+                  </div>
+                </section>
+
+                <section className="dev-card">
+                  <div className="dev-card-title">💰 TÀI NGUYÊN & KHO ĐỒ ({snapshot.gold}G • Lv.{snapshot.level})</div>
+                  <div className="dev-btn-grid">
+                    <button type="button" className="dev-btn dev-btn--gold" onClick={() => onDevFarmAction('addGold', 10000)}>
+                      💰 +10,000G
+                    </button>
+                    <button type="button" className="dev-btn dev-btn--gold" onClick={() => onDevFarmAction('setGold', 99999)}>
+                      👑 Full 99,999G
+                    </button>
+                    <button type="button" className="dev-btn dev-btn--blue" onClick={() => onDevFarmAction('unlockAll')}>
+                      🔓 Mở 10 Màn & 5 Role
+                    </button>
+                    <button type="button" className="dev-btn dev-btn--green" onClick={() => onDevFarmAction('refillInventory')}>
+                      📦 Bơm Full Kho & Túi
+                    </button>
+                  </div>
+
+                  <div className="dev-sub-label">Đổi Chức Vụ (Role):</div>
+                  <div className="dev-chip-row">
+                    {ROLE_LIST.map(r => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        className={`dev-chip ${snapshot.role === r.id ? 'active' : ''}`}
+                        onClick={() => onDevRoleChange(r.id)}
+                      >
+                        {r.nameVi}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="dev-card">
+                  <div className="dev-card-title">🌱 NÔNG TRẠI (16 Ô ĐẤT)</div>
+                  <div className="dev-btn-grid">
+                    <button type="button" className="dev-btn dev-btn--green" onClick={() => onDevFarmAction('instantGrow')}>
+                      🌾 Chín Ngay Tất Cả
+                    </button>
+                    <button type="button" className="dev-btn dev-btn--warn" onClick={() => onDevFarmAction('spawnPest')}>
+                      🐛 Tạo Sâu (Test Quiz)
+                    </button>
+                    <button type="button" className="dev-btn" onClick={() => onDevFarmAction('resetPlots')}>
+                      🧹 Xóa 16 Ô Đất
+                    </button>
+                  </div>
+                </section>
+
+                <section className="dev-card">
+                  <div className="dev-card-title">🔄 RESET TÀI KHOẢN HIỆN TẠI ({snapshot.username})</div>
+                  <div className="dev-btn-grid">
+                    <button type="button" className="dev-btn dev-btn--blue" onClick={() => onDevFarmAction('resetTestFull')}>
+                      🔄 Reset về Test Full
+                    </button>
+                    <button type="button" className="dev-btn dev-btn--red" onClick={() => onDevFarmAction('resetNewbie')}>
+                      🆕 Reset về Tân Thủ
+                    </button>
+                  </div>
+                </section>
+              </>
+            )}
+          </div>
+        </aside>
+      )}
+    </>
+  );
+}
