@@ -399,7 +399,7 @@ export default function App() {
     let msg = '';
     if (action === 'addGold') { s = wordFarmApi.devAddGold(payload); msg = `[DEV] +${payload}G!`; }
     else if (action === 'setGold') { s = wordFarmApi.devSetGold(payload); msg = `[DEV] Đặt vàng = ${payload}G!`; }
-    else if (action === 'unlockAll') { s = wordFarmApi.devUnlockAll(); msg = '[DEV] Đã mở khóa 10/10 Màn, 5 Role & 23 Quái!'; }
+    else if (action === 'unlockAll') { s = wordFarmApi.devUnlockAll(); msg = `[DEV] Đã mở khóa 10/10 Màn, ${Object.keys(ROLES).length} Role & 23 Quái!`; }
     else if (action === 'refillInventory') { s = wordFarmApi.devRefillFullInventory(); msg = '[DEV] Đã bơm full Kho, Hotbar & Túi Hang!'; }
     else if (action === 'instantGrow') { s = wordFarmApi.devInstantGrowAll(); msg = '[DEV] Toàn bộ cây đã chín sẵn sàng thu hoạch!'; }
     else if (action === 'spawnPest') { s = wordFarmApi.devSpawnPest(); msg = '[DEV] Đã tạo sâu bệnh trên 1 ô đất để test Quiz!'; }

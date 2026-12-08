@@ -82,7 +82,7 @@ export default function BattleStageView({
 }) {
   const stage = STAGES.find(s => s.id === stageNumber) || STAGES[0];
   const roleDef = ROLES[snapshot.role] || ROLES.Farmer;
-  const stageBaseSec = getStageBaseTimer(stage.id);
+  const stageBaseSec = getStageBaseTimer(stage.id) + (snapshot.role === 'Bard' ? 10 : 0);
 
   // Khởi tạo 3 Quả Máu + Ref đồng bộ tuyệt đối (KHÔNG BAO GIỜ BỊ LỖI CHẾT OAN DO REACT BATCHING!)
   const initialFruits = loadoutCrops.map((k, idx) => {
@@ -240,7 +240,7 @@ export default function BattleStageView({
     const { tiles, filled } = buildScrambledTiles(wordObj?.word, snapshot.role, stage.id);
     setLetterTiles(tiles);
     setFilledSlots(filled);
-    setShowVnHint(snapshot.role === 'Mage' && combo >= 2);
+    setShowVnHint((snapshot.role === 'Mage' && combo >= 2) || (snapshot.role === 'Bard' && combo >= 1));
   }, [wordObj, snapshot.role, stage.id]);
 
   // Chọn 1 chữ từ khay xáo trộn -> xếp vào ô đáp án
@@ -345,7 +345,7 @@ export default function BattleStageView({
   if (snapshot.role === 'Ranger' && loadoutCrops.includes('carrot')) heroEffects.push('crit_up');
   if (snapshot.role === 'Assassin' && !usedBlitzBonus) heroEffects.push('swiftness');
   if (snapshot.role === 'Mage') heroEffects.push('element_boost');
-  if (snapshot.role === 'Farmer' || usedEmeraldRing) heroEffects.push('lucky_boost');
+  if (snapshot.role === 'Farmer' || snapshot.role === 'Bard' || usedEmeraldRing) heroEffects.push('lucky_boost');
   if (immuneTurns > 0) heroEffects.push('immunity');
   if (timerFrozen) heroEffects.push('time_freeze');
   if (heroBurn) heroEffects.push('burning');
@@ -544,9 +544,12 @@ export default function BattleStageView({
       const hasRustyKey = liveBagSlots.some(s => s.code === 'rusty_bronze_key' && s.qty > 0);
       let gold = stage.gold;
       if (snapshot.role === 'Farmer') gold = Math.round(gold * 1.25);
+      if (snapshot.role === 'Bard') gold = Math.round(gold * 1.2);
       if (usedEmeraldRef.current) gold *= 2;
       if (hasRustyKey) gold += 30;
-      const exp = usedEmeraldRef.current ? stage.exp * 2 : stage.exp;
+      let exp = stage.exp;
+      if (snapshot.role === 'Bard') exp = Math.round(exp * 1.2);
+      if (usedEmeraldRef.current) exp *= 2;
       const destroyedCrops = getConsumedCrops();
       const keptCrops = getKeptCrops();
       // Trả về chính xác số quả còn sống sót (vd bị cắn 1 quả -> ra ngoài chỉ còn 2 quả trong ô HP!)
@@ -927,6 +930,61 @@ export default function BattleStageView({
         recordEffectsSeen(['armor_break']);
         log = `Pháp Sư [✨ PHÉP THUẦN]: Loạt Đạn Năng Lượng xuyên giáp (-${dmg} HP)!`;
       }
+    } else if (snapshot.role === 'Trapper') {
+      target.taunt = false;
+      target.flying = false;
+      target.stunned = true;
+      recordEffectsSeen(['stunned']);
+      if (newCombo % 2 === 0) {
+        target.timer += 1;
+        log = `Thợ Săn Bẫy bắn lưới khóa mục tiêu (-${dmg} HP) & CHOÁNG +1 lượt!`;
+      } else {
+        log = `Thợ Săn Bẫy bắn nỏ bẫy phá Khiêu Khích/Bay (-${dmg} HP)!`;
+      }
+    } else if (snapshot.role === 'Alchemist') {
+      target.acid = true;
+      recordEffectsSeen(['acid']);
+      log = `Giả Kim Sư ném lọ Axit ăn mòn (-${dmg} HP, -1 HP mỗi lượt)!`;
+      if (newCombo >= 3) {
+        log += ' Combo ≥ 3 nổ lan sang quái kế bên!';
+      }
+    } else if (snapshot.role === 'Cleric') {
+      syncPoison(false);
+      syncBurn(false);
+      setHeroChilled(false);
+      setClueBlind(false);
+      setObscuredIdx(-1);
+      if (newCombo % 2 === 0) {
+        healHero(1);
+        syncImmune(Math.max(immuneTurnsRef.current, 1));
+        recordEffectsSeen(['immunity']);
+        log = `Mục Sư phóng Tia Sáng (-${dmg} HP), Thanh Tẩy, hồi +1 HP & +1T Miễn Nhiễm!`;
+      } else {
+        log = `Mục Sư phóng Tia Sáng Thanh Tẩy (-${dmg} HP) & giải sạch bùa xấu!`;
+      }
+    } else if (snapshot.role === 'Blacksmith') {
+      ignoreArmor = true;
+      if (target.armor > 0) {
+        target.armor = 0;
+        target.armorBroken = true;
+        dmg += 1;
+        recordEffectsSeen(['armor_break']);
+        log = `Thợ Rèn nện Búa Phá Giáp vỡ tan giáp (-${dmg} HP)!`;
+      } else {
+        log = `Thợ Rèn lao tới nện búa rèn xuyên giáp (-${dmg} HP)!`;
+      }
+      if (newCombo % 2 === 0) {
+        syncHolyShield(holyShieldRef.current + 1);
+        syncThorn(Math.max(thornTurnsRef.current, 1));
+        recordEffectsSeen(['shield', 'thorns_buff']);
+        log += ' Combo chẵn rèn +1 Khiên & Gai Phản!';
+      }
+    } else if (snapshot.role === 'Bard') {
+      if (newCombo % 3 === 0) {
+        log = `Nhạc Công [🎵 KHÚC CA BÙNG NỔ]: Sóng âm (-${dmg} HP) & gây 1 DMG toàn sân!`;
+      } else {
+        log = `Nhạc Công gảy đàn phóng sóng âm (-${dmg} HP)!`;
+      }
     }
 
     setDmgMult(1);
@@ -968,6 +1026,10 @@ export default function BattleStageView({
           spawnVfx('sword_gold', pos.x, pos.y, pos.x, pos.y, 480, 165);
           spawnVfx('ground_slam', pos.x, pos.y + 14, pos.x, pos.y + 14, 460, 150, false, { delayMs: 85 });
           spawnParticles(pos.x, pos.y, '#facc15', 12, 90);
+        } else if (snapshot.role === 'Blacksmith') {
+          spawnVfx('ground_slam', pos.x, pos.y + 12, pos.x, pos.y + 12, 480, 165);
+          spawnVfx('small_explosion', pos.x, pos.y, pos.x, pos.y, 460, 150, false, { delayMs: 80 });
+          spawnParticles(pos.x, pos.y, '#fb923c', 14, 96);
         }
       }
     } else if (snapshot.role === 'Ranger') {
@@ -1049,6 +1111,55 @@ export default function BattleStageView({
         spawnVfx('plasma_explosion', pos.x, pos.y, pos.x, pos.y, 500, 175);
       }
       spawnParticles(pos.x, pos.y, aura, 12, 92);
+    } else if (snapshot.role === 'Trapper') {
+      heroAnimRef.current.anim = { type: 'recoil', toDx: -14, toDy: -3, durationMs: 280, startMs: performance.now() };
+      spawnVfx('arrow_green', hx + 28, hy - 6, pos.x, pos.y, 260, 145);
+      await new Promise(r => setTimeout(r, 250));
+      spawnVfx('ground_slam', pos.x, pos.y + 12, pos.x, pos.y + 12, 460, 155);
+      spawnParticles(pos.x, pos.y, '#4ade80', 12, 85);
+    } else if (snapshot.role === 'Alchemist') {
+      heroAnimRef.current.anim = { type: 'cast', durationMs: 360, startMs: performance.now(), auraColor: '#4ade80' };
+      spawnVfx('arcane_missiles_green', hx + 28, hy - 8, pos.x, pos.y, 270, 145);
+      await new Promise(r => setTimeout(r, 260));
+      spawnVfx('toxic_puddle', pos.x, pos.y + 10, pos.x, pos.y + 10, 520, 155);
+      if (newCombo >= 3) {
+        const otherIdx = updated.findIndex((m, i) => i !== tIdx && m.alive);
+        if (otherIdx >= 0) {
+          const other = updated[otherIdx];
+          other.hp = Math.max(0, other.hp - 1);
+          other.acid = true;
+          other.flashUntil = performance.now() + 340;
+          const oPos = positions[otherIdx] || pos;
+          spawnVfx('toxic_puddle', oPos.x, oPos.y + 10, oPos.x, oPos.y + 10, 480, 135, false, { delayMs: 80 });
+          spawnPopText('🧪 -1', oPos.x, oPos.y - 34, '#4ade80');
+          if (other.hp <= 0) other.alive = false;
+        }
+      }
+      spawnParticles(pos.x, pos.y, '#4ade80', 12, 88);
+    } else if (snapshot.role === 'Cleric') {
+      heroAnimRef.current.anim = { type: 'cast', durationMs: 400, startMs: performance.now(), auraColor: '#fde047' };
+      spawnVfx('arcane_beam_gold', hx + 26, hy - 6, pos.x, pos.y, 340, 150);
+      await new Promise(r => setTimeout(r, 250));
+      spawnVfx('heal_aoe', pos.x, pos.y, pos.x, pos.y, 460, 140);
+      spawnParticles(pos.x, pos.y, '#fde047', 12, 86);
+    } else if (snapshot.role === 'Bard') {
+      heroAnimRef.current.anim = { type: 'cast', durationMs: 380, startMs: performance.now(), auraColor: '#f472b6' };
+      spawnVfx('arcane_missiles_pink', hx + 28, hy - 8, pos.x, pos.y, 260, 145);
+      await new Promise(r => setTimeout(r, 250));
+      spawnVfx('lightning_pink', pos.x, pos.y - 8, pos.x, pos.y, 460, 155);
+      if (newCombo % 3 === 0) {
+        updated.forEach((other, idx) => {
+          if (idx !== tIdx && other.alive) {
+            other.hp = Math.max(0, other.hp - 1);
+            other.flashUntil = performance.now() + 340;
+            const oPos = positions[idx] || pos;
+            spawnVfx('lightning_pink', oPos.x, oPos.y - 8, oPos.x, oPos.y, 440, 135, false, { delayMs: 70 });
+            spawnPopText('🎵 -1', oPos.x, oPos.y - 34, '#f472b6');
+            if (other.hp <= 0) other.alive = false;
+          }
+        });
+      }
+      spawnParticles(pos.x, pos.y, '#f472b6', 12, 92);
     }
 
     // =========================================================================

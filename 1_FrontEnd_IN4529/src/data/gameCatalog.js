@@ -134,6 +134,41 @@ export const ROLES = {
     skillShort: 'Phép tầm xa bỏ qua Khiêu Khích. 5 hệ (20%/hệ): Lửa, Điện, Thảo, Băng, Phép thuần.',
     vfxKey: 'arcane_missiles',
   },
+  Trapper: {
+    id: 'Trapper', nameVi: 'Thợ Săn Bẫy', folder: 'Trapper/Trapper', price: 300,
+    attackStyle: 'ranged',
+    banned: ['watermelon'], favorite: 'potato',
+    skillShort: 'Nỏ bẫy tầm xa bỏ qua Khiêu Khích & Quái Bay. Phá Taunt/hạ Quái Bay, Combo chẵn choáng +1 lượt.',
+    vfxKey: 'arrow_green',
+  },
+  Alchemist: {
+    id: 'Alchemist', nameVi: 'Giả Kim Sư', folder: 'Alchemist/Alchemist', price: 400,
+    attackStyle: 'ranged',
+    banned: ['pumpkin'], favorite: 'tomato',
+    skillShort: 'Ném lọ độc tầm xa bỏ qua Khiêu Khích. Gắn Axit (-1 HP/lượt); Combo ≥ 3 nổ lan 1 DMG quái kế bên.',
+    vfxKey: 'arcane_missiles_green',
+  },
+  Cleric: {
+    id: 'Cleric', nameVi: 'Mục Sư', folder: 'Cleric/Cleric', price: 450,
+    attackStyle: 'ranged',
+    banned: ['carrot'], favorite: 'watermelon',
+    skillShort: 'Tia sáng tầm xa bỏ qua Khiêu Khích. Tự giải Độc/Cháy/Băng/Mù; Combo chẵn hồi +1 HP & +1T Miễn Nhiễm.',
+    vfxKey: 'arcane_beam_gold',
+  },
+  Blacksmith: {
+    id: 'Blacksmith', nameVi: 'Thợ Rèn', folder: 'Blacksmith/Blacksmith', price: 500,
+    attackStyle: 'melee',
+    banned: ['carrot'], favorite: 'pumpkin',
+    skillShort: 'Nện búa cận chiến phá sạch Giáp (+1 DMG vào quái có Giáp). Combo chẵn rèn +1 Khiên & Gai Phản.',
+    vfxKey: 'ground_slam',
+  },
+  Bard: {
+    id: 'Bard', nameVi: 'Nhạc Công', folder: 'Bard/bard', price: 600,
+    attackStyle: 'ranged',
+    banned: ['potato'], favorite: 'carrot',
+    skillShort: 'Sóng âm tầm xa +10s mỗi lượt & mở nghĩa VN từ Combo x1. Combo x3 AoE 1 DMG toàn sân, +20% Vàng & EXP.',
+    vfxKey: 'arcane_missiles_pink',
+  },
 };
 
 export const heroSpritePath = (roleId, dir = 'south-east') => {
@@ -179,6 +214,7 @@ export const EFFECT_GUIDE = [
     desc: 'Chặn 100% sát thương đòn đánh tiếp theo (Khiên Thánh Hộ Vệ phản thêm 1 DMG).',
     sources: [
       { kind: 'role', id: 'Paladin', note: 'Combo x3' },
+      { kind: 'role', id: 'Blacksmith', note: 'Combo chẵn (+1 Khiên)' },
       { kind: 'item', id: 'turtle_shell_shield', note: '+2 Khiên' },
       { kind: 'monster', id: 'slime-golden-hour', note: '1 Giáp' },
       { kind: 'monster', id: 'stone_dragon_boss', note: 'Giáp 70%/35% HP' },
@@ -219,6 +255,7 @@ export const EFFECT_GUIDE = [
     sources: [
       { kind: 'role', id: 'Farmer', note: 'Combo x2 (+1 HP)' },
       { kind: 'role', id: 'Mage', note: 'Hệ Thảo (+1 HP)' },
+      { kind: 'role', id: 'Cleric', note: 'Combo chẵn (+1 HP)' },
       { kind: 'item', id: 'small_health_potion', note: '+1 HP' },
       { kind: 'item', id: 'sparkling_tonic', note: '+1 HP & Combo' },
       { kind: 'item', id: 'health_jar', note: '+3 HP' },
@@ -234,6 +271,7 @@ export const EFFECT_GUIDE = [
     icon: '/assets/Effect/BuffsAndDebuffs/Buffs/negative_status_resistance.png',
     desc: 'Miễn nhiễm hoàn toàn Độc, Thiêu Đốt, Băng & Mù gợi ý trong 2 lượt.',
     sources: [
+      { kind: 'role', id: 'Cleric', note: 'Combo chẵn (+1T)' },
       { kind: 'item', id: 'green_antidote', note: 'Miễn nhiễm 2 lượt' },
     ],
   },
@@ -251,6 +289,7 @@ export const EFFECT_GUIDE = [
     desc: 'Tăng Vàng/EXP thưởng (Nông Dân +25%, Nhẫn Vàng Lục Bảo x2, Chìa Đồng +30G).',
     sources: [
       { kind: 'role', id: 'Farmer', note: '+25% Vàng' },
+      { kind: 'role', id: 'Bard', note: '+20% Vàng & EXP' },
       { kind: 'item', id: 'emerald_gold_ring', note: 'x2 Vàng & EXP' },
       { kind: 'item', id: 'rusty_bronze_key', note: '+30G khi thắng' },
       { kind: 'monster', id: 'slime-golden-hour', note: 'Thưởng thêm Vàng' },
@@ -261,6 +300,7 @@ export const EFFECT_GUIDE = [
     icon: '/assets/Effect/BuffsAndDebuffs/Spells/thorn_vine_spell.png',
     desc: 'Phản sát thương lại kẻ tấn công cận chiến (Iron Thorn Ring -2 DMG / Sứa Điện -1 DMG).',
     sources: [
+      { kind: 'role', id: 'Blacksmith', note: 'Combo chẵn (1T)' },
       { kind: 'item', id: 'iron_thorn_ring', note: 'Phản 2 DMG (2T)' },
       { kind: 'monster', id: 'jellyfish', note: 'Phản 1 DMG' },
       { kind: 'monster', id: 'jellyfish-glacial-blue', note: 'Phản 1 DMG' },
@@ -344,6 +384,7 @@ export const EFFECT_GUIDE = [
     icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/bleeding.png',
     desc: 'Bình Axit ăn mòn vĩnh viễn -1 HP mỗi lượt lên quái cho tới khi bị tiêu diệt!',
     sources: [
+      { kind: 'role', id: 'Alchemist', note: 'Mỗi đòn đánh' },
       { kind: 'item', id: 'toxic_acid_flask', note: '-1 HP mỗi lượt' },
     ],
   },
@@ -377,6 +418,7 @@ export const EFFECT_GUIDE = [
     icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/stunned.png',
     desc: 'Bị Bẫy Gấu Sắt trói chặt: vô hiệu hóa Khiêu Khích & kéo Quái Bay xuống đất!',
     sources: [
+      { kind: 'role', id: 'Trapper', note: 'Phá Taunt/hạ Bay & Choáng' },
       { kind: 'item', id: 'iron_bear_trap', note: 'Phá Taunt & hạ Bay' },
     ],
   },
@@ -385,6 +427,7 @@ export const EFFECT_GUIDE = [
     icon: '/assets/Effect/BuffsAndDebuffs/Debuffs/defense_down.png',
     desc: 'Phá vỡ Giáp Vàng / Giáp Nham Thạch Boss bằng Piercing Arrow hoặc Phép Thuần!',
     sources: [
+      { kind: 'role', id: 'Blacksmith', note: 'Phá sạch Giáp (+1 DMG)' },
       { kind: 'item', id: 'piercing_arrow', note: 'Phá sạch Giáp' },
       { kind: 'role', id: 'Mage', note: 'Phép Thuần xuyên giáp' },
     ],

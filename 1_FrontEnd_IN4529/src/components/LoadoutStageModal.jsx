@@ -98,7 +98,7 @@ export default function LoadoutStageModal({
           {/* CỘT TRÁI */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
             <div style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem' }}>BƯỚC 1: CHỌN CHỨC VỤ (MỞ KHÓA TẠI SHOP)</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '0.35rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '0.26rem' }}>
               {Object.values(ROLES).map(r => {
                 const unlocked = (snapshot.unlockedRoles || ['Farmer']).includes(r.id);
                 return (
@@ -107,16 +107,16 @@ export default function LoadoutStageModal({
                     disabled={!unlocked}
                     onClick={() => { soundFx.keyClick(); setError(''); onRoleChange(r.id); }}
                     style={{
-                      padding: '0.28rem',
+                      padding: '0.18rem 0.14rem',
                       background: !unlocked ? '#c2b39d' : (snapshot.role === r.id ? '#fff1b3' : '#e4c390'),
-                      border: snapshot.role === r.id ? '0.2rem solid #d93829' : '0.15rem solid #4b2d18',
+                      border: snapshot.role === r.id ? '0.18rem solid #d93829' : '0.14rem solid #4b2d18',
                       opacity: unlocked ? 1 : 0.65,
                       display: 'flex', flexDirection: 'column', alignItems: 'center'
                     }}
                   >
                     <img src={heroSpritePath(r.id, 'south-east')} alt={r.id}
-                      style={{ width: '2.2rem', height: '2.2rem', filter: unlocked ? 'none' : 'brightness(0) opacity(0.7)' }} />
-                    <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.56rem' }}>
+                      style={{ width: '1.7rem', height: '1.7rem', filter: unlocked ? 'none' : 'brightness(0) opacity(0.7)' }} />
+                    <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.5rem', lineHeight: 1.15, textAlign: 'center' }}>
                       {unlocked ? r.nameVi : `${r.price}G`}
                     </span>
                   </button>

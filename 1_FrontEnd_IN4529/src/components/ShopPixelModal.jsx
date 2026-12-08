@@ -11,12 +11,15 @@ import { soundFx } from '../game/soundFx';
 export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnlockRole, onSellProduce, onClose }) {
   const [tab, setTab] = useState('seeds'); // 'seeds' | 'items' | 'roles' | 'sell'
   const [page, setPage] = useState(1);
+  const [rolePage, setRolePage] = useState(1);
   const [hoverInfo, setHoverInfo] = useState('Rê chuột vào vật phẩm để xem kỹ năng chi tiết!');
   const [msg, setMsg] = useState('');
 
   const itemsPerPage = 8;
   const totalPages = Math.ceil(COMBAT_ITEMS.length / itemsPerPage);
   const pageItems = COMBAT_ITEMS.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+
+  const rolesPerPage = 4;
 
   const runAction = async (fn, okText) => {
     try {
@@ -33,7 +36,11 @@ export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnloc
   const getBagQty = (code) => snapshot.backpackItems.find(b => b.itemCode === code)?.quantity || 0;
   const usedSlots = snapshot.usedHotbarSlots || 2;
   const unlockedRoles = snapshot.unlockedRoles || ['Farmer'];
+  const totalRolesCount = Object.keys(ROLES).length;
   const shopRoles = Object.values(ROLES).filter(r => r.id !== 'Farmer');
+  const roleTotalPages = Math.max(1, Math.ceil(shopRoles.length / rolesPerPage));
+  const safeRolePage = Math.min(rolePage, roleTotalPages);
+  const pagedShopRoles = shopRoles.slice((safeRolePage - 1) * rolesPerPage, safeRolePage * rolesPerPage);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -89,9 +96,9 @@ export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnloc
           <button
             className={`px-btn ${tab === 'roles' ? 'px-btn--gold' : 'px-btn--wood'}`}
             style={{ padding: '0.46rem', fontSize: '0.74rem' }}
-            onClick={() => { soundFx.keyClick(); setTab('roles'); setMsg(''); }}
+            onClick={() => { soundFx.keyClick(); setTab('roles'); setRolePage(1); setMsg(''); }}
           >
-            4 NHÂN VẬT ({unlockedRoles.length}/5)
+            {shopRoles.length} NHÂN VẬT ({unlockedRoles.length}/{totalRolesCount})
           </button>
           <button
             className={`px-btn ${tab === 'sell' ? 'px-btn--gold' : 'px-btn--wood'}`}
@@ -198,54 +205,63 @@ export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnloc
             </>
           )}
 
-          {/* TAB 3: MUA MỞ KHÓA 4 NHÂN VẬT (Xạ Thủ / Sát Thủ / Hộ Vệ / Pháp Sư) */}
+          {/* TAB 3: MUA MỞ KHÓA CÁC NHÂN VẬT (PHÂN TRANG 4 NHÂN VẬT/TRANG — KHÔNG SCROLLBAR!) */}
           {tab === 'roles' && (
-            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.7rem' }}>
-              {shopRoles.map(r => {
-                const owned = unlockedRoles.includes(r.id);
-                return (
-                  <div
-                    key={r.id}
-                    style={{
-                      background: owned ? '#e8f5e0' : '#fff3d6',
-                      border: `0.16rem solid ${owned ? '#2e8b44' : '#4b2d18'}`,
-                      padding: '0.75rem 0.65rem',
-                      textAlign: 'center',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '0.35rem',
-                    }}
-                  >
-                    <span className={`tier-badge ${owned ? 'tier-C' : 'tier-S'}`} style={{ fontSize: '0.58rem' }}>
-                      {owned ? 'ĐÃ MỞ KHÓA' : 'CHƯA MỞ KHÓA'}
-                    </span>
-                    <img src={heroSpritePath(r.id, 'south-east')} alt={r.nameVi} style={{ width: '4.1rem', height: '4.1rem' }} />
-                    <strong style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.78rem' }}>
-                      {r.nameVi} ({r.id})
-                    </strong>
-                    <div style={{ fontSize: '0.9rem', lineHeight: 1.25, color: '#4b2d18' }}>
-                      {r.skillShort}
+            <>
+              <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.7rem' }}>
+                {pagedShopRoles.map(r => {
+                  const owned = unlockedRoles.includes(r.id);
+                  return (
+                    <div
+                      key={r.id}
+                      style={{
+                        background: owned ? '#e8f5e0' : '#fff3d6',
+                        border: `0.16rem solid ${owned ? '#2e8b44' : '#4b2d18'}`,
+                        padding: '0.65rem 0.6rem',
+                        textAlign: 'center',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <span className={`tier-badge ${owned ? 'tier-C' : 'tier-S'}`} style={{ fontSize: '0.58rem' }}>
+                        {owned ? 'ĐÃ MỞ KHÓA' : 'CHƯA MỞ KHÓA'}
+                      </span>
+                      <img src={heroSpritePath(r.id, 'south-east')} alt={r.nameVi} style={{ width: '3.7rem', height: '3.7rem' }} />
+                      <strong style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.74rem' }}>
+                        {r.nameVi} ({r.id})
+                      </strong>
+                      <div style={{ fontSize: '0.86rem', lineHeight: 1.22, color: '#4b2d18' }}>
+                        {r.skillShort}
+                      </div>
+                      {owned ? (
+                        <button className="px-btn px-btn--gold px-btn--sm" disabled style={{ width: '100%', padding: '0.38rem' }}>
+                          ĐÃ SỞ HỮU
+                        </button>
+                      ) : (
+                        <button
+                          className="px-btn px-btn--sm"
+                          style={{ width: '100%', padding: '0.38rem' }}
+                          disabled={snapshot.gold < r.price}
+                          onClick={() => runAction(() => onUnlockRole(r.id), `Chúc mừng! Đã mở khóa nhân vật ${r.nameVi} — vào Sổ [B] hoặc Cổng Hang để sử dụng!`)}
+                        >
+                          MUA {r.price}G
+                        </button>
+                      )}
                     </div>
-                    {owned ? (
-                      <button className="px-btn px-btn--gold px-btn--sm" disabled style={{ width: '100%', padding: '0.42rem' }}>
-                        ĐÃ SỞ HỮU
-                      </button>
-                    ) : (
-                      <button
-                        className="px-btn px-btn--sm"
-                        style={{ width: '100%', padding: '0.42rem' }}
-                        disabled={snapshot.gold < r.price}
-                        onClick={() => runAction(() => onUnlockRole(r.id), `Chúc mừng! Đã mở khóa nhân vật ${r.nameVi} — vào Sổ [B] hoặc Cổng Hang để sử dụng!`)}
-                      >
-                        MUA {r.price}G
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
+                <button className="px-btn px-btn--wood px-btn--sm" disabled={safeRolePage <= 1} onClick={() => { soundFx.keyClick(); setRolePage(p => Math.max(1, p - 1)); }}>◀ TRƯỚC</button>
+                <span style={{ fontSize: '0.94rem', fontWeight: 700, textAlign: 'center', flex: 1 }}>
+                  Đã mở khóa {unlockedRoles.length}/{totalRolesCount} chức vụ • Trang {safeRolePage}/{roleTotalPages}
+                </span>
+                <button className="px-btn px-btn--wood px-btn--sm" disabled={safeRolePage >= roleTotalPages} onClick={() => { soundFx.keyClick(); setRolePage(p => Math.min(roleTotalPages, p + 1)); }}>TIẾP ▶</button>
+              </div>
+            </>
           )}
 
           {/* TAB 4: BÁN 5 NÔNG SẢN THU HOẠCH (ĐỒNG ĐỀU Y HỆT TAB 1!) */}

@@ -400,7 +400,7 @@ export default function DevAdminPanel({
                       👑 Full 99,999G
                     </button>
                     <button type="button" className="dev-btn dev-btn--blue" onClick={() => onDevFarmAction('unlockAll')}>
-                      🔓 Mở 10 Màn & 5 Role
+                      🔓 Mở 10 Màn & {ROLE_LIST.length} Role
                     </button>
                     <button type="button" className="dev-btn dev-btn--green" onClick={() => onDevFarmAction('refillInventory')}>
                       📦 Bơm Full Kho & Túi

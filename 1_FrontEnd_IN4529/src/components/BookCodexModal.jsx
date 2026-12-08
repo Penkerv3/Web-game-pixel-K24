@@ -11,7 +11,7 @@ import { wordFarmApi, getConnectionMode } from '../services/wordFarmApi';
 import { soundFx } from '../game/soundFx';
 
 const BOOKMARKS = [
-  { id: 'roles',    label: '5 ROLES',  icon: '/assets/Hero2D/Tanker/Tanker/rotations/south-east.png' },
+  { id: 'roles',    label: '10 ROLES', icon: '/assets/Hero2D/Tanker/Tanker/rotations/south-east.png' },
   { id: 'monsters', label: 'QUÁI VẬT', icon: '/assets/TemplateObject/Icons/eyeball_true_sight.png' },
   { id: 'items',    label: '24 ITEMS', icon: '/assets/TemplateObject/Icons/potion_health_jar.png' },
   { id: 'effects',  label: 'HIỆU ỨNG', icon: '/assets/Effect/BuffsAndDebuffs/Buffs/attack_boost.png' },
@@ -59,6 +59,46 @@ const ROLE_DETAILS = {
     skillIcon: '/assets/Effect/BuffsAndDebuffs/Buffs/element_boost.png',
     passive: 'Bỏ qua Khiêu Khích. Mỗi đòn tung 1 trong 5 hệ (20%/hệ): Lửa đốt, Điện lan, Thảo hồi máu, Băng làm chậm, Phép xuyên giáp (-2 HP). Combo ≥ 2 tự mở nghĩa VN!',
     strategy: 'Quả Tủ: Dưa Hấu (5 HP). Bị CẤM mang Khoai Tây.',
+  },
+  Trapper: {
+    titleEn: 'Wilderness Trapper',
+    weaponType: 'Tầm xa • Nỏ & Bẫy Sắt',
+    skillName: 'Iron Snare & Grounding',
+    skillIcon: '/assets/TemplateObject/Icons/bear_trap_iron.png',
+    passive: 'Bỏ qua Khiêu Khích & bắn trúng 100% Quái Bay. Tự động tắt Khiêu Khích, kéo Quái Bay xuống đất & gây Choáng; Combo chẵn (x2, x4...) hoãn +1 lượt quái!',
+    strategy: 'Quả Tủ: Khoai Tây (4 HP). Bị CẤM mang Dưa Hấu — khắc tinh số 1 của Xương Kiếm Sĩ & Đầu Lâu Bay!',
+  },
+  Alchemist: {
+    titleEn: 'Master Alchemist',
+    weaponType: 'Tầm xa • Lọ Axit Ăn Mòn',
+    skillName: 'Corrosive Flask & Splash',
+    skillIcon: '/assets/TemplateObject/Icons/potion_toxic_acid.png',
+    passive: 'Ném lọ độc tầm xa bỏ qua Khiêu Khích, gắn Axit vĩnh viễn (-1 HP mỗi lượt) lên mục tiêu. Đạt Combo ≥ 3 nổ lan gây 1 DMG & nhiễm Axit sang 1 quái kế bên!',
+    strategy: 'Quả Tủ: Cà Chua (3 HP). Bị CẤM mang Bí Ngô — cực mạnh khi bào máu Boss & màn đông quái!',
+  },
+  Cleric: {
+    titleEn: 'Light Cleric',
+    weaponType: 'Tầm xa • Tia Sáng Thanh Tẩy',
+    skillName: 'Purifying Beam & Blessing',
+    skillIcon: '/assets/TemplateObject/Icons/potion_health_jar.png',
+    passive: 'Phóng tia sáng tầm xa bỏ qua Khiêu Khích. Mỗi đòn tự động giải sạch Độc, Thiêu Đốt, Lạnh, Mù gợi ý & Ẩn chữ; Combo chẵn hồi +1 HP & +1 lượt Miễn Nhiễm!',
+    strategy: 'Quả Tủ: Dưa Hấu (5 HP). Bị CẤM mang Cà Rốt — chuyên trị Nhện Độc, Mắt Quỷ & Pháp Sư Bóng Tối!',
+  },
+  Blacksmith: {
+    titleEn: 'Iron Blacksmith',
+    weaponType: 'Cận chiến • Búa Rèn Phá Giáp',
+    skillName: 'Armor Breaker & Forge Guard',
+    skillIcon: '/assets/Effect/BuffsAndDebuffs/Debuffs/defense_down.png',
+    passive: 'Lao tới nện búa rèn xuyên giáp & phá sạch 100% Giáp mục tiêu (gây thêm +1 DMG lên quái có Giáp). Combo chẵn tự rèn +1 tầng Khiên & bật Gai Phản (2 DMG)!',
+    strategy: 'Quả Tủ: Bí Ngô (6 HP). Bị CẤM mang Cà Rốt — khắc tinh hủy diệt Slime Giáp Vàng & Rồng Đá Cổ Đại!',
+  },
+  Bard: {
+    titleEn: 'Arcane Bard',
+    weaponType: 'Tầm xa • Sóng Âm Ma Thuật',
+    skillName: 'Inspiring Ballad & Encore',
+    skillIcon: '/assets/Effect/BuffsAndDebuffs/Buffs/lucky_boost.png',
+    passive: 'Sóng âm tầm xa bỏ qua Khiêu Khích. Tăng +10 giây suy nghĩ mỗi lượt & tự mở nghĩa tiếng Việt từ Combo x1! Combo x3 gây 1 DMG toàn sân và thưởng +20% Vàng & EXP!',
+    strategy: 'Quả Tủ: Cà Rốt (2 HP). Bị CẤM mang Khoai Tây — hoàn hảo cho người muốn luyện từ vựng thong thả & cày EXP!',
   },
 };
 
@@ -111,6 +151,9 @@ export default function BookCodexModal({
   const [vocabData, setVocabData] = useState({ page: 1, totalPages: 10, items: [] });
 
   // State chọn mục bên Trang Trái -> Hiển thị chi tiết bên Trang Phải!
+  const roleList = Object.values(ROLES);
+  const initRoleIdx = roleList.findIndex(r => r.id === (snapshot.role || 'Farmer'));
+  const [rolePage, setRolePage] = useState(initRoleIdx >= 0 ? Math.floor(initRoleIdx / 6) + 1 : 1);
   const [selectedRoleId, setSelectedRoleId] = useState(snapshot.role || 'Farmer');
   const monsterList = Object.values(MONSTER_DEFS);
   const initMobIdx = initialMonsterCode ? monsterList.findIndex(m => m.code === initialMonsterCode) : -1;
@@ -138,6 +181,12 @@ export default function BookCodexModal({
     soundFx.keyClick();
     setTab(id);
   };
+
+  // Phân trang lưới 3x2 cho Nhân Vật (6 chức vụ/trang -> 2 trang)
+  const rolesPerPage = 6;
+  const roleTotalPages = Math.max(1, Math.ceil(roleList.length / rolesPerPage));
+  const safeRolePage = Math.min(rolePage, roleTotalPages);
+  const pagedRoles = roleList.slice((safeRolePage - 1) * rolesPerPage, safeRolePage * rolesPerPage);
 
   // Phân trang lưới 3x3 cho Quái Vật (9 con/trang -> 3 trang)
   const monstersPerPage = 9;
@@ -179,7 +228,13 @@ export default function BookCodexModal({
         name: r.nameVi,
         icon: heroSpritePath(r.id, 'south-east'),
         note: src.note,
-        onJump: () => { soundFx.keyClick(); setSelectedRoleId(r.id); setTab('roles'); },
+        onJump: () => {
+          soundFx.keyClick();
+          const idx = roleList.findIndex(x => x.id === r.id);
+          if (idx >= 0) setRolePage(Math.floor(idx / 6) + 1);
+          setSelectedRoleId(r.id);
+          setTab('roles');
+        },
       };
     }
     if (src.kind === 'item') {
@@ -229,7 +284,7 @@ export default function BookCodexModal({
   const bagQtyOf = (code) => snapshot.backpackItems?.find(b => b.itemCode === code)?.quantity || 0;
 
   const tabHeading = {
-    roles: 'COLLECTION • 5 NHÂN VẬT',
+    roles: `COLLECTION • ${roleList.length} NHÂN VẬT`,
     monsters: 'COLLECTION • QUÁI VẬT & BOSS',
     items: 'COLLECTION • 24 VẬT PHẨM',
     effects: 'COLLECTION • HIỆU ỨNG',
@@ -285,12 +340,13 @@ export default function BookCodexModal({
                 <>
                   <div className="grimoire-page">
                     <div className="grimoire-subbar">
-                      <span className="grimoire-subbar-title">DANH SÁCH CHỨC VỤ (5)</span>
-                      <span style={{ fontSize: '0.94rem', color: '#6b4b2a' }}>Bấm nhân vật để xem chi tiết</span>
+                      <span className="grimoire-subbar-title">DANH SÁCH CHỨC VỤ ({roleList.length})</span>
+                      <span style={{ fontSize: '0.94rem', color: '#6b4b2a' }}>Đã mở: {unlockedRoles.length}/{roleList.length}</span>
                     </div>
 
                     <div className="grimoire-grid grimoire-grid--3x2">
-                      {Object.values(ROLES).map(r => {
+                      {[...pagedRoles, ...Array(Math.max(0, rolesPerPage - pagedRoles.length)).fill(null)].map((r, idx) => {
+                        if (!r) return <div key={`empty_r_${idx}`} className="grimoire-cell grimoire-cell--locked" />;
                         const isSelected = selectedRoleId === r.id;
                         const isEquipped = snapshot.role === r.id;
                         const isUnlocked = unlockedRoles.includes(r.id);
@@ -315,14 +371,14 @@ export default function BookCodexModal({
                           </button>
                         );
                       })}
-                      {/* Ô thứ 6 để TRỐNG HOÀN TOÀN (không để chữ hay icon thừa!) */}
-                      <div className="grimoire-cell grimoire-cell--locked" />
                     </div>
 
                     <div className="grimoire-pager">
-                      <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem', color: '#5c4328' }}>
-                        ĐANG TRANG BỊ: {ROLES[snapshot.role]?.nameVi.toUpperCase()}
+                      <button className="grimoire-arrow-btn" disabled={safeRolePage <= 1} onClick={() => { soundFx.keyClick(); setRolePage(p => Math.max(1, p - 1)); }}>◀</button>
+                      <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem', color: '#4a321b' }}>
+                        {safeRolePage} / {roleTotalPages} • {ROLES[snapshot.role]?.nameVi.toUpperCase()}
                       </span>
+                      <button className="grimoire-arrow-btn" disabled={safeRolePage >= roleTotalPages} onClick={() => { soundFx.keyClick(); setRolePage(p => Math.min(roleTotalPages, p + 1)); }}>▶</button>
                     </div>
                   </div>
 

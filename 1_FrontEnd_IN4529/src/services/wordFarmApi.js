@@ -986,9 +986,12 @@ export const wordFarmApi = {
     if (payload.victory) {
       let gold = st.gold;
       if (p.role === 'Farmer') gold = Math.round(gold * 1.25);
+      if (p.role === 'Bard') gold = Math.round(gold * 1.2);
       if (payload.usedEmeraldRing) gold *= 2;
       if (payload.hasRustyKeyBonus) gold += 30;
-      const exp = payload.usedEmeraldRing ? st.exp * 2 : st.exp;
+      let exp = st.exp;
+      if (p.role === 'Bard') exp = Math.round(exp * 1.2);
+      if (payload.usedEmeraldRing) exp *= 2;
       p.gold += gold;
       p.exp += exp;
       while (p.exp >= 100) { p.exp -= 100; p.level += 1; }
