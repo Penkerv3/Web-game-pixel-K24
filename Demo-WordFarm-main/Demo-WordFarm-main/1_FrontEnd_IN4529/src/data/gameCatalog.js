@@ -50,9 +50,9 @@ export const CROPS = [
 ];
 
 export const TOOL_ITEMS = {
-  'tool:hoe':    { id: 'tool:hoe',    kind: 'tool', label: 'Cuốc Đất',     shortTag: 'CUỐC', icon: '/assets/TemplateObject/RPG_Items_Tools/rpg_item_82.png' },
-  'tool:water':  { id: 'tool:water',  kind: 'tool', label: 'Bình Tưới',    shortTag: 'TƯỚI', icon: '/assets/TemplateObject/RPG_Items_Tools/rpg_item_83.png' },
-  'tool:shovel': { id: 'tool:shovel', kind: 'tool', label: 'Xẻng Nhổ Cây', shortTag: 'XẺNG', icon: '/assets/TemplateObject/Icons/tool_shovel.png' },
+  'tool:hoe':    { id: 'tool:hoe',    kind: 'tool', label: 'Hoe',          shortTag: 'HOE',    icon: '/assets/TemplateObject/RPG_Items_Tools/rpg_item_82.png' },
+  'tool:water':  { id: 'tool:water',  kind: 'tool', label: 'Watering Can', shortTag: 'WATER',  icon: '/assets/TemplateObject/RPG_Items_Tools/rpg_item_83.png' },
+  'tool:shovel': { id: 'tool:shovel', kind: 'tool', label: 'Shovel',       shortTag: 'SHOVEL', icon: '/assets/TemplateObject/Icons/tool_shovel.png' },
 };
 
 /** Tra cứu thông tin hiển thị chuẩn cho mọi vật phẩm trong Hotbar 8 ô & Rương gỗ */
@@ -65,10 +65,10 @@ export function getInventoryItemMeta(itemId) {
     if (!c) return null;
     return {
       id: itemId, kind: 'crop', cropKey: c.key,
-      plantable: !c.requiresSeed, // Cà rốt, Cà chua, Khoai tây vừa trồng vừa đem đánh!
+      plantable: !c.requiresSeed,
       battleFruit: true,
-      label: c.nameVi, nameEn: c.nameEn,
-      shortTag: c.requiresSeed ? 'QUẢ' : 'TRỒNG/HP',
+      label: c.nameEn, nameEn: c.nameEn,
+      shortTag: c.requiresSeed ? 'CROP' : 'CROP/HP',
       icon: c.icon, hp: c.hp,
     };
   }
@@ -79,8 +79,8 @@ export function getInventoryItemMeta(itemId) {
     return {
       id: itemId, kind: 'seed', cropKey: c.key,
       plantable: true, battleFruit: false,
-      label: `Hạt ${c.nameVi}`, nameEn: `${c.nameEn} Seed`,
-      shortTag: 'HẠT',
+      label: `${c.nameEn} Seed`, nameEn: `${c.nameEn} Seed`,
+      shortTag: 'SEED',
       icon: c.seedIcon, hp: c.hp,
     };
   }
@@ -104,30 +104,35 @@ export const ROLES = {
     id: 'Farmer', nameVi: 'Nông Dân', folder: 'Farmer 2/Farmer', price: 0,
     banned: [], favorite: null,
     skillShort: 'Chọt giáo thẳng. Bù Nhìn 2 HP, Combo x2 hồi +1 HP, +25% Vàng.',
+    skillShortEn: 'Spear thrust. 2 HP Scarecrow, Combo x2 heals +1 HP, +25% Gold.',
     vfxKey: 'spear_thrust',
   },
   Ranger: {
     id: 'Ranger', nameVi: 'Xạ Thủ', folder: 'Archer 3/Archer', price: 250,
     banned: ['pumpkin'], favorite: 'carrot',
     skillShort: 'Bắn tên bỏ qua Khiêu Khích & Quái Bay. +15% Crit/Cà Rốt, mở chữ đầu.',
+    skillShortEn: 'Ignores Taunt & hits Flying. +15% Crit per Carrot, reveals 1st letter.',
     vfxKey: 'arrow_original',
   },
   Assassin: {
     id: 'Assassin', nameVi: 'Sát Thủ', folder: 'Assasin/Assasin', price: 350,
     banned: ['watermelon'], maxPumpkins: 2, favorite: 'tomato',
     skillShort: 'Chém 2 nhát liên hoàn. Đòn đầu x2, né 30%, 10s Thần Tốc (+1 lượt).',
+    skillShortEn: 'Double slash. 1st hit x2 DMG, 30% Dodge, 10s Blitz (+1 extra turn).',
     vfxKey: 'double_slash',
   },
   Paladin: {
     id: 'Paladin', nameVi: 'Hộ Vệ', folder: 'Tanker/Tanker', price: 450,
     banned: ['tomato'], favorite: 'pumpkin',
     skillShort: 'Kiếm đơn vàng rực. Bí Ngô 6 HP, Combo x3 dựng Khiên Thánh đỡ 100% & phản 1 DMG.',
+    skillShortEn: 'Holy sword. Pumpkin 6 HP, Combo x3 grants Holy Shield (blocks 100% & reflects 1 DMG).',
     vfxKey: 'sword_gold',
   },
   Mage: {
     id: 'Mage', nameVi: 'Pháp Sư', folder: 'Mage/Mage', price: 550,
     banned: ['potato'], favorite: 'watermelon',
     skillShort: 'Phép xa bỏ qua Khiêu Khích. 5 hệ (20%/hệ): Lửa, Điện, Thảo, Băng, Phép thuần.',
+    skillShortEn: 'Ranged magic ignores Taunt. 5 Elements (20% each): Fire, Shock, Nature, Ice, Arcane.',
     vfxKey: 'arcane_missiles',
   },
 };
@@ -251,11 +256,11 @@ export function validateRoleLoadout(roleId, cropKeys) {
   for (const k of cropKeys) {
     if (k === 'pumpkin') pumpkins++;
     if (role.banned?.includes(k)) {
-      const cName = CROPS.find(x => x.key === k)?.nameVi || k;
+      const cName = CROPS.find(x => x.key === k)?.nameEn || k;
       return { ok: false, msg: `${role.nameVi} bị CẤM mang ${cName}!` };
     }
   }
   if (role.maxPumpkins && pumpkins > role.maxPumpkins)
-    return { ok: false, msg: `${role.nameVi} chỉ được mang tối đa ${role.maxPumpkins} Bí Ngô!` };
+    return { ok: false, msg: `${role.nameVi} chỉ được mang tối đa ${role.maxPumpkins} Pumpkin!` };
   return { ok: true, msg: '' };
 }

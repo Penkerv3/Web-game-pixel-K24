@@ -48,11 +48,12 @@ export function plotIndexToCenter(plotIndex) {
 }
 
 // 4 Điểm tương tác lớn: phải đứng SÁT cửa Nhà / Rương gỗ / quầy Shop / cổng Hang mới hiện [E] (không cấn vườn 4x4!)
+// clickBox ôm khít đúng hình dáng từng công trình — KHÔNG lấn xuống mặt sân nên bấm đất xung quanh sẽ chỉ đi tới, không mở nhầm nhà!
 export const INTERACT_ZONES = [
-  { id: 'shop',  label: '[E] CHỢ QUÊ (SHOP)',     x: 4.2,   y: 4.2,  r: 1.25 },
-  { id: 'house', label: '[E] NHÀ CHÍNH (SỔ TỪ)',  x: 12.5,  y: 4.35, r: 1.05 },
-  { id: 'chest', label: '[E] RƯƠNG ĐỒ',           x: 15.25, y: 4.35, r: 1.05 },
-  { id: 'cave',  label: '[E] CỔNG HANG (10 MÀN)', x: 21.4,  y: 4.3,  r: 1.25 },
+  { id: 'shop',  label: '[E] FARM SHOP',          x: 4.2,   y: 4.2,  r: 1.25, clickBox: { x1: 2.35,  y1: 0.80, x2: 6.05,  y2: 4.05 } },
+  { id: 'house', label: '[E] NHÀ CHÍNH (SỔ TỪ)',  x: 12.5,  y: 4.35, r: 1.05, clickBox: { x1: 9.70,  y1: 0.60, x2: 14.35, y2: 4.08 } },
+  { id: 'chest', label: '[E] RƯƠNG ĐỒ',           x: 15.25, y: 4.35, r: 1.05, clickBox: { x1: 14.65, y1: 3.30, x2: 15.95, y2: 4.30 } },
+  { id: 'cave',  label: '[E] CỔNG HANG (10 MÀN)', x: 21.4,  y: 4.3,  r: 1.25, clickBox: { x1: 19.85, y1: 1.00, x2: 23.00, y2: 4.05 } },
 ];
 
 const FARM_MAP_BG = '/assets/FarmClean/farm_world_stardew.png?v=2';

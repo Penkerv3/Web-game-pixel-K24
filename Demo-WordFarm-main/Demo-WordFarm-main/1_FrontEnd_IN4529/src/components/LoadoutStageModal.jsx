@@ -177,7 +177,7 @@ export default function LoadoutStageModal({
                   {slots.map((k, i) => {
                     const c = k ? CROPS.find(x => x.key === k) : null;
                     return (
-                      <div key={i} title={c ? `${c.nameVi} (${getEffectiveCropHp(snapshot.role, k)} HP)` : 'Ô máu trống'} style={{
+                      <div key={i} title={c ? `${c.nameEn} (${getEffectiveCropHp(snapshot.role, k)} HP)` : 'Ô máu trống'} style={{
                         width: '2.5rem', height: '2.5rem',
                         background: c ? '#ffeeb8' : '#dfc293',
                         border: c ? '0.14rem solid #4b2d18' : '0.14rem dashed #991b1b',

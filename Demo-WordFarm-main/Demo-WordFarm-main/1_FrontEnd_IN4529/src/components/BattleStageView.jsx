@@ -1324,12 +1324,12 @@ export default function BattleStageView({
                     {stage.id < 10 && <div style={{ color: '#1f7a38', marginTop: '0.3rem' }}>Đã mở khóa <strong>Màn {stage.id + 1}</strong>!</div>}
                     {outcome.keptCrops?.length > 0 && (
                       <div style={{ color: '#1f7a38', marginTop: '0.32rem', fontSize: '0.96rem' }}>
-                        Quả còn nguyên (giữ lại): <strong>{outcome.keptCrops.map(k => CROPS.find(c => c.key === k)?.nameVi || k).join(', ')}</strong>
+                        Quả còn nguyên (giữ lại): <strong>{outcome.keptCrops.map(k => CROPS.find(c => c.key === k)?.nameEn || k).join(', ')}</strong>
                       </div>
                     )}
                     {outcome.destroyedCrops?.length > 0 && (
                       <div style={{ color: '#b45309', marginTop: '0.25rem', fontSize: '0.96rem' }}>
-                        Quả bị cắn mất (trừ kho): <strong>{outcome.destroyedCrops.map(k => CROPS.find(c => c.key === k)?.nameVi || k).join(', ')}</strong>
+                        Quả bị cắn mất (trừ kho): <strong>{outcome.destroyedCrops.map(k => CROPS.find(c => c.key === k)?.nameEn || k).join(', ')}</strong>
                       </div>
                     )}
                   </div>

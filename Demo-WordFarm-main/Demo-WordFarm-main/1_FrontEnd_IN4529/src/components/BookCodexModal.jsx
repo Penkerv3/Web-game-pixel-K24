@@ -117,7 +117,7 @@ export default function BookCodexModal({ snapshot, onClose, onRoleChange, onLogo
   const activeEffect = EFFECT_GUIDE.find(e => e.key === selectedEffectKey) || EFFECT_GUIDE[0];
 
   const seenSet = new Set(snapshot.seenMonsters || []);
-  const cropName = (key) => CROPS.find(c => c.key === key)?.nameVi || key;
+  const cropName = (key) => CROPS.find(c => c.key === key)?.nameEn || key;
   const cropIcon = (key) => CROPS.find(c => c.key === key)?.icon;
   const bagQtyOf = (code) => snapshot.backpackItems?.find(b => b.itemCode === code)?.quantity || 0;
 

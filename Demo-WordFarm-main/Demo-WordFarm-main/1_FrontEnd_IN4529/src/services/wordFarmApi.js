@@ -672,14 +672,14 @@ export const wordFarmApi = {
       if (!spec) throw new Error('Vật phẩm này không thể đem trồng!');
       const requiredItemId = `seed:${spec.key}`;
       const okConsume = consumeFromFreeStorage(p, requiredItemId, 1, true);
-      if (!okConsume) throw new Error(`Không có Bịch Hạt ${spec.nameVi} trên thanh đồ 8 ô!`);
+      if (!okConsume) throw new Error(`Không có ${spec.nameEn} Seed trên thanh đồ 8 ô!`);
       pl.cropKey = cropKey;
       pl.state = 'Growing';
       pl.isWatered = false;
       pl.matureAtMs = null;
       const rw = vocab100[Math.floor(Math.random() * vocab100.length)];
       learningWord = { ...rw, mastery: p.vocabProgress[rw.id] || 'Unseen' };
-      message = `Đã gieo Hạt ${spec.nameVi}! Dùng Bình Tưới để bắt đầu chạy thời gian mọc cây!`;
+      message = `Đã gieo ${spec.nameEn} Seed! Dùng Watering Can để bắt đầu chạy thời gian mọc cây!`;
     } else if (action === 'water') {
       if (pl.state !== 'Growing') throw new Error('Chỉ tưới được cho ô đã gieo hạt!');
       if (pl.isWatered) throw new Error('Ô cây này đã được tưới nước và đang lớn rồi!');
@@ -692,7 +692,7 @@ export const wordFarmApi = {
         pl.pestPausedAtMs = now;
         message = `Đã tưới nước (còn ${p.waterCharges}/8 lượt) — Ôi sâu xuất hiện! Bấm [E] bắt sâu nhé!`;
       } else {
-        message = `Đã tưới nước (còn ${p.waterCharges}/8 lượt)! ${spec?.nameVi || 'Cây'} bắt đầu mọc (${spec?.growSec || 15}s)!`;
+        message = `Đã tưới nước (còn ${p.waterCharges}/8 lượt)! ${spec?.nameEn || 'Crop'} bắt đầu mọc (${spec?.growSec || 15}s)!`;
       }
     } else if (action === 'clear') {
       if (pl.state === 'Empty') throw new Error('Ô đất này đang trống rồi!');
@@ -729,8 +729,8 @@ export const wordFarmApi = {
       const rw = vocab100[Math.floor(Math.random() * vocab100.length)];
       learningWord = { ...rw, mastery: p.vocabProgress[rw.id] || 'Unseen' };
       message = addedHotbar === 2
-        ? `Thu hoạch +2 ${spec?.nameVi} vào thanh đồ 8 ô!`
-        : `Túi 8 ô đã đầy — Đã cất phần dư ${spec?.nameVi} vào Rương gỗ cạnh Nhà Chính!`;
+        ? `Thu hoạch +2 ${spec?.nameEn} vào thanh đồ 8 ô!`
+        : `Túi 8 ô đã đầy — Đã cất phần dư ${spec?.nameEn} vào Rương gỗ cạnh Nhà Chính!`;
     }
 
     syncTotalsFromStorage(p);
@@ -754,7 +754,7 @@ export const wordFarmApi = {
       try {
         return reconcileServerSnapshot((await apiClient.post('/api/shop/buy-seed', { itemKey, quantity })).data);
       } catch (err) {
-        throw new Error(err.response?.data?.detail || 'Mua hạt giống thất bại.');
+        throw new Error(err.response?.data?.detail || 'Failed to buy seed pack.');
       }
     }
     const loc = currentLocalUser(); const p = loc.acc.profile;
@@ -762,10 +762,10 @@ export const wordFarmApi = {
     const spec = CROPS.find(c => c.key === itemKey);
     const targetItemId = `seed:${spec.key}`;
     if (!canAddToHotbar(p, targetItemId, quantity)) {
-      throw new Error('Túi đồ 8 ô trên người đã ĐẦY (tối đa 64/ô)! Hãy lại Rương gỗ cất bớt đồ trước khi mua thêm.');
+      throw new Error('Your 8-slot Bag is FULL (max 64/slot)! Store items in the Wooden Chest first.');
     }
     const cost = spec.seedPrice * quantity;
-    if (p.gold < cost) throw new Error(`Không đủ Vàng! Cần ${cost}G.`);
+    if (p.gold < cost) throw new Error(`Not enough Gold! Need ${cost}G.`);
     p.gold -= cost;
     addToHotbar(p, targetItemId, quantity);
     syncTotalsFromStorage(p);
@@ -778,7 +778,7 @@ export const wordFarmApi = {
       try {
         return reconcileServerSnapshot((await apiClient.post('/api/shop/buy-item', { itemKey, quantity })).data);
       } catch (err) {
-        throw new Error(err.response?.data?.detail || 'Mua vật phẩm thất bại.');
+        throw new Error(err.response?.data?.detail || 'Failed to buy combat item.');
       }
     }
     const loc = currentLocalUser(); const p = loc.acc.profile;
@@ -786,10 +786,10 @@ export const wordFarmApi = {
     const spec = COMBAT_ITEMS.find(i => i.code === itemKey);
     const targetItemId = `item:${spec.code}`;
     if (!canAddToHotbar(p, targetItemId, quantity)) {
-      throw new Error('Túi đồ 8 ô trên người đã ĐẦY (tối đa 64/ô)! Hãy lại Rương gỗ cất bớt đồ trước khi mua thêm.');
+      throw new Error('Your 8-slot Bag is FULL (max 64/slot)! Store items in the Wooden Chest first.');
     }
     const cost = spec.price * quantity;
-    if (p.gold < cost) throw new Error(`Không đủ Vàng! Cần ${cost}G.`);
+    if (p.gold < cost) throw new Error(`Not enough Gold! Need ${cost}G.`);
     p.gold -= cost;
     addToHotbar(p, targetItemId, quantity);
     syncTotalsFromStorage(p);
@@ -802,14 +802,14 @@ export const wordFarmApi = {
       try {
         return reconcileServerSnapshot((await apiClient.post('/api/shop/sell-produce', { itemKey, quantity })).data);
       } catch (err) {
-        throw new Error(err.response?.data?.detail || 'Bán nông sản thất bại.');
+        throw new Error(err.response?.data?.detail || 'Failed to sell produce.');
       }
     }
     const loc = currentLocalUser(); const p = loc.acc.profile;
     ensureStorageLayout(p);
     const spec = CROPS.find(c => c.key === itemKey);
     const ok = consumeFromFreeStorage(p, `crop:${itemKey}`, quantity, false);
-    if (!ok) throw new Error('Không đủ nông sản trong Rương/Túi để bán!');
+    if (!ok) throw new Error('Not enough produce in your Chest/Bag to sell!');
     p.gold += spec.sellPrice * quantity;
     syncTotalsFromStorage(p);
     writeLocalDb(loc.db);
@@ -939,13 +939,13 @@ export const wordFarmApi = {
 
     const role = ROLES[p.role] || ROLES.Farmer;
     if (role.banned?.includes(cropKey)) {
-      throw new Error(`${role.nameVi} bị CẤM mang ${CROPS.find(c => c.key === cropKey)?.nameVi || cropKey} vào Hang!`);
+      throw new Error(`${role.nameVi} bị CẤM mang ${CROPS.find(c => c.key === cropKey)?.nameEn || cropKey} vào Hang!`);
     }
     // Kiểm tra giới hạn Bí Ngô (Sát Thủ tối đa 2)
     const testSlots = [...p.loadoutCrops];
     testSlots[hpIdx] = cropKey;
     if (role.maxPumpkins && testSlots.filter(x => x === 'pumpkin').length > role.maxPumpkins) {
-      throw new Error(`${role.nameVi} chỉ được mang tối đa ${role.maxPumpkins} Bí Ngô!`);
+      throw new Error(`${role.nameVi} chỉ được mang tối đa ${role.maxPumpkins} Pumpkin!`);
     }
 
     // Trừ THẬT 1 quả từ đúng nơi người chơi chọn!
@@ -1092,15 +1092,15 @@ export const wordFarmApi = {
       try {
         return reconcileServerSnapshot((await apiClient.post('/api/player/unlock-role', { role: roleId })).data);
       } catch (err) {
-        throw new Error(err.response?.data?.detail || 'Mở khóa nhân vật thất bại.');
+        throw new Error(err.response?.data?.detail || 'Failed to unlock hero.');
       }
     }
     const { p, save } = getActiveProfileContext(); ensureStorageLayout(p);
     const spec = ROLES[roleId];
-    if (!spec) throw new Error('Nhân vật không hợp lệ.');
-    if (p.unlockedRoles.includes(roleId)) throw new Error(`${spec.nameVi} đã được mở khóa rồi!`);
+    if (!spec) throw new Error('Invalid hero.');
+    if (p.unlockedRoles.includes(roleId)) throw new Error(`${spec.id} is already unlocked!`);
     const cost = spec.price || 0;
-    if (p.gold < cost) throw new Error(`Không đủ Vàng! Cần ${cost}G để chiêu mộ ${spec.nameVi}.`);
+    if (p.gold < cost) throw new Error(`Not enough Gold! Need ${cost}G to recruit ${spec.id}.`);
     p.gold -= cost;
     p.unlockedRoles.push(roleId);
     save();

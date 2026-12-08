@@ -424,11 +424,12 @@ export default function App() {
       return;
     }
 
-    // 2. Click vào Quầy Shop / Nhà Chính / Rương Gỗ / Cổng Hang: đứng sát thì mở ngay, ở xa thì tự đi tới rồi mở!
+    // 2. Click đúng vào thân/mái Quầy Shop / Nhà Chính / Rương Gỗ / Cổng Hang (theo clickBox ôm sát công trình):
+    //    nếu bấm ra ngoài khoảng sân/đất dù đang đứng sát nhà cũng KHÔNG mở nhầm nhà!
     const clickedZone = INTERACT_ZONES.find(z => {
-      const dy = z.id === 'chest' ? 0.65 : 1.4;
-      const rad = z.id === 'chest' ? 1.2 : 1.75;
-      return Math.hypot(hit.wx - z.x, hit.wy - (z.y - dy)) <= rad;
+      const b = z.clickBox;
+      if (!b) return false;
+      return hit.wx >= b.x1 && hit.wx <= b.x2 && hit.wy >= b.y1 && hit.wy <= b.y2;
     });
     if (clickedZone) {
       const distToZone = Math.hypot(p.x - clickedZone.x, p.y - clickedZone.y);
@@ -547,12 +548,6 @@ export default function App() {
               <span>HANG [I]</span>
             </button>
           </div>
-
-          {toast && (
-            <div className="pixel-panel" style={{ position: 'absolute', top: '4.6rem', left: '50%', transform: 'translateX(-50%)', padding: '0.28rem 0.85rem', fontSize: '1rem', zIndex: 30 }}>
-              {toast}
-            </div>
-          )}
 
           {/* KHUNG HỌC TỪ VỰNG MỀM MẠI KHI TRỒNG CÂY / THU HOẠCH / BẮT SÂU */}
           {farmVocabCard && (
