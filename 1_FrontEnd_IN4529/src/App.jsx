@@ -5,7 +5,7 @@
 //   Popup học từ vựng mềm mại khi trồng/thu hoạch/bắt sâu) -> Chợ Quê -> Cổng Hang 10 Màn!
 // ============================================================================
 import React, { useEffect, useRef, useState } from 'react';
-import { CROPS, ROLES, heroSpritePath, getInventoryItemMeta } from './data/gameCatalog';
+import { CROPS, ROLES, MONSTER_DEFS, heroSpritePath, getInventoryItemMeta } from './data/gameCatalog';
 import vocab100 from './data/vocab_100.json';
 import { wordFarmApi } from './services/wordFarmApi';
 import {
@@ -20,6 +20,7 @@ import ChestStorageModal from './components/ChestStorageModal';
 import LoadoutStageModal from './components/LoadoutStageModal';
 import BattleStageView from './components/BattleStageView';
 import DevAdminPanel from './components/DevAdminPanel';
+import PixelFxSprite from './components/PixelFxSprite';
 
 export default function App() {
   const [snapshot, setSnapshot] = useState(null);
@@ -31,8 +32,10 @@ export default function App() {
   const [pestQuiz, setPestQuiz] = useState(null); // { plotIndex, wordObj, options: [w1..w4], wrongIds: [], fromBattleReview }
   const [toast, setToast] = useState('');
   const [devAdminOpen, setDevAdminOpen] = useState(false);
+  const [sceneTransition, setSceneTransition] = useState(null); // null | { kind: 'enter'|'exit', title, subtitle, fxImg, fxJson, color, key }
+  const transitionLockRef = useRef(false);
   const battleControllerRef = useRef(null);
-  const isDevAdminAccount = (snapshot?.username || '').toLowerCase() === 'testfull';
+  const isDevAdminAccount = (snapshot?.username || '').toLowerCase() === 'thaihiep';
 
   // Trạng thái nhân vật đi lại 60fps trên Nông Trại (xuất phát ngay sân trước Nhà Chính!)
   const playerRef = useRef({ x: 12.6, y: 5.3, facing: 'south', moving: false });
@@ -176,7 +179,7 @@ export default function App() {
     }
   };
 
-  // Phím tắt toàn cục [F9] để bật/tắt bảng Dev Admin (CHỈ dành riêng cho tài khoản testfull!)
+  // Phím tắt toàn cục [F9] để bật/tắt bảng Dev Admin (CHỈ dành riêng cho tài khoản thaihiep!)
   useEffect(() => {
     if (!isDevAdminAccount) {
       setDevAdminOpen(false);
@@ -359,19 +362,73 @@ export default function App() {
     triggerFarmInteract(null);
   };
 
+  // Chuyển cảnh mượt 2 pha (pixelfx) khi VÀO TRẬN (Nông Trại -> Hang Động)
+  const enterBattleWithTransition = (stageNum, loadoutCrops, activeBagCodes) => {
+    if (transitionLockRef.current) return;
+    transitionLockRef.current = true;
+    const isBossStage = stageNum === 7 || stageNum === 10;
+    soundFx.attack();
+    setActiveModal(null);
+    setPestQuiz(null);
+    setSceneTransition({
+      kind: 'enter',
+      title: isBossStage ? `⚔️ TIẾN VÀO HANG BOSS — MÀN ${stageNum}` : `⚔️ TIẾN VÀO HANG — MÀN ${stageNum}`,
+      subtitle: isBossStage ? 'Cảnh báo: Chủng loài Boss đang chờ phía trước!' : 'Chuẩn bị ghép từ & tung chiêu!',
+      fxImg: isBossStage ? '/assets/Effect/Combat/Transitions/star-iris.png' : '/assets/Effect/Combat/Transitions/slash-wipe.png',
+      fxJson: isBossStage ? '/assets/Effect/Combat/Transitions/star-iris.json' : '/assets/Effect/Combat/Transitions/slash-wipe.json',
+      color: isBossStage ? '#fb923c' : '#fde047',
+      key: Date.now(),
+    });
+    // Đổi sang màn Võ Đài đúng khoảnh khắc hiệu ứng khép kín (520ms)
+    setTimeout(() => {
+      setBattleConfig({
+        stageNumber: stageNum,
+        loadoutCrops: [...loadoutCrops],
+        activeBagCodes: [...(activeBagCodes || [])],
+        runKey: Date.now(),
+      });
+    }, 520);
+    setTimeout(() => {
+      setSceneTransition(null);
+      transitionLockRef.current = false;
+    }, 1280);
+  };
+
+  // Chuyển cảnh mượt 2 pha (pixelfx iris) khi RA KHỎI TRẬN (Hang Động -> Nông Trại)
+  const exitBattleWithTransition = (reason = 'exit') => {
+    if (transitionLockRef.current) return;
+    transitionLockRef.current = true;
+    if (reason === 'victory') soundFx.harvest();
+    else soundFx.keyClick();
+    setSceneTransition({
+      kind: 'exit',
+      title: reason === 'victory'
+        ? '🏆 KHẢI HOÀN VỀ NÔNG TRẠI!'
+        : (reason === 'defeat' ? '🏡 RÚT VỀ HỒI PHỤC...' : '🏡 TRỞ VỀ NÔNG TRẠI...'),
+      subtitle: reason === 'victory'
+        ? 'Thu hoạch thêm nông sản & nâng cấp đội hình!'
+        : 'Trồng thêm quả máu & chuẩn bị cho lần chinh phục tiếp theo!',
+      fxImg: '/assets/Effect/Combat/Transitions/iris.png',
+      fxJson: '/assets/Effect/Combat/Transitions/iris.json',
+      color: reason === 'victory' ? '#4ade80' : '#fde047',
+      key: Date.now(),
+    });
+    // Trả về Nông Trại đúng khoảnh khắc vòng tròn iris khép kín (520ms)
+    setTimeout(() => {
+      setBattleConfig(null);
+      if (reason === 'safe') setToast('[DEV] Đã thoát trận an toàn (không mất nông sản)!');
+    }, 520);
+    setTimeout(() => {
+      setSceneTransition(null);
+      transitionLockRef.current = false;
+    }, 1280);
+  };
+
   const handleDevJumpStage = (stageNum) => {
     const s = wordFarmApi.devEnsureBattleLoadout() || snapshotRef.current;
     if (!s) return;
     setSnapshot(s);
-    setActiveModal(null);
-    setPestQuiz(null);
-    setBattleConfig({
-      stageNumber: stageNum,
-      loadoutCrops: [...s.loadoutCrops],
-      activeBagCodes: [...(s.activeBagItems || [])],
-      runKey: Date.now(),
-    });
-    soundFx.keyClick();
+    enterBattleWithTransition(stageNum, s.loadoutCrops, s.activeBagItems || []);
   };
 
   const handleDevResetBattle = () => {
@@ -380,9 +437,7 @@ export default function App() {
   };
 
   const handleDevSafeExitBattle = () => {
-    setBattleConfig(null);
-    setToast('[DEV] Đã thoát trận an toàn (không mất nông sản)!');
-    soundFx.keyClick();
+    exitBattleWithTransition('safe');
   };
 
   const handleDevRoleChange = (roleId) => {
@@ -399,16 +454,16 @@ export default function App() {
     let msg = '';
     if (action === 'addGold') { s = wordFarmApi.devAddGold(payload); msg = `[DEV] +${payload}G!`; }
     else if (action === 'setGold') { s = wordFarmApi.devSetGold(payload); msg = `[DEV] Đặt vàng = ${payload}G!`; }
-    else if (action === 'unlockAll') { s = wordFarmApi.devUnlockAll(); msg = `[DEV] Đã mở khóa 10/10 Màn, ${Object.keys(ROLES).length} Role & 23 Quái!`; }
+    else if (action === 'unlockAll') { s = wordFarmApi.devUnlockAll(); msg = `[DEV] Đã mở khóa 10/10 Màn, ${Object.keys(ROLES).length} Role & ${Object.keys(MONSTER_DEFS).length} Quái!`; }
     else if (action === 'refillInventory') { s = wordFarmApi.devRefillFullInventory(); msg = '[DEV] Đã bơm full Kho, Hotbar & Túi Hang!'; }
     else if (action === 'instantGrow') { s = wordFarmApi.devInstantGrowAll(); msg = '[DEV] Toàn bộ cây đã chín sẵn sàng thu hoạch!'; }
     else if (action === 'spawnPest') { s = wordFarmApi.devSpawnPest(); msg = '[DEV] Đã tạo sâu bệnh trên 1 ô đất để test Quiz!'; }
     else if (action === 'resetPlots') { s = wordFarmApi.devResetFarmPlots(); msg = '[DEV] Đã dọn trống 16 ô đất!'; }
     else if (action === 'resetTestFull') {
-      s = wordFarmApi.devResetAccount('testfull');
+      s = wordFarmApi.devResetAccount('thaihiep');
       setBattleConfig(null);
       setActiveModal(null);
-      msg = '[DEV] Đã Reset tài khoản về trạng thái Test Full!';
+      msg = '[DEV] Đã Reset tài khoản thaihiep về trạng thái Full Đồ!';
     } else if (action === 'resetNewbie') {
       s = wordFarmApi.devResetAccount('newbie');
       setBattleConfig(null);
@@ -461,7 +516,7 @@ export default function App() {
             const s = await wordFarmApi.completeBattle(payload);
             setSnapshot(s);
           }}
-          onRetreat={() => setBattleConfig(null)}
+          onRetreat={(reason) => exitBattleWithTransition(reason || 'exit')}
         />
       )}
 
@@ -573,16 +628,24 @@ export default function App() {
             </div>
           </div>
 
-          {/* POPUP BẮT SÂU BỆNH 4 ĐÁP ÁN PIXEL (ƯU TIÊN ÔN TỪ LÀM SAI TRONG CHIẾN TRƯỜNG!) */}
+          {/* POPUP BẮT SÂU BỆNH 4 ĐÁP ÁN PIXEL RPG + HIỆU ỨNG PIXELFX */}
           {pestQuiz && (
             <div className="modal-backdrop">
-              <div className="pixel-panel" style={{ width: 'min(34rem, 94vw)', padding: '1.1rem 1.3rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.55rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                    <img src="/assets/TemplateObject/Icons/potion_toxic_acid.png" alt="Pest" style={{ width: '2.1rem', height: '2.1rem' }} />
-                    <h3 style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.92rem', color: '#c92a2a' }}>
-                      SÂU BỆNH TẤN CÔNG Ô ĐẤT!
-                    </h3>
+              <div className="pixel-panel rpg-modal-shell is-danger" style={{ width: 'min(36rem, 94vw)', padding: '0.9rem 1.15rem 1.05rem' }}>
+                <div className="rpg-modal-banner is-danger" style={{ marginBottom: '0.65rem' }}>
+                  <div className="rpg-modal-banner-left">
+                    <PixelFxSprite
+                      imgSrc="/assets/Effect/Combat/Victory/heart-lost.png"
+                      jsonSrc="/assets/Effect/Combat/Victory/heart-lost.json"
+                      width="2.4rem"
+                      height="2.2rem"
+                      fps={20}
+                      loop={true}
+                    />
+                    <div>
+                      <h3 className="rpg-modal-title" style={{ fontSize: '0.84rem' }}>SÂU BỆNH TẤN CÔNG Ô ĐẤT!</h3>
+                      <div className="rpg-modal-sub">Chọn đúng từ tiếng Anh để bắt sạch sâu</div>
+                    </div>
                   </div>
                   <span className={`tier-badge ${pestQuiz.fromBattleReview ? 'tier-SPlus' : 'tier-B'}`}>
                     {pestQuiz.fromBattleReview ? 'ÔN TỪ SAI CHIẾN TRƯỜNG' : 'ÔN TỪ VỰNG'}
@@ -674,15 +737,53 @@ export default function App() {
                 return s;
               }}
               onEnterStage={(stageNumber, loadoutCrops, activeBagCodes) => {
-                setActiveModal(null);
-                setBattleConfig({ stageNumber, loadoutCrops, activeBagCodes, runKey: Date.now() });
+                enterBattleWithTransition(stageNumber, loadoutCrops, activeBagCodes);
               }}
             />
           )}
         </>
       )}
 
-      {/* BẢNG CÔNG CỤ DEV ADMIN ĐIỀU KHIỂN TRẬN ĐẤU & RESET [F9] — CHỈ DÀNH CHO TÀI KHOẢN testfull */}
+      {/* LỚP PHỦ CHUYỂN CẢNH 2 PHA MƯỢT MÀ GIỮA NÔNG TRẠI ↔ HANG ĐỘNG (PIXELFX + ITCH.IO!) */}
+      {sceneTransition && (
+        <div key={sceneTransition.key} className={`scene-transition-overlay is-${sceneTransition.kind}`}>
+          <PixelFxSprite
+            imgSrc={sceneTransition.fxImg}
+            jsonSrc={sceneTransition.fxJson}
+            width="100%"
+            height="100%"
+            fps={38}
+            loop={false}
+            className="battle-cinematic-bg"
+          />
+          <div className="scene-transition-card" style={{ borderColor: sceneTransition.color }}>
+            <PixelFxSprite
+              imgSrc="/assets/Effect/Combat/Itch/itch-fire-burst.png"
+              jsonSrc="/assets/Effect/Combat/Itch/itch-fire-burst.json"
+              width="3rem"
+              height="3rem"
+              fps={14}
+              loop={true}
+            />
+            <div>
+              <div className="scene-transition-title" style={{ color: sceneTransition.color }}>
+                {sceneTransition.title}
+              </div>
+              <div className="scene-transition-sub">{sceneTransition.subtitle}</div>
+            </div>
+            <PixelFxSprite
+              imgSrc="/assets/Effect/Combat/Itch/itch-fire-burst.png"
+              jsonSrc="/assets/Effect/Combat/Itch/itch-fire-burst.json"
+              width="3rem"
+              height="3rem"
+              fps={14}
+              loop={true}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* BẢNG CÔNG CỤ DEV ADMIN ĐIỀU KHIỂN TRẬN ĐẤU & RESET [F9] — CHỈ DÀNH CHO TÀI KHOẢN thaihiep */}
       {isDevAdminAccount && (
         <DevAdminPanel
           open={devAdminOpen}

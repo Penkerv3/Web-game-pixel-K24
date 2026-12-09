@@ -5,15 +5,19 @@
 // - Bấm vật phẩm ở Kho -> RÚT THẬT sang 6 ô Túi Hang; bấm ô Túi Hang -> TRẢ THẬT về Rương!
 // ============================================================================
 import React, { useState } from 'react';
-import { CROPS, ROLES, STAGES, COMBAT_ITEMS, heroSpritePath, getEffectiveCropHp } from '../data/gameCatalog';
+import { CROPS, ROLES, STAGES, STAGE_TIERS, COMBAT_ITEMS, heroSpritePath, getEffectiveCropHp } from '../data/gameCatalog';
 import { soundFx } from '../game/soundFx';
+import PixelFxSprite from './PixelFxSprite';
 
 export default function LoadoutStageModal({
   snapshot, onRoleChange, onMoveFruitToHp, onRemoveFruitFromHp,
   onMoveItemToBag, onRemoveItemFromBag, onValidateStart, onEnterStage, onClose
 }) {
   const [activeSlotIdx, setActiveSlotIdx] = useState(0);
-  const [selectedStage, setSelectedStage] = useState(snapshot.unlockedStage || 1);
+  const initStageId = Math.min(STAGES.length, snapshot.unlockedStage || 1);
+  const [selectedStage, setSelectedStage] = useState(initStageId);
+  const initTierId = STAGES.find(s => s.id === initStageId)?.tierId || 'easy';
+  const [selectedTierId, setSelectedTierId] = useState(initTierId);
   const [error, setError] = useState('');
 
   const role = ROLES[snapshot.role] || ROLES.Farmer;
@@ -72,6 +76,40 @@ export default function LoadoutStageModal({
     } catch (e) { soundFx.hurt(); setError(e.message); }
   };
 
+  const isReadyToEnter = slots.every(Boolean) && totalHp > 0;
+
+  // Lắp nhanh 3 quả HP mạnh nhất hiện có trong kho (tự né quả bị CẤM & giới hạn Bí Ngô!)
+  const handleQuickFillCrops = async () => {
+    setError('');
+    const candidates = [...CROPS]
+      .filter(c => !role.banned?.includes(c.key))
+      .sort((a, b) => getEffectiveCropHp(snapshot.role, b.key) - getEffectiveCropHp(snapshot.role, a.key));
+    const stockMap = Object.fromEntries(CROPS.map(c => [c.key, freeStockOf(c.key)]));
+    let pumpkinCount = slots.filter(k => k === 'pumpkin').length;
+    let filledAny = false;
+
+    for (let i = 0; i < 3; i++) {
+      if (slots[i]) continue;
+      const pick = candidates.find(c => {
+        if ((stockMap[c.key] || 0) <= 0) return false;
+        if (c.key === 'pumpkin' && role.maxPumpkins && pumpkinCount >= role.maxPumpkins) return false;
+        return true;
+      });
+      if (!pick) break;
+      try {
+        await onMoveFruitToHp('any', 0, pick.key, i);
+        stockMap[pick.key] -= 1;
+        if (pick.key === 'pumpkin') pumpkinCount += 1;
+        filledAny = true;
+      } catch (e) {
+        setError(e.message);
+        break;
+      }
+    }
+    if (filledAny) soundFx.harvest();
+    else { soundFx.hurt(); setError('Không còn đủ quả hợp lệ trong kho để lắp nhanh!'); }
+  };
+
   const handleStart = async () => {
     setError('');
     try {
@@ -88,9 +126,22 @@ export default function LoadoutStageModal({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="pixel-panel" style={{ width: 'min(62rem, 96vw)', padding: '0.9rem 1.15rem' }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem' }}>
-          <h2 style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.98rem' }}>CỔNG HANG CHIẾN ĐẤU — CHUẨN BỊ & CHỌN 10 MÀN</h2>
+      <div className="pixel-panel rpg-modal-shell" style={{ width: 'min(62rem, 96vw)', padding: '0.85rem 1.1rem' }} onClick={e => e.stopPropagation()}>
+        <div className="rpg-modal-banner" style={{ marginBottom: '0.6rem' }}>
+          <div className="rpg-modal-banner-left">
+            <PixelFxSprite
+              imgSrc="/assets/Effect/Combat/Spawn/spawn-portal.png"
+              jsonSrc="/assets/Effect/Combat/Spawn/spawn-portal.json"
+              width="2.9rem"
+              height="2.15rem"
+              fps={24}
+              loop={true}
+            />
+            <div>
+              <h2 className="rpg-modal-title">CỔNG HANG CHIẾN ĐẤU — {STAGES.length} MÀN</h2>
+              <div className="rpg-modal-sub">5 Cấp Độ (Dễ → Sử Thi) • Lắp 3 Quả Máu & 6 Vật Phẩm • Chinh Phục Rồng Đá</div>
+            </div>
+          </div>
           <button className="px-btn px-btn--red px-btn--sm" onClick={onClose}>ĐÓNG [ESC]</button>
         </div>
 
@@ -127,9 +178,22 @@ export default function LoadoutStageModal({
               <strong>{role.nameVi}:</strong> {role.skillShort}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
               <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem' }}>BƯỚC 2: 3 QUẢ MÁU (RÚT THẬT TỪ KHO)</span>
-              <span className="tier-badge tier-S">TỔNG MÁU: {totalHp} HP</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                {!isReadyToEnter && (
+                  <button
+                    type="button"
+                    className="px-btn px-btn--gold px-btn--sm"
+                    style={{ padding: '0.18rem 0.42rem', fontSize: '0.58rem' }}
+                    onClick={handleQuickFillCrops}
+                    title="Tự động lắp các quả mạnh nhất còn trong kho vào ô HP trống"
+                  >
+                    ⚡ LẮP NHANH
+                  </button>
+                )}
+                <span className={`tier-badge ${totalHp > 0 ? 'tier-S' : 'tier-SPlus'}`}>TỔNG MÁU: {totalHp} HP</span>
+              </div>
             </div>
 
             {/* 3 Ô MÁU THẬT */}
@@ -229,28 +293,83 @@ export default function LoadoutStageModal({
             )}
           </div>
 
-          {/* CỘT PHẢI: CHỌN 10 MÀN ĐẤU */}
+          {/* CỘT PHẢI: CHỌN 25 MÀN ĐẤU CHIA 5 CẤP ĐỘ (MỖI CẤP 5 MÀN) */}
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.5rem' }}>
             <div>
-              <div style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem', marginBottom: '0.4rem' }}>BƯỚC 3: CHỌN MÀN ĐẤU (1 → 10)</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.38rem' }}>
-                {STAGES.map(st => {
-                  const locked = st.id > snapshot.unlockedStage;
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem' }}>BƯỚC 3: CHỌN CẤP ĐỘ & MÀN (1 → {STAGES.length})</span>
+                <span style={{ fontSize: '0.78rem', color: '#6b4423', fontWeight: 700 }}>
+                  Đã mở: {Math.min(STAGES.length, snapshot.unlockedStage || 1)}/{STAGES.length}
+                </span>
+              </div>
+
+              {/* 5 Tab Cấp Độ: Dễ -> Trung bình -> Khó -> Siuuu khó -> Sử thi */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '0.24rem', marginBottom: '0.45rem' }}>
+                {STAGE_TIERS.map(t => {
+                  const isTierActive = selectedTierId === t.id;
+                  const tierLocked = (snapshot.unlockedStage || 1) < t.range[0];
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        soundFx.keyClick();
+                        setSelectedTierId(t.id);
+                        const tierStages = STAGES.filter(s => s.tierId === t.id);
+                        const firstUnlocked = tierStages.find(s => s.id <= (snapshot.unlockedStage || 1));
+                        if (firstUnlocked) setSelectedStage(firstUnlocked.id);
+                      }}
+                      style={{
+                        padding: '0.28rem 0.16rem',
+                        background: isTierActive ? t.bg : (tierLocked ? '#cbbba5' : '#ead4ae'),
+                        border: isTierActive ? `0.18rem solid ${t.color}` : '0.12rem solid #5a381d',
+                        color: isTierActive ? t.color : '#3b210e',
+                        opacity: tierLocked ? 0.65 : 1,
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.06rem',
+                      }}
+                    >
+                      <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.52rem', lineHeight: 1.15, textAlign: 'center' }}>
+                        {t.icon} {t.label}
+                      </span>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, opacity: 0.85 }}>
+                        {t.range[0]}–{t.range[1]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 5 Màn trong Cấp Độ đang chọn */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.34rem' }}>
+                {STAGES.filter(st => st.tierId === selectedTierId).map(st => {
+                  const locked = st.id > (snapshot.unlockedStage || 1);
                   const active = selectedStage === st.id;
+                  const tierMeta = STAGE_TIERS.find(t => t.id === st.tierId) || STAGE_TIERS[0];
+                  const mobCount = st.waves.reduce((sum, w) => sum + w.length, 0);
+                  const stageIcon = locked ? '🔒' : (st.isFinalBoss ? '🐉' : (st.isBossStage ? '🔥' : '⚔️'));
                   return (
                     <button key={st.id} disabled={locked} onClick={() => { soundFx.keyClick(); setSelectedStage(st.id); }}
                       style={{
-                        padding: '0.4rem 0.55rem', textAlign: 'left',
+                        padding: '0.46rem 0.6rem', textAlign: 'left',
                         background: locked ? '#b8a58e' : (active ? '#ffe899' : '#fff3d6'),
-                        border: active ? '0.2rem solid #d93829' : '0.14rem solid #4b2d18',
-                        opacity: locked ? 0.55 : 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+                        border: active ? `0.2rem solid ${tierMeta.color}` : '0.14rem solid #4b2d18',
+                        opacity: locked ? 0.55 : 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem'
                       }}>
-                      <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.7rem' }}>
-                        {locked ? '🔒' : (st.id === 10 ? '🐉' : '⚔️')} MÀN {st.id}
-                      </span>
-                      <span style={{ fontSize: '0.88rem', color: st.id >= 9 ? '#b81d1d' : '#5e391b' }}>
-                        {st.tier} ({st.waves.length} đợt)
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem', color: st.isBossStage ? '#b91c1c' : '#2c1507' }}>
+                          {stageIcon} MÀN {st.id}
+                        </span>
+                        <span style={{
+                          fontSize: '0.72rem', fontWeight: 700, padding: '0.06rem 0.34rem',
+                          background: tierMeta.bg, color: tierMeta.color, border: `0.1rem solid ${tierMeta.color}`
+                        }}>
+                          {st.isFinalBoss ? 'FINAL BOSS' : (st.isBossStage ? 'BOSS' : st.tier)}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: '#5e391b' }}>
+                        <span>{st.waves.length} đợt • {mobCount} quái</span>
+                        <strong style={{ color: '#9a5b08' }}>+{st.gold}G</strong>
+                      </div>
                     </button>
                   );
                 })}
@@ -259,8 +378,14 @@ export default function LoadoutStageModal({
 
             {error && <div style={{ background: '#ffd6d6', border: '0.14rem solid #d64242', color: '#8f1b1b', padding: '0.35rem 0.5rem', fontSize: '0.94rem' }}>{error}</div>}
 
-            <button className="px-btn" style={{ padding: '0.7rem', fontSize: '0.92rem' }} onClick={handleStart}>
-              VÀO MÀN {selectedStage} CHIẾN ĐẤU! [ENTER]
+            <button
+              className="px-btn"
+              disabled={!isReadyToEnter}
+              style={{ padding: '0.7rem', fontSize: '0.88rem', opacity: isReadyToEnter ? 1 : 0.55 }}
+              onClick={handleStart}
+              title={isReadyToEnter ? 'Bắt đầu vào Hang chiến đấu' : 'Hãy lắp đủ 3 quả nông sản vào 3 ô HP trước'}
+            >
+              {isReadyToEnter ? `VÀO MÀN ${selectedStage} CHIẾN ĐẤU! [ENTER]` : 'CẦN LẮP ĐỦ 3 QUẢ MÁU (HP > 0)'}
             </button>
           </div>
         </div>

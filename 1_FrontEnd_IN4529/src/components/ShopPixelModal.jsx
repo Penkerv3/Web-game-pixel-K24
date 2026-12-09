@@ -7,6 +7,7 @@
 import React, { useState } from 'react';
 import { CROPS, ROLES, COMBAT_ITEMS, heroSpritePath } from '../data/gameCatalog';
 import { soundFx } from '../game/soundFx';
+import PixelFxSprite from './PixelFxSprite';
 
 export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnlockRole, onSellProduce, onClose }) {
   const [tab, setTab] = useState('seeds'); // 'seeds' | 'items' | 'roles' | 'sell'
@@ -45,33 +46,44 @@ export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnloc
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="pixel-panel"
+        className="pixel-panel rpg-modal-shell"
         style={{
           width: 'min(58rem, 95vw)',
-          height: 'min(33rem, 90vh)',
-          padding: '1rem 1.25rem',
+          height: 'min(34rem, 91vh)',
+          padding: '0.85rem 1.15rem',
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.75rem',
+          gap: '0.68rem',
         }}
         onClick={e => e.stopPropagation()}
       >
-        {/* HÀNG 1 HEADER: TIÊU ĐỀ (TRÁI) — VÀNG + TÚI 8 Ô + NÚT ĐÓNG (PHẢI), TÁCH RÕ RÀNG KHÔNG DÍNH! */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexShrink: 0 }}>
-          <h2 style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '1.08rem', whiteSpace: 'nowrap' }}>
-            CHỢ QUÊ NÔNG TRẠI
-          </h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
-            <span className="tier-badge tier-S" style={{ fontSize: '0.78rem', padding: '0.32rem 0.65rem', whiteSpace: 'nowrap' }}>
+        {/* HÀNG 1 HEADER BANNER PIXEL RPG + ĐỒNG XU PIXELFX XOAY */}
+        <div className="rpg-modal-banner">
+          <div className="rpg-modal-banner-left">
+            <PixelFxSprite
+              imgSrc="/assets/Effect/Combat/Coin/coin-spin.png"
+              jsonSrc="/assets/Effect/Combat/Coin/coin-spin.json"
+              width="2.1rem"
+              height="2.1rem"
+              fps={24}
+              loop={true}
+            />
+            <div>
+              <h2 className="rpg-modal-title">CHỢ QUÊ NÔNG TRẠI</h2>
+              <div className="rpg-modal-sub">Hạt Giống • 24 Vật Phẩm • {totalRolesCount} Chức Vụ • Thu Mua Nông Sản</div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexShrink: 0 }}>
+            <span className="tier-badge tier-S" style={{ fontSize: '0.74rem', padding: '0.28rem 0.6rem', whiteSpace: 'nowrap' }}>
               VÀNG: {snapshot.gold}G
             </span>
             <span
               className={`tier-badge ${usedSlots >= 8 ? 'tier-SPlus' : 'tier-C'}`}
-              style={{ fontSize: '0.76rem', padding: '0.32rem 0.65rem', whiteSpace: 'nowrap' }}
+              style={{ fontSize: '0.72rem', padding: '0.28rem 0.6rem', whiteSpace: 'nowrap' }}
             >
               TÚI ĐỒ: {usedSlots}/8 Ô
             </span>
-            <button className="px-btn px-btn--red px-btn--sm" style={{ padding: '0.36rem 0.7rem' }} onClick={onClose}>
+            <button className="px-btn px-btn--red px-btn--sm" style={{ padding: '0.32rem 0.65rem' }} onClick={onClose}>
               ĐÓNG [ESC]
             </button>
           </div>
@@ -165,7 +177,7 @@ export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnloc
                 {pageItems.map(it => (
                   <div
                     key={it.code}
-                    onMouseEnter={() => setHoverInfo(`[${it.tier === 'SPlus' ? 'S+' : it.tier}] ${it.nameEn}: ${it.descEn}`)}
+                    onMouseEnter={() => setHoverInfo(`[${it.tier === 'SPlus' ? 'S+' : it.tier}] ${it.nameEn}: ${it.descVi || it.descEn}`)}
                     style={{
                       background: '#fff3d6',
                       border: '0.16rem solid #4b2d18',

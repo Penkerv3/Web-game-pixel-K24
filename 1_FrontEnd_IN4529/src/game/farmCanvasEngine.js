@@ -1,7 +1,7 @@
 // ============================================================================
 // [MÔN 1: FRONT-END IN4529 Chương 3] farmCanvasEngine.js — Bản Đồ Nông Trại Stardew 2.5D
 // ============================================================================
-import { CROPS, heroSpritePath } from '../data/gameCatalog';
+import { CROPS, ROLES, heroSpritePath, heroWalkFramePath } from '../data/gameCatalog';
 
 export const MAP_COLS = 25;              // Lưới ngang 25 ô (tỉ lệ 25:14 khớp 100% ảnh 1376x768!)
 export const MAP_ROWS = 14;              // Lưới dọc 14 ô
@@ -26,7 +26,7 @@ export const INTERACT_ZONES = [
   { id: 'shop',  label: '[E] CHỢ QUÊ (SHOP)',     x: 4.2,   y: 4.2,  r: 1.25 },
   { id: 'house', label: '[E] NHÀ CHÍNH (SỔ TỪ)',  x: 12.5,  y: 4.35, r: 1.05 },
   { id: 'chest', label: '[E] RƯƠNG ĐỒ',           x: 15.25, y: 4.35, r: 1.05 },
-  { id: 'cave',  label: '[E] CỔNG HANG (10 MÀN)', x: 21.4,  y: 4.3,  r: 1.25 },
+  { id: 'cave',  label: '[E] CỔNG HANG (25 MÀN)', x: 21.4,  y: 4.3,  r: 1.25 },
 ];
 
 const FARM_MAP_BG = '/assets/FarmClean/farm_world_stardew.png';
@@ -101,7 +101,7 @@ export function renderFarmCanvas(ctx, width, height, state, timeMs) {
   // Biển chỉ dẫn gỗ pixel gọn gàng phía trên 3 điểm tương tác lớn
   drawPixelSign(ctx, 4.2 * TILE_SIZE, 0.55 * TILE_SIZE, 'SHOP');
   drawPixelSign(ctx, 12.6 * TILE_SIZE, 0.55 * TILE_SIZE, 'NHA CHINH');
-  drawPixelSign(ctx, 21.4 * TILE_SIZE, 1.45 * TILE_SIZE, 'HANG 10 MAN');
+  drawPixelSign(ctx, 21.4 * TILE_SIZE, 1.45 * TILE_SIZE, 'HANG 25 MAN');
 
   // 2. VẼ 16 Ô ĐẤT CANH TÁC (4x4) NGAY GIỮA SÂN ĐẤT VÀNG CÓ HÀNG RÀO GỖ
   for (let i = 0; i < 16; i++) {
@@ -210,19 +210,70 @@ export function renderFarmCanvas(ctx, width, height, state, timeMs) {
     ctx.strokeRect(aim.col * TILE_SIZE + 2, aim.row * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
   }
 
-  // 3. NHÂN VẬT HERO (bóng đổ mềm dưới chân + nhún bước đi + hướng 8 chiều sắc nét!)
+  // 3. NHÂN VẬT HERO (phát thật 8 frame Walking cho 5 role có bộ animation + nhịp bước nghiêng/bụi chân cho 5 role còn lại!)
   const hx = player.x * TILE_SIZE;
   const hy = player.y * TILE_SIZE;
-  const stepBob = player.moving ? Math.abs(Math.sin(timeMs / 95)) * 4 : 0;
+  const hasWalkFrames = Boolean(ROLES[role]?.walkFrames);
+  const walkCycle = timeMs / 88;
+  const stepBob = player.moving ? Math.abs(Math.sin(walkCycle)) * (hasWalkFrames ? 2.5 : 5.5) : 0;
 
+  // Bóng đổ mềm dưới chân Hero (co nhẹ theo nhịp bước chân)
+  const shadowRx = player.moving ? 16 - stepBob * 0.45 : 17;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
   ctx.beginPath();
-  ctx.ellipse(hx, hy + 18, 17, 6.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(hx, hy + 18, shadowRx, 6.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const sp = getImg(heroSpritePath(role, player.facing));
+  // Hạt bụi bước chân pixel phía sau gót khi di chuyển
+  if (player.moving) {
+    const dustPhase = (timeMs % 280) / 280;
+    const dustR = Math.max(1.5, 4.2 * (1 - dustPhase));
+    ctx.save();
+    ctx.globalAlpha = 0.55 * (1 - dustPhase);
+    ctx.fillStyle = '#e7d2a7';
+    ctx.fillRect(Math.round(hx - 10 - dustPhase * 8), Math.round(hy + 15 - dustPhase * 4), Math.round(dustR * 2), Math.round(dustR * 1.4));
+    ctx.fillRect(Math.round(hx + 6 + dustPhase * 6), Math.round(hy + 16 - dustPhase * 3), Math.round(dustR * 1.6), Math.round(dustR * 1.2));
+    ctx.restore();
+  }
+
+  const rotSp = getImg(heroSpritePath(role, player.facing));
+  let sp = rotSp;
+  let isWalkSprite = false;
+  if (player.moving && hasWalkFrames) {
+    const frameIdx = Math.floor(timeMs / 95) % ROLES[role].walkFrames;
+    const wPath = heroWalkFramePath(role, player.facing, frameIdx);
+    // Preload trước frame kế tiếp để chuyển động 60fps không bao giờ nháy
+    getImg(heroWalkFramePath(role, player.facing, (frameIdx + 1) % ROLES[role].walkFrames));
+    const walkSp = getImg(wPath);
+    if (walkSp) {
+      sp = walkSp;
+      isWalkSprite = true;
+    }
+  }
+
   if (sp) {
-    ctx.drawImage(sp, hx - 32, hy - 44 - stepBob, 64, 64);
+    if (player.moving && !hasWalkFrames) {
+      // Procedural pixel-walk animation (nghiêng nhịp chân trái/phải + squash/stretch mượt!)
+      const stride = Math.sin(walkCycle);
+      const tilt = stride * 0.085;
+      const sx = 1 + Math.abs(stride) * 0.04;
+      const sy = 1 - Math.abs(stride) * 0.04;
+      ctx.save();
+      ctx.translate(hx, hy + 18 - stepBob);
+      ctx.rotate(tilt);
+      ctx.scale(sx, sy);
+      ctx.drawImage(sp, -32, -62, 64, 64);
+      ctx.restore();
+    } else if (isWalkSprite) {
+      // Bù padding trong suốt của frame Walking (40x40 / 44x44 so với rotations 32x32) để nhân vật giữ nguyên chiều cao 1:1!
+      const baseW = (rotSp && rotSp.naturalWidth > 0) ? rotSp.naturalWidth : 32;
+      const baseH = (rotSp && rotSp.naturalHeight > 0) ? rotSp.naturalHeight : 32;
+      const dw = Math.round(64 * (sp.naturalWidth / baseW));
+      const dh = Math.round(64 * (sp.naturalHeight / baseH));
+      ctx.drawImage(sp, Math.round(hx - dw / 2), Math.round(hy - 12 - dh / 2 - stepBob), dw, dh);
+    } else {
+      ctx.drawImage(sp, hx - 32, hy - 44 - stepBob, 64, 64);
+    }
   }
 
   // 4. BẢNG GỢI Ý [E] PIXEL NỔI NGAY TRÊN ĐẦU HERO KHI ĐẾN GẦN SHOP / NHÀ / HANG

@@ -10,6 +10,7 @@ import {
   CROPS, ROLES, COMBAT_ITEMS, getInventoryItemMeta, getEffectiveCropHp
 } from '../data/gameCatalog';
 import { soundFx } from '../game/soundFx';
+import PixelFxSprite from './PixelFxSprite';
 
 export default function ChestStorageModal({
   snapshot,
@@ -253,21 +254,29 @@ export default function ChestStorageModal({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="pixel-panel" style={{ width: 'min(64rem, 96vw)', padding: '0.9rem 1.15rem' }} onClick={e => e.stopPropagation()}>
-        {/* HEADER */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '0.6rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-            <img src="/assets/FarmClean/chest.png" alt="Chest" style={{ width: '2.2rem', height: '1.7rem' }} />
-            <h2 style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.94rem', whiteSpace: 'nowrap' }}>
-              RƯƠNG GỖ • STACK TỐI ĐA 64
-            </h2>
+      <div className="pixel-panel rpg-modal-shell" style={{ width: 'min(64rem, 96vw)', padding: '0.85rem 1.1rem' }} onClick={e => e.stopPropagation()}>
+        {/* HEADER BANNER PIXEL RPG + RƯƠNG PIXELFX */}
+        <div className="rpg-modal-banner" style={{ marginBottom: '0.6rem' }}>
+          <div className="rpg-modal-banner-left">
+            <PixelFxSprite
+              imgSrc="/assets/Effect/Combat/Victory/chest-open.png"
+              jsonSrc="/assets/Effect/Combat/Victory/chest-open.json"
+              width="3.2rem"
+              height="2.05rem"
+              fps={20}
+              loop={true}
+            />
+            <div>
+              <h2 className="rpg-modal-title">RƯƠNG GỖ • STACK TỐI ĐA 64</h2>
+              <div className="rpg-modal-sub">Chuyển đồ vật lý 100% giữa Rương ↔ Túi 8 Ô ↔ Hành Trang Hang</div>
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: '0.55rem', alignItems: 'center' }}>
             {selected && selectedMeta ? (
               <div style={{
                 display: 'flex', alignItems: 'center', gap: '0.35rem',
-                background: '#fff0ad', border: '0.18rem solid #d93829', padding: '0.2rem 0.55rem'
+                background: '#fff0ad', border: '0.18rem solid #d93829', padding: '0.2rem 0.55rem', color: '#2b180b'
               }}>
                 <img src={selectedMeta.icon} alt="" style={{ width: '1.45rem', height: '1.45rem' }} />
                 <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.62rem', color: '#5c260a', whiteSpace: 'nowrap' }}>
@@ -277,7 +286,7 @@ export default function ChestStorageModal({
                   onClick={() => { soundFx.keyClick(); setTransferQty(q => clampQty(q - 1, selected.maxQty)); }}>-</button>
                 <span style={{
                   minWidth: '2.6rem', textAlign: 'center', fontFamily: 'var(--font-pixel-title)',
-                  fontSize: '0.72rem', background: '#fff9e6', border: '0.12rem solid #6e4522', padding: '0.14rem 0.25rem'
+                  fontSize: '0.72rem', background: '#fff9e6', border: '0.12rem solid #6e4522', padding: '0.14rem 0.25rem', color: '#2b180b'
                 }}>
                   {transferQty}/{selected.maxQty}
                 </span>
@@ -289,8 +298,8 @@ export default function ChestStorageModal({
                   onClick={() => { soundFx.keyClick(); setTransferQty(selected.maxQty); }}>MAX</button>
               </div>
             ) : (
-              <span style={{ fontSize: '0.9rem', color: '#6b421f', background: '#f2dab0', border: '0.12rem solid #9c6e3f', padding: '0.24rem 0.55rem' }}>
-                Chuyển vật phẩm THẬT (không sao chép) • Đúp 2 lần chuyển nhanh
+              <span className="tier-badge tier-B" style={{ fontSize: '0.64rem', padding: '0.26rem 0.5rem' }}>
+                Đúp 2 lần để chuyển nhanh
               </span>
             )}
             <button className="px-btn px-btn--red px-btn--sm" onClick={onClose}>ĐÓNG [ESC]</button>

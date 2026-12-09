@@ -9,7 +9,7 @@
 // ============================================================================
 import { apiClient } from './apiClient';
 import vocab100 from '../data/vocab_100.json';
-import { CROPS, ROLES, COMBAT_ITEMS, STAGES, MONSTER_DEFS, validateRoleLoadout } from '../data/gameCatalog';
+import { CROPS, ROLES, COMBAT_ITEMS, STAGES, MONSTER_DEFS, EFFECT_GUIDE, validateRoleLoadout } from '../data/gameCatalog';
 
 const LOCAL_DB_KEY = 'wf_pixel2dst_local_accounts_v1';
 export const MAX_STACK = 64;
@@ -20,8 +20,22 @@ export const getConnectionMode = () => (isServerOnline ? 'PostgreSQL API' : 'Loc
 function readLocalDb() {
   let db = {};
   try { db = JSON.parse(localStorage.getItem(LOCAL_DB_KEY) || '{}'); } catch { db = {}; }
-  if (!db.testfull) {
-    db.testfull = { password: 'test123456', profile: makeTestFullProfile() };
+  let changed = false;
+  if (db.testfull) {
+    delete db.testfull;
+    changed = true;
+  }
+  if (!db.thaihiep) {
+    db.thaihiep = { password: 'hiep123', profile: makeTestFullProfile() };
+    changed = true;
+  } else if (db.thaihiep.profile && (db.thaihiep.profile.unlockedStage || 1) < STAGES.length) {
+    db.thaihiep.profile.unlockedStage = STAGES.length;
+    changed = true;
+  }
+  if (localStorage.getItem('wf_local_user') === 'testfull') {
+    localStorage.setItem('wf_local_user', 'thaihiep');
+  }
+  if (changed) {
     try { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db)); } catch {}
   }
   return db;
@@ -31,8 +45,9 @@ function writeLocalDb(db) { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db
 /** Đảm bảo 4 kho vật lý hợp lệ, tự migrate an toàn từ bản lưu cũ (không nhân đôi đồ!) */
 function ensureStorageLayout(p) {
   if (!Array.isArray(p.unlockedRoles) || p.unlockedRoles.length === 0) p.unlockedRoles = ['Farmer'];
+  p.unlockedRoles = p.unlockedRoles.filter(r => Boolean(ROLES[r]));
   if (!p.unlockedRoles.includes('Farmer')) p.unlockedRoles.unshift('Farmer');
-  if (!p.unlockedRoles.includes(p.role)) p.role = 'Farmer';
+  if (!ROLES[p.role] || !p.unlockedRoles.includes(p.role)) p.role = 'Farmer';
   if (!Array.isArray(p.seenMonsters)) p.seenMonsters = [];
   if (!Array.isArray(p.seenEffects)) p.seenEffects = [];
 
@@ -323,9 +338,9 @@ function makeTestFullProfile() {
   });
 
   const profile = {
-    userId: 'local-testfull',
-    username: 'testfull',
-    displayName: 'testfull',
+    userId: 'local-thaihiep',
+    username: 'thaihiep',
+    displayName: 'thaihiep',
     role: 'Farmer',
     unlockedRoles: Object.keys(ROLES),
     level: 20, exp: 9999, gold: 99999, unlockedStage: STAGES.length, scarecrowHp: 2,
@@ -363,7 +378,7 @@ function makeTestFullProfile() {
     cropInventories: [],
     backpackItems: [],
     seenMonsters: Object.keys(MONSTER_DEFS),
-    seenEffects: [],
+    seenEffects: EFFECT_GUIDE.map(e => e.key),
     vocabProgress,
   };
   syncTotalsFromStorage(profile);
@@ -409,6 +424,18 @@ function currentLocalUser() {
   return uname && db[uname] ? { db, uname, acc: db[uname] } : null;
 }
 
+/** Đồng bộ snapshot từ Backend API vào Local Mirror để các thao tác kho vật lý không bao giờ báo "Chưa đăng nhập." */
+function syncRemoteUserToLocal(snapshot, password = '') {
+  if (!snapshot?.username) return;
+  const key = snapshot.username.trim().toLowerCase();
+  if (!key) return;
+  const db = readLocalDb();
+  const prevPass = db[key]?.password || password || 'synced';
+  db[key] = { password: prevPass, profile: { ...snapshot } };
+  writeLocalDb(db);
+  localStorage.setItem('wf_local_user', key);
+}
+
 export const wordFarmApi = {
   async register(username, password, confirmPassword) {
     try {
@@ -416,7 +443,9 @@ export const wordFarmApi = {
       isServerOnline = true;
       localStorage.setItem('wf_access_token', data.accessToken);
       localStorage.setItem('wf_refresh_token', data.refreshToken);
-      return hydrateLocalSnapshot(data.snapshot);
+      const snap = hydrateLocalSnapshot(data.snapshot);
+      syncRemoteUserToLocal(snap, password);
+      return snap;
     } catch (err) {
       if (err.response) throw new Error(err.response.data?.detail || 'Đăng ký thất bại.');
       isServerOnline = false;
@@ -440,7 +469,9 @@ export const wordFarmApi = {
       isServerOnline = true;
       localStorage.setItem('wf_access_token', data.accessToken);
       localStorage.setItem('wf_refresh_token', data.refreshToken);
-      return hydrateLocalSnapshot(data.snapshot);
+      const snap = hydrateLocalSnapshot(data.snapshot);
+      syncRemoteUserToLocal(snap, password);
+      return snap;
     } catch (err) {
       if (err.response) throw new Error(err.response.data?.detail || 'Sai tài khoản hoặc mật khẩu.');
       isServerOnline = false;
@@ -464,7 +495,9 @@ export const wordFarmApi = {
       try {
         const { data } = await apiClient.get('/api/player/snapshot');
         isServerOnline = true;
-        return hydrateLocalSnapshot(data);
+        const snap = hydrateLocalSnapshot(data);
+        syncRemoteUserToLocal(snap);
+        return snap;
       } catch { /* fallback local */ }
     }
     const loc = currentLocalUser();
@@ -984,18 +1017,18 @@ export const wordFarmApi = {
     ensureStorageLayout(p);
     const st = STAGES.find(s => s.id === payload.stageNumber) || STAGES[0];
     if (payload.victory) {
-      let gold = st.gold;
+      let gold = st.gold + (payload.monsterBonusGold || 0);
       if (p.role === 'Farmer') gold = Math.round(gold * 1.25);
       if (p.role === 'Bard') gold = Math.round(gold * 1.2);
       if (payload.usedEmeraldRing) gold *= 2;
       if (payload.hasRustyKeyBonus) gold += 30;
-      let exp = st.exp;
+      let exp = st.exp + (payload.monsterBonusExp || 0);
       if (p.role === 'Bard') exp = Math.round(exp * 1.2);
       if (payload.usedEmeraldRing) exp *= 2;
       p.gold += gold;
       p.exp += exp;
       while (p.exp >= 100) { p.exp -= 100; p.level += 1; }
-      if (payload.stageNumber >= p.unlockedStage && p.unlockedStage < 10) p.unlockedStage = payload.stageNumber + 1;
+      if (payload.stageNumber >= p.unlockedStage && p.unlockedStage < STAGES.length) p.unlockedStage = payload.stageNumber + 1;
     }
     // 3 quả máu đã được rút vật lý vào loadoutCrops trước khi vào trận -> chỉ giữ lại ĐÚNG quả còn sống sót!
     if (Array.isArray(payload.survivingLoadout)) {
@@ -1027,7 +1060,7 @@ export const wordFarmApi = {
   // =========================================================================
   devMutateProfile(mutator) {
     const loc = currentLocalUser();
-    if (!loc || (loc.acc.profile.username || loc.uname || '').toLowerCase() !== 'testfull') return null;
+    if (!loc || (loc.acc.profile.username || loc.uname || '').toLowerCase() !== 'thaihiep') return null;
     const p = loc.acc.profile;
     ensureStorageLayout(p);
     mutator(p);
@@ -1053,6 +1086,7 @@ export const wordFarmApi = {
       p.unlockedStage = STAGES.length;
       p.unlockedRoles = Object.keys(ROLES);
       p.seenMonsters = Object.keys(MONSTER_DEFS);
+      p.seenEffects = EFFECT_GUIDE.map(e => e.key);
     });
   },
 
@@ -1157,11 +1191,11 @@ export const wordFarmApi = {
     });
   },
 
-  devResetAccount(mode = 'testfull') {
+  devResetAccount(mode = 'thaihiep') {
     const loc = currentLocalUser();
-    if (!loc || (loc.acc.profile.username || loc.uname || '').toLowerCase() !== 'testfull') return null;
+    if (!loc || (loc.acc.profile.username || loc.uname || '').toLowerCase() !== 'thaihiep') return null;
     const uname = loc.acc.profile.username || loc.uname;
-    const nextProfile = mode === 'testfull'
+    const nextProfile = (mode === 'thaihiep' || mode === 'testfull')
       ? { ...makeTestFullProfile(), userId: loc.acc.profile.userId, username: uname, displayName: uname }
       : makeDefaultLocalProfile(uname);
     loc.acc.profile = nextProfile;

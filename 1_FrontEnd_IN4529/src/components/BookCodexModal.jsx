@@ -6,15 +6,16 @@
 // - Từ điển 100 từ giữ đúng 10 từ/trang (5 trái + 5 phải), TUYỆT ĐỐI KHÔNG SCROLLBAR!
 // ============================================================================
 import React, { useEffect, useState } from 'react';
-import { CROPS, ROLES, COMBAT_ITEMS, MONSTER_DEFS, EFFECT_GUIDE, heroSpritePath } from '../data/gameCatalog';
+import { CROPS, ROLES, COMBAT_ITEMS, MONSTER_DEFS, MONSTER_TIERS, getMonsterTier, getMonsterRewards, EFFECT_GUIDE, heroSpritePath } from '../data/gameCatalog';
 import { wordFarmApi, getConnectionMode } from '../services/wordFarmApi';
 import { soundFx } from '../game/soundFx';
+import PixelFxSprite from './PixelFxSprite';
 
 const BOOKMARKS = [
-  { id: 'roles',    label: '10 ROLES', icon: '/assets/Hero2D/Tanker/Tanker/rotations/south-east.png' },
+  { id: 'roles',    label: `${Object.keys(ROLES).length} ROLES`, icon: '/assets/Hero2D/Tanker/Tanker/rotations/south-east.png' },
   { id: 'monsters', label: 'QUÁI VẬT', icon: '/assets/TemplateObject/Icons/eyeball_true_sight.png' },
   { id: 'items',    label: '24 ITEMS', icon: '/assets/TemplateObject/Icons/potion_health_jar.png' },
-  { id: 'effects',  label: 'HIỆU ỨNG', icon: '/assets/Effect/BuffsAndDebuffs/Buffs/attack_boost.png' },
+  { id: 'effects',  label: `${EFFECT_GUIDE.length} HIỆU ỨNG`, icon: '/assets/Effect/BuffsAndDebuffs/Buffs/attack_boost.png' },
   { id: 'vocab',    label: 'TỪ VỰNG',  icon: '/assets/TemplateObject/Icons/scroll_ancient_hint.png' },
   { id: 'settings', label: 'CÀI ĐẶT',  icon: '/assets/TemplateObject/Icons/key_rusty_bronze.png' },
 ];
@@ -155,11 +156,15 @@ export default function BookCodexModal({
   const initRoleIdx = roleList.findIndex(r => r.id === (snapshot.role || 'Farmer'));
   const [rolePage, setRolePage] = useState(initRoleIdx >= 0 ? Math.floor(initRoleIdx / 6) + 1 : 1);
   const [selectedRoleId, setSelectedRoleId] = useState(snapshot.role || 'Farmer');
-  const monsterList = Object.values(MONSTER_DEFS);
-  const initMobIdx = initialMonsterCode ? monsterList.findIndex(m => m.code === initialMonsterCode) : -1;
+  const allMonstersSorted = Object.values(MONSTER_DEFS).sort((a, b) => (a.rank || 1) - (b.rank || 1) || a.hp - b.hp);
+  const [monsterRankFilter, setMonsterRankFilter] = useState(0); // 0 = Tất cả, 1..5 = lọc theo cấp quái
+  const monsterList = monsterRankFilter > 0
+    ? allMonstersSorted.filter(m => (m.rank || 1) === monsterRankFilter)
+    : allMonstersSorted;
+  const initMobIdx = initialMonsterCode ? allMonstersSorted.findIndex(m => m.code === initialMonsterCode) : -1;
   const [monsterPage, setMonsterPage] = useState(initMobIdx >= 0 ? Math.floor(initMobIdx / 9) + 1 : 1);
   const [selectedMonsterCode, setSelectedMonsterCode] = useState(
-    initMobIdx >= 0 ? monsterList[initMobIdx].code : (monsterList[0]?.code || 'slime')
+    initMobIdx >= 0 ? allMonstersSorted[initMobIdx].code : (allMonstersSorted[0]?.code || 'slime')
   );
 
   const [itemPage, setItemPage] = useState(1);
@@ -188,11 +193,14 @@ export default function BookCodexModal({
   const safeRolePage = Math.min(rolePage, roleTotalPages);
   const pagedRoles = roleList.slice((safeRolePage - 1) * rolesPerPage, safeRolePage * rolesPerPage);
 
-  // Phân trang lưới 3x3 cho Quái Vật (9 con/trang -> 3 trang)
+  // Phân trang lưới 3x3 cho Quái Vật (sắp xếp theo Cấp 1 -> Cấp 5!)
   const monstersPerPage = 9;
-  const monsterTotalPages = Math.ceil(monsterList.length / monstersPerPage);
-  const pagedMonsters = monsterList.slice((monsterPage - 1) * monstersPerPage, monsterPage * monstersPerPage);
-  const activeMonster = MONSTER_DEFS[selectedMonsterCode] || monsterList[0];
+  const monsterTotalPages = Math.max(1, Math.ceil(monsterList.length / monstersPerPage));
+  const safeMonsterPage = Math.min(monsterPage, monsterTotalPages);
+  const pagedMonsters = monsterList.slice((safeMonsterPage - 1) * monstersPerPage, safeMonsterPage * monstersPerPage);
+  const activeMonster = MONSTER_DEFS[selectedMonsterCode] || monsterList[0] || allMonstersSorted[0];
+  const activeMonsterTier = getMonsterTier(activeMonster);
+  const activeMonsterReward = getMonsterRewards(activeMonster);
 
   // Phân trang lưới 4x3 cho 24 Vật Phẩm (12 món/trang -> 2 trang)
   const itemsPerPage = 12;
@@ -268,7 +276,8 @@ export default function BookCodexModal({
         note: src.note,
         onJump: () => {
           soundFx.keyClick();
-          const idx = monsterList.findIndex(x => x.code === m.code);
+          setMonsterRankFilter(0);
+          const idx = allMonstersSorted.findIndex(x => x.code === m.code);
           if (idx >= 0) setMonsterPage(Math.floor(idx / 9) + 1);
           setSelectedMonsterCode(m.code);
           setTab('monsters');
@@ -476,9 +485,51 @@ export default function BookCodexModal({
               {tab === 'monsters' && (
                 <>
                   <div className="grimoire-page">
-                    <div className="grimoire-subbar">
-                      <span className="grimoire-subbar-title">BÁCH KHOA QUÁI ({monsterList.length})</span>
-                      <span style={{ fontSize: '0.92rem', color: '#6b4b2a' }}>Đã gặp: {seenSet.size}/{monsterList.length}</span>
+                    <div className="grimoire-subbar" style={{ marginBottom: '0.28rem' }}>
+                      <span className="grimoire-subbar-title">BÁCH KHOA QUÁI ({allMonstersSorted.length})</span>
+                      <span style={{ fontSize: '0.9rem', color: '#6b4b2a' }}>Đã gặp: {seenSet.size}/{allMonstersSorted.length}</span>
+                    </div>
+
+                    {/* Dải lọc nhanh theo 5 Cấp Quái */}
+                    <div style={{ display: 'flex', gap: '0.2rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => { soundFx.keyClick(); setMonsterRankFilter(0); setMonsterPage(1); }}
+                        style={{
+                          padding: '0.12rem 0.36rem', fontFamily: 'var(--font-pixel-title)', fontSize: '0.52rem',
+                          background: monsterRankFilter === 0 ? '#4b2d18' : '#ead4ae',
+                          color: monsterRankFilter === 0 ? '#fff5d6' : '#4b2d18',
+                          border: '0.1rem solid #4b2d18',
+                        }}
+                      >
+                        TẤT CẢ
+                      </button>
+                      {[1, 2, 3, 4, 5].map(rk => {
+                        const t = MONSTER_TIERS[rk];
+                        const isOn = monsterRankFilter === rk;
+                        return (
+                          <button
+                            key={rk}
+                            type="button"
+                            onClick={() => {
+                              soundFx.keyClick();
+                              setMonsterRankFilter(rk);
+                              setMonsterPage(1);
+                              const first = allMonstersSorted.find(m => (m.rank || 1) === rk);
+                              if (first) setSelectedMonsterCode(first.code);
+                            }}
+                            title={`${t.label} (+${t.dropGold}G • +${t.dropExp} EXP)`}
+                            style={{
+                              padding: '0.12rem 0.32rem', fontFamily: 'var(--font-pixel-title)', fontSize: '0.5rem',
+                              background: isOn ? t.color : t.bg,
+                              color: isOn ? '#fff' : t.color,
+                              border: `0.1rem solid ${t.color}`,
+                            }}
+                          >
+                            C{rk} {t.shortLabel}
+                          </button>
+                        );
+                      })}
                     </div>
 
                     <div className="grimoire-grid grimoire-grid--3x3">
@@ -486,6 +537,7 @@ export default function BookCodexModal({
                         if (!m) return <div key={`empty_m_${idx}`} className="grimoire-cell grimoire-cell--locked" />;
                         const isSelected = activeMonster.code === m.code;
                         const isSeen = seenSet.has(m.code);
+                        const mTier = getMonsterTier(m);
                         return (
                           <button
                             key={m.code}
@@ -493,17 +545,34 @@ export default function BookCodexModal({
                             onClick={() => { soundFx.keyClick(); setSelectedMonsterCode(m.code); }}
                             className={`grimoire-cell ${isSelected ? 'selected' : ''}`}
                           >
-                            {m.boss && <span className="grimoire-cell-tag grimoire-cell-tag--boss">BOSS</span>}
-                            <img
-                              src={m.img}
-                              alt={m.name}
-                              style={{
-                                width: m.boss ? '4.1rem' : '3.5rem',
-                                height: m.boss ? '4.1rem' : '3.5rem',
-                                objectFit: 'contain',
-                                filter: isSeen || m.boss ? 'none' : 'brightness(0.82) contrast(1.05)'
-                              }}
-                            />
+                            <span
+                              className="grimoire-cell-tag"
+                              style={{ background: mTier.color, color: '#fff', fontSize: '0.46rem', padding: '0.06rem 0.24rem' }}
+                            >
+                              C{mTier.rank}•{mTier.shortLabel}
+                            </span>
+                            {m.json ? (
+                              <PixelFxSprite
+                                imgSrc={m.img}
+                                jsonSrc={m.json}
+                                width="3.3rem"
+                                height="3.3rem"
+                                fps={16}
+                                loop={true}
+                                style={{ filter: isSeen || m.boss ? 'none' : 'brightness(0.82) contrast(1.05)' }}
+                              />
+                            ) : (
+                              <img
+                                src={m.img}
+                                alt={m.name}
+                                style={{
+                                  width: m.boss ? '3.9rem' : '3.3rem',
+                                  height: m.boss ? '3.9rem' : '3.3rem',
+                                  objectFit: 'contain',
+                                  filter: isSeen || m.boss ? 'none' : 'brightness(0.82) contrast(1.05)'
+                                }}
+                              />
+                            )}
                             <span className="grimoire-cell-name">{m.name}</span>
                           </button>
                         );
@@ -511,9 +580,9 @@ export default function BookCodexModal({
                     </div>
 
                     <div className="grimoire-pager">
-                      <button className="grimoire-arrow-btn" disabled={monsterPage <= 1} onClick={() => { soundFx.keyClick(); setMonsterPage(p => p - 1); }}>◀</button>
-                      <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.82rem', color: '#4a321b' }}>{monsterPage} / {monsterTotalPages}</span>
-                      <button className="grimoire-arrow-btn" disabled={monsterPage >= monsterTotalPages} onClick={() => { soundFx.keyClick(); setMonsterPage(p => p + 1); }}>▶</button>
+                      <button className="grimoire-arrow-btn" disabled={safeMonsterPage <= 1} onClick={() => { soundFx.keyClick(); setMonsterPage(p => Math.max(1, p - 1)); }}>◀</button>
+                      <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.82rem', color: '#4a321b' }}>{safeMonsterPage} / {monsterTotalPages}</span>
+                      <button className="grimoire-arrow-btn" disabled={safeMonsterPage >= monsterTotalPages} onClick={() => { soundFx.keyClick(); setMonsterPage(p => Math.min(monsterTotalPages, p + 1)); }}>▶</button>
                     </div>
                   </div>
 
@@ -522,43 +591,56 @@ export default function BookCodexModal({
                     <div className="grimoire-name-header">
                       <div className="grimoire-name-banner">{activeMonster.name}</div>
                       <div className="grimoire-skill-badge-box">
-                        <span className={`tier-badge ${activeMonster.boss ? 'tier-SS' : 'tier-S'}`} style={{ fontSize: '0.68rem' }}>
-                          {activeMonster.boss ? 'BOSS' : 'MOB'}
+                        <span
+                          className="tier-badge"
+                          style={{ fontSize: '0.62rem', background: activeMonsterTier.color, color: '#fff', borderColor: '#2c1507' }}
+                        >
+                          {activeMonsterTier.shortLabel}
                         </span>
                       </div>
                     </div>
 
                     <div className="grimoire-profile-top">
                       <div className="grimoire-portrait-box grimoire-portrait-box--dark">
-                        <img src={activeMonster.img} alt={activeMonster.name} style={{ width: '5.2rem', height: '5.2rem', objectFit: 'contain' }} />
+                        {activeMonster.json ? (
+                          <PixelFxSprite
+                            imgSrc={activeMonster.img}
+                            jsonSrc={activeMonster.json}
+                            width="5.2rem"
+                            height="5.2rem"
+                            fps={22}
+                            loop={true}
+                          />
+                        ) : (
+                          <img src={activeMonster.img} alt={activeMonster.name} style={{ width: '5.2rem', height: '5.2rem', objectFit: 'contain' }} />
+                        )}
                       </div>
                       <div className="grimoire-stats-col">
-                        <div className="grimoire-rank-line">
-                          {activeMonster.boss ? '★★★★★ Ancient Boss' : (activeMonster.hp >= 4 ? '★★★ Elite Monster' : '★★ Cave Monster')}
+                        <div className="grimoire-rank-line" style={{ color: activeMonsterTier.color }}>
+                          {activeMonsterTier.stars} {activeMonsterTier.label}
                         </div>
                         <div className="grimoire-type-line">
                           {seenSet.has(activeMonster.code) ? 'Trạng thái: Đã chạm trán' : 'Trạng thái: Chưa gặp trong hang'}
                         </div>
                         <div className="grimoire-stat-grid">
                           <div className="grimoire-stat-pill">
-                            <img src="/assets/TemplateObject/Icons/potion_health_small.png" alt="HP" style={{ width: '1.2rem', height: '1.2rem' }} />
-                            <span>HP: <strong>{activeMonster.hp}</strong></span>
+                            <img src="/assets/TemplateObject/Icons/potion_health_small.png" alt="HP" style={{ width: '1.15rem', height: '1.15rem' }} />
+                            <span>HP: <strong>{activeMonster.hp}</strong> • DMG: <strong>{activeMonster.dmg}</strong></span>
                           </div>
                           <div className="grimoire-stat-pill">
-                            <img src="/assets/Effect/BuffsAndDebuffs/Buffs/attack_boost.png" alt="DMG" style={{ width: '1.2rem', height: '1.2rem' }} />
-                            <span>DMG: <strong>{activeMonster.dmg}</strong></span>
+                            <img src="/assets/TemplateObject/Icons/potion_void_hourglass.png" alt="Timer" style={{ width: '1.15rem', height: '1.15rem' }} />
+                            <span>Nhịp: <strong>{activeMonster.timer}T</strong> • <strong>{activeMonster.taunt ? 'Khiêu Khích' : activeMonster.stealth ? 'Tàng Hình' : activeMonster.flying ? 'Bay' : activeMonster.thorns ? 'Phản Điện' : activeMonster.armor ? `Giáp ${activeMonster.armor}` : 'Thường'}</strong></span>
                           </div>
-                          <div className="grimoire-stat-pill">
-                            <img src="/assets/TemplateObject/Icons/potion_void_hourglass.png" alt="Timer" style={{ width: '1.2rem', height: '1.2rem' }} />
-                            <span>Nhịp: <strong>{activeMonster.timer} lượt</strong></span>
-                          </div>
-                          <div className="grimoire-stat-pill">
-                            <img src="/assets/Effect/BuffsAndDebuffs/Buffs/defense_boost.png" alt="Trait" style={{ width: '1.2rem', height: '1.2rem' }} />
+                          <div className="grimoire-stat-pill" style={{ background: '#fff7d6', borderColor: '#c98a12' }}>
+                            <img src="/assets/TemplateObject/Icons/coin_gold_giant.png" alt="Gold" style={{ width: '1.15rem', height: '1.15rem' }} />
                             <span>
-                              <strong>
-                                {activeMonster.taunt ? 'Khiêu Khích' : activeMonster.stealth ? 'Tàng Hình' : activeMonster.flying ? 'Bay' : activeMonster.thorns ? 'Phản Điện' : activeMonster.armor ? `Giáp ${activeMonster.armor}` : 'Thường'}
-                              </strong>
+                              Rớt Vàng: <strong style={{ color: '#9a5b08' }}>+{activeMonsterReward.gold}G</strong>
+                              {activeMonsterReward.bonusGold > 0 ? ` (+${activeMonsterReward.bonusGold}G thưởng)` : ''}
                             </span>
+                          </div>
+                          <div className="grimoire-stat-pill" style={{ background: '#e7f5ff', borderColor: '#0284c7' }}>
+                            <img src="/assets/Effect/BuffsAndDebuffs/Buffs/lucky_boost.png" alt="EXP" style={{ width: '1.15rem', height: '1.15rem' }} />
+                            <span>Rớt EXP: <strong style={{ color: '#0369a1' }}>+{activeMonsterReward.exp} EXP</strong></span>
                           </div>
                         </div>
                       </div>

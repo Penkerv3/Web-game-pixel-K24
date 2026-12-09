@@ -7,10 +7,11 @@
 // ============================================================================
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import vocab100 from '../data/vocab_100.json';
-import { CROPS, ROLES, COMBAT_ITEMS, MONSTER_DEFS, STAGES, EFFECT_GUIDE, getEffectiveCropHp } from '../data/gameCatalog';
-import { renderBattleCanvas, getMonsterPositions, getStatusIconHitboxes, preloadBattleVfx } from '../game/battleVfxCanvas';
+import { CROPS, ROLES, COMBAT_ITEMS, MONSTER_DEFS, STAGES, EFFECT_GUIDE, heroSpritePath, getEffectiveCropHp, getMonsterRewards } from '../data/gameCatalog';
+import { renderBattleCanvas, getMonsterPositions, getStatusIconHitboxes, getMonsterEffectKeys, preloadBattleVfx } from '../game/battleVfxCanvas';
 import { soundFx } from '../game/soundFx';
 import BookCodexModal, { PixelBookIcon } from './BookCodexModal';
+import PixelFxSprite from './PixelFxSprite';
 
 /** Hiển thị chuỗi số nguyên bằng ảnh Pixel thật trong public/assets/UI/Numbers/ */
 function PixelNumber({ value, height = '1.35rem' }) {
@@ -24,10 +25,12 @@ function PixelNumber({ value, height = '1.35rem' }) {
   );
 }
 
-/** Thời gian cơ bản theo độ khó Màn (Màn 1-6: 60s, Màn 7-8: 50s, Màn 9-10: 45s) */
+/** Thời gian cơ bản theo 5 Cấp Độ Màn (Dễ 1-5: 60s, Trung bình 6-10: 55s, Khó 11-15: 50s, Siuuu khó 16-20: 45s, Sử thi 21-25: 40s) */
 function getStageBaseTimer(stageId) {
-  if (stageId >= 9) return 45;
-  if (stageId >= 7) return 50;
+  if (stageId >= 21) return 40;
+  if (stageId >= 16) return 45;
+  if (stageId >= 11) return 50;
+  if (stageId >= 6)  return 55;
   return 60;
 }
 
@@ -70,7 +73,10 @@ function spawnMonster(code, uid) {
     thorns: !!def.thorns, poison: !!def.poison, burn: !!def.burn, cutSec: def.cutSec || 0,
     lifesteal: !!def.lifesteal, bomb: !!def.bomb, blind: !!def.blind,
     pierceScarecrow: !!def.pierceScarecrow, healer: !!def.healer, hideChar: !!def.hideChar,
-    boss: !!def.boss, alive: true, flashUntil: 0, lungePx: 0, anim: null, acid: false, burning: false,
+    shuffleTiles: !!def.shuffleTiles, goldBonus: def.goldBonus || 0,
+    maxDmgPerHit: def.maxDmgPerHit || 0,
+    rank: def.rank || 1,
+    boss: !!def.boss, alive: true, rewarded: false, flashUntil: 0, lungePx: 0, anim: null, acid: false, burning: false,
     frozen: false, triggered70: false, triggered35: false, bossRot: 0,
   };
 }
@@ -108,16 +114,17 @@ export default function BattleStageView({
   const syncScarecrow = (val) => { scarecrowRef.current = val; setScarecrowHp(val); };
   const syncMonsters = (next) => { monstersRef.current = next; setMonsters(next); };
 
-  // Chọn từ vựng phân tầng độ khó theo Màn 1..10 (Dễ -> Trung bình -> Khó -> Siêu khó!)
+  // Chọn từ vựng phân tầng độ khó theo 5 Cấp Độ Màn (Dễ -> Trung bình -> Khó -> Siuuu khó -> Sử thi!)
   const usedIdsRef = useRef(new Set());
   const pickNextWord = useCallback(() => {
     const unused = vocab100.filter(w => !usedIdsRef.current.has(w.id));
     const base = unused.length ? unused : vocab100;
     let tierPool = base;
-    if (stage.id <= 3)      tierPool = base.filter(w => w.word.length <= 5);
-    else if (stage.id <= 6) tierPool = base.filter(w => w.word.length >= 5 && w.word.length <= 7);
-    else if (stage.id <= 8) tierPool = base.filter(w => w.word.length >= 6 && w.word.length <= 9);
-    else                    tierPool = base.filter(w => w.word.length >= 7);
+    if (stage.id <= 5)       tierPool = base.filter(w => w.word.length <= 5);
+    else if (stage.id <= 10) tierPool = base.filter(w => w.word.length >= 5 && w.word.length <= 7);
+    else if (stage.id <= 15) tierPool = base.filter(w => w.word.length >= 6 && w.word.length <= 8);
+    else if (stage.id <= 20) tierPool = base.filter(w => w.word.length >= 6 && w.word.length <= 9);
+    else                     tierPool = base.filter(w => w.word.length >= 7);
     const list = tierPool.length ? tierPool : base;
     const w = list[Math.floor(Math.random() * list.length)];
     usedIdsRef.current.add(w.id);
@@ -164,6 +171,8 @@ export default function BattleStageView({
   const [firstHitWave, setFirstHitWave] = useState(true);
   const [usedEmeraldRing, setUsedEmeraldRing] = useState(false);
   const usedEmeraldRef = useRef(false);
+  const bonusGoldRef = useRef(0);
+  const bonusExpRef = useRef(0);
 
   const [combatLog, setCombatLog] = useState(
     `Màn ${stage.id} (${stage.tier}) bắt đầu! Ghép từ tiếng Anh & bấm Enter để tung chiêu!`
@@ -192,13 +201,20 @@ export default function BattleStageView({
   const [practiced, setPracticed] = useState([]);
   const practicedRef = useRef([]);
   const recordWord = (entry) => {
-    const next = [...practicedRef.current, entry];
+    const existingIdx = practicedRef.current.findIndex(p => p.vocabId === entry.vocabId);
+    let next;
+    if (existingIdx >= 0) {
+      next = practicedRef.current.map((p, idx) => (idx === existingIdx ? { ...p, ...entry } : p));
+    } else {
+      next = [...practicedRef.current, entry];
+    }
     practicedRef.current = next;
     setPracticed(next);
   };
 
   const [outcome, setOutcome] = useState(null);
   const outcomeRef = useRef(null);
+  const [cinematic, setCinematic] = useState(null); // null | { kind: 'intro'|'wave'|'victory'|'defeat', title, subtitle, hasBoss, key }
   const [summaryPage, setSummaryPage] = useState(1);
   const [busyTurn, setBusyTurn] = useState(false);
 
@@ -208,6 +224,8 @@ export default function BattleStageView({
   const particlesRef = useRef([]);
   const popTextRef = useRef([]);
   const shakeRef = useRef({ until: 0, power: 0 });
+  const stageBannerRef = useRef(null);
+  const advancingRef = useRef(false);
   const heroAnimRef = useRef({ lungePx: 0, flashUntil: 0, anim: null });
   const liveStateRef = useRef({});
 
@@ -219,9 +237,28 @@ export default function BattleStageView({
   const liveBagSlots = (snapshot.combatBagSlots || []).filter(s => s && s.qty > 0);
   const liveBagCodes = liveBagSlots.map(s => s.code);
 
-  // Preload toàn bộ sprite hiệu ứng Băng / Lửa / Điện / Độc ngay khi vào trận!
+  // Preload toàn bộ sprite hiệu ứng & chạy hiệu ứng triệu hồi quái Wave 1 ngay sau khi màn chuyển cảnh vào trận mở ra!
   useEffect(() => {
     preloadBattleVfx();
+    const tid = setTimeout(() => {
+      const { w, h, hx, hy } = getStageCoords();
+      spawnVfx('itch_fire_burst', hx, hy, hx, hy, 560, 125);
+      spawnParticles(hx, hy, '#fde047', 12, 85);
+      const curMobs = monstersRef.current || [];
+      const mobPositions = getMonsterPositions(curMobs.length, w, h);
+      curMobs.forEach((m, idx) => {
+        const mp = mobPositions[idx] || { x: w * 0.7, y: hy };
+        spawnVfx('spawn_portal', mp.x, mp.y, mp.x, mp.y, 1100, m.boss ? 200 : 145, false, { footOffset: m.boss ? 48 : 30 });
+      });
+      stageBannerRef.current = {
+        title: `STAGE ${stage.id} — WAVE 1/${stage.waves.length}`,
+        subtitle: `${stage.tier} • Chiến đấu thôi!`,
+        color: stage.isBossStage ? '#fb923c' : '#fde047',
+        startMs: performance.now(),
+        durationMs: 1200,
+      };
+    }, 320);
+    return () => clearTimeout(tid);
   }, []);
 
   // Kiểm tra quái mới chưa từng gặp ở mỗi đợt để bật Popup Cuộn Giấy đúng 1 lần
@@ -336,15 +373,39 @@ export default function BattleStageView({
     popTextRef.current.push({ text, x, y, color, startMs: performance.now() });
   };
 
-  // Đồng bộ toàn bộ 24 Buff & Debuff hiển thị trực quan dưới chân Hero!
+  // Thưởng Vàng & EXP rơi theo Cấp Quái mỗi khi tiêu diệt 1 con quái (chống cộng trùng bằng cờ rewarded)
+  const awardMonsterKill = (mob, pos) => {
+    if (!mob || mob.rewarded) return '';
+    mob.rewarded = true;
+    const rw = getMonsterRewards(mob);
+    bonusGoldRef.current += rw.gold;
+    bonusExpRef.current += rw.exp;
+    if (pos) {
+      if (rw.bonusGold > 0 || mob.rank >= 4) {
+        spawnVfx('coin_spin', pos.x, pos.y - 12, pos.x, pos.y - 12, 720, 115);
+      }
+      spawnPopText(`+${rw.gold}G +${rw.exp}XP`, pos.x, pos.y - 54, '#fde047');
+    }
+    return ` 💰 Hạ ${mob.name} (${rw.tier.shortLabel}) rơi +${rw.gold}G & +${rw.exp} EXP!`;
+  };
+
+  // Đồng bộ toàn bộ 36 Buff & Debuff hiển thị trực quan dưới chân Hero!
   const heroEffects = [];
   if (snapshot.role === 'Farmer' && scarecrowHp > 0) heroEffects.push('divine_guard');
   if (holyShield > 0) heroEffects.push('shield');
   if (thornTurns > 0) heroEffects.push('thorns_buff');
   if (dmgMult > 1 || (snapshot.role === 'Assassin' && firstHitWave)) heroEffects.push('atk_boost');
-  if (snapshot.role === 'Ranger' && loadoutCrops.includes('carrot')) heroEffects.push('crit_up');
-  if (snapshot.role === 'Assassin' && !usedBlitzBonus) heroEffects.push('swiftness');
+  if (snapshot.role === 'Ranger') {
+    heroEffects.push('true_sight');
+    if (loadoutCrops.includes('carrot')) heroEffects.push('crit_up');
+  }
+  if (snapshot.role === 'Assassin') {
+    heroEffects.push('evasion');
+    if (!usedBlitzBonus) heroEffects.push('swiftness');
+  }
   if (snapshot.role === 'Mage') heroEffects.push('element_boost');
+  if (snapshot.role === 'Cleric') heroEffects.push('cleanse');
+  if (snapshot.role === 'Bard') heroEffects.push('ballad_tempo');
   if (snapshot.role === 'Farmer' || snapshot.role === 'Bard' || usedEmeraldRing) heroEffects.push('lucky_boost');
   if (immuneTurns > 0) heroEffects.push('immunity');
   if (timerFrozen) heroEffects.push('time_freeze');
@@ -354,26 +415,10 @@ export default function BattleStageView({
   if (clueBlind) heroEffects.push('blind');
   if (obscuredIdx >= 0) heroEffects.push('hidden_char');
 
-  // Tự động ghi nhận các hiệu ứng đã gặp / đã sử dụng trong trận vào Sách Bách Khoa!
+  // Tự động ghi nhận toàn bộ hiệu ứng đã gặp / đã sử dụng trong trận vào Sách Bách Khoa!
   const activeEffectSig = [
     ...heroEffects,
-    ...monsters.flatMap(m => {
-      if (!m.alive) return [];
-      const arr = [];
-      if (m.taunt) arr.push('taunt');
-      if (m.stealth) arr.push('stealth');
-      if (m.armor > 0) arr.push('shield');
-      if (m.thorns) arr.push('thorns_buff');
-      if (m.healer) arr.push('regen');
-      if (m.burning) arr.push('burning');
-      if (m.frozen) arr.push('frozen');
-      if (m.acid) arr.push('acid');
-      if (m.paralyzed) arr.push('paralyzed');
-      if (m.stunned) arr.push('stunned');
-      if (m.armorBroken) arr.push('armor_break');
-      if (m.boss && m.hp <= 10) arr.push('cursed');
-      return arr;
-    }),
+    ...monsters.flatMap(m => (m.alive ? getMonsterEffectKeys(m) : [])),
   ].join('|');
 
   useEffect(() => {
@@ -398,6 +443,7 @@ export default function BattleStageView({
     popTexts: popTextRef.current,
     shakeUntil: shakeRef.current.until,
     shakePower: shakeRef.current.power,
+    stageBanner: stageBannerRef.current,
   };
 
   // Vòng lặp vẽ Canvas 60fps (cận chiến lao tới, đạn tầm xa bay xoay hướng, hạt pixel & rung màn hình!)
@@ -425,7 +471,15 @@ export default function BattleStageView({
         liveStateRef.current.heroAnim = heroAnimRef.current.anim;
         liveStateRef.current.shakeUntil = shakeRef.current.until;
         liveStateRef.current.shakePower = shakeRef.current.power;
-        renderBattleCanvas(cvs.getContext('2d'), cvs.width, cvs.height, liveStateRef.current, now);
+        if (stageBannerRef.current && now - stageBannerRef.current.startMs > stageBannerRef.current.durationMs + 40) {
+          stageBannerRef.current = null;
+        }
+        liveStateRef.current.stageBanner = stageBannerRef.current;
+        try {
+          renderBattleCanvas(cvs.getContext('2d'), cvs.width, cvs.height, liveStateRef.current, now);
+        } catch (err) {
+          console.error('[BattleCanvas]', err);
+        }
       }
       rafId = requestAnimationFrame(loop);
     };
@@ -522,32 +576,68 @@ export default function BattleStageView({
     spawnPopText(`+${amount} HP`, hx, hy - 48, '#4ade80');
   };
 
-  // Chốt Chiến Thắng hoặc Chuyển Đợt (đọc 100% từ Ref -> chạy chuẩn xác kể cả khi giết quái bằng Vật Phẩm!)
+  // Chốt Chiến Thắng hoặc Chuyển Đợt (kèm hiệu ứng pixelfx: slash-wipe / star-iris / spawn-portal / confetti / chest-open!)
   const advanceWaveOrWin = () => {
-    if (outcomeRef.current) return;
+    if (outcomeRef.current || advancingRef.current) return;
+    advancingRef.current = true;
+    setBusyTurn(true);
+    const { w, h, hx, hy } = getStageCoords();
     const curWave = waveIdxRef.current;
+
     if (curWave + 1 < stage.waves.length) {
       const nextW = curWave + 1;
-      waveIdxRef.current = nextW;
-      setWaveIdx(nextW);
-      const nextMobs = stage.waves[nextW].map((c, i) => spawnMonster(c, `w${nextW}_${i}`));
-      syncMonsters(nextMobs);
-      setTargetIdx(0);
-      setFirstHitWave(true);
-      setTurnMaxSec(stageBaseSec);
-      setTimeLeft(stageBaseSec);
-      setWordObj(pickNextWord());
-      setBusyTurn(false);
-      setCombatLog(`🔥 ĐỢT ${nextW + 1}/${stage.waves.length} XUẤT HIỆN!`);
+      const nextCodes = stage.waves[nextW];
+      const hasBossNext = nextCodes.some(c => MONSTER_DEFS[c]?.boss);
+      soundFx.attack();
+
+      // 1. Hiệu ứng pixelfx chuyển cảnh toàn màn hình (star-iris cho đợt Boss, slash-wipe cho đợt thường!)
+      setCinematic({
+        kind: 'wave',
+        title: hasBossNext ? `BOSS WAVE ${nextW + 1}/${stage.waves.length}!` : `WAVE ${nextW + 1} / ${stage.waves.length}`,
+        subtitle: hasBossNext ? 'Rồng Đá Cổ Đại / Mini-Boss xuất trận!' : 'Đội hình quái mới đang tiến vào...',
+        hasBoss: hasBossNext,
+        key: Date.now(),
+      });
+      triggerShake(hasBossNext ? 6 : 4, hasBossNext ? 260 : 180);
+      setCombatLog(hasBossNext ? `🐉 CẢNH BÁO BOSS — ĐỢT ${nextW + 1}/${stage.waves.length} XUẤT HIỆN!` : `🔥 CHUYỂN SANG ĐỢT ${nextW + 1}/${stage.waves.length}!`);
+
+      // 2. Đúng khoảnh khắc màn chuyển cảnh khép kín (520ms) -> Triệu hồi đợt quái mới kèm cổng Spawn Portal!
+      setTimeout(() => {
+        if (outcomeRef.current) return;
+        waveIdxRef.current = nextW;
+        setWaveIdx(nextW);
+        const nextMobs = nextCodes.map((c, i) => spawnMonster(c, `w${nextW}_${i}`));
+        syncMonsters(nextMobs);
+        setTargetIdx(0);
+        setFirstHitWave(true);
+        setTurnMaxSec(stageBaseSec);
+        setTimeLeft(stageBaseSec);
+        setWordObj(pickNextWord());
+
+        const nextPositions = getMonsterPositions(nextMobs.length, w, h);
+        nextMobs.forEach((m, idx) => {
+          const mp = nextPositions[idx] || { x: w * 0.7, y: hy };
+          spawnVfx('spawn_portal', mp.x, mp.y, mp.x, mp.y, 1150, m.boss ? 210 : 155, false, { footOffset: m.boss ? 48 : 30 });
+          spawnParticles(mp.x, mp.y, m.boss ? '#fb923c' : '#c084fc', 10, 75);
+        });
+
+        setTimeout(() => {
+          setCinematic(prev => (prev?.kind === 'wave' ? null : prev));
+          advancingRef.current = false;
+          setBusyTurn(false);
+        }, 720);
+      }, 520);
     } else {
       soundFx.victory();
       const hasRustyKey = liveBagSlots.some(s => s.code === 'rusty_bronze_key' && s.qty > 0);
-      let gold = stage.gold;
+      const killGold = bonusGoldRef.current;
+      const killExp = bonusExpRef.current;
+      let gold = stage.gold + killGold;
       if (snapshot.role === 'Farmer') gold = Math.round(gold * 1.25);
       if (snapshot.role === 'Bard') gold = Math.round(gold * 1.2);
       if (usedEmeraldRef.current) gold *= 2;
       if (hasRustyKey) gold += 30;
-      let exp = stage.exp;
+      let exp = stage.exp + killExp;
       if (snapshot.role === 'Bard') exp = Math.round(exp * 1.2);
       if (usedEmeraldRef.current) exp *= 2;
       const destroyedCrops = getConsumedCrops();
@@ -555,35 +645,74 @@ export default function BattleStageView({
       // Trả về chính xác số quả còn sống sót (vd bị cắn 1 quả -> ra ngoài chỉ còn 2 quả trong ô HP!)
       const survivingLoadout = [keptCrops[0] || null, keptCrops[1] || null, keptCrops[2] || null];
 
-      const resOutcome = { victory: true, killerName: null, gold, exp, destroyedCrops, keptCrops };
+      const resOutcome = { victory: true, killerName: null, gold, exp, killGold, killExp, destroyedCrops, keptCrops };
       outcomeRef.current = resOutcome;
-      setOutcome(resOutcome);
-      setBusyTurn(false);
-      onCompleteBattle({
-        stageNumber: stage.id, victory: true, goldEarned: gold, expEarned: exp,
-        hasRustyKeyBonus: hasRustyKey, usedEmeraldRing: usedEmeraldRef.current,
-        destroyedCrops, survivingLoadout,
-        practicedWords: practicedRef.current.map(p => ({ vocabId: p.vocabId, isCorrect: p.isCorrect }))
+
+      // Hiệu ứng ăn mừng Chiến Thắng toàn màn hình từ pixelfx + itch.io!
+      setCinematic({
+        kind: 'victory',
+        title: `VICTORY! MÀN ${stage.id}`,
+        subtitle: `+${gold}G  •  +${exp} EXP`,
+        hasBoss: Boolean(stage.isBossStage),
+        key: Date.now(),
       });
+      spawnParticles(w * 0.56, hy - 12, '#fde047', 18, 115);
+      spawnParticles(w * 0.42, h * 0.35, '#4ade80', 14, 95);
+      spawnParticles(w * 0.72, h * 0.35, '#f472b6', 14, 95);
+      setCombatLog(`🏆 CHIẾN THẮNG MÀN ${stage.id}! Rương kho báu mở tung (+${gold}G, +${exp} EXP)!`);
+
+      // Chờ 2.0s để người chơi ngắm trọn hiệu ứng pixelfx + itch.io mừng chiến thắng rồi mở bảng tổng kết!
+      setTimeout(() => {
+        setCinematic(null);
+        advancingRef.current = false;
+        setOutcome(resOutcome);
+        setBusyTurn(false);
+        onCompleteBattle({
+          stageNumber: stage.id, victory: true, goldEarned: gold, expEarned: exp,
+          monsterBonusGold: killGold,
+          monsterBonusExp: killExp,
+          hasRustyKeyBonus: hasRustyKey, usedEmeraldRing: usedEmeraldRef.current,
+          destroyedCrops, survivingLoadout,
+          practicedWords: practicedRef.current.map(p => ({ vocabId: p.vocabId, isCorrect: p.isCorrect }))
+        });
+      }, 2000);
     }
   };
 
-  // Chốt Thất Bại (chỉ gọi khi aliveSum === 0!)
+  // Chốt Thất Bại (chỉ gọi khi aliveSum === 0 — phát hiệu ứng vỡ màn hình shatter-wipe + linh hồn soul-rise trước khi mở bảng!)
   const triggerDefeat = (killerName) => {
     if (outcomeRef.current) return;
     soundFx.defeat();
+    setBusyTurn(true);
+    const { w, h, hx, hy } = getStageCoords();
     const destroyedCrops = getConsumedCrops();
     const keptCrops = getKeptCrops();
     const survivingLoadout = [keptCrops[0] || null, keptCrops[1] || null, keptCrops[2] || null];
     const resOutcome = { victory: false, killerName, gold: 0, exp: 0, destroyedCrops, keptCrops };
     outcomeRef.current = resOutcome;
-    setOutcome(resOutcome);
-    setBusyTurn(false);
-    onCompleteBattle({
-      stageNumber: stage.id, victory: false, goldEarned: 0, expEarned: 0,
-      destroyedCrops, survivingLoadout,
-      practicedWords: practicedRef.current.map(p => ({ vocabId: p.vocabId, isCorrect: p.isCorrect }))
+
+    // Hiệu ứng Thất Bại toàn màn hình từ pixelfx + itch.io: Kính vỡ (shatter-wipe) + Linh hồn bay lên (soul-rise) + Nổ lửa (itch-fire-burst)!
+    triggerShake(9, 340);
+    setCinematic({
+      kind: 'defeat',
+      title: `DEFEAT • MÀN ${stage.id}`,
+      subtitle: `Bị hạ bởi ${killerName}`,
+      hasBoss: false,
+      key: Date.now(),
     });
+    spawnParticles(hx, hy, '#ef4444', 18, 105);
+    setCombatLog(`💀 THẤT BẠI! Anh Hùng đã gục ngã trước ${killerName}...`);
+
+    setTimeout(() => {
+      setCinematic(null);
+      setOutcome(resOutcome);
+      setBusyTurn(false);
+      onCompleteBattle({
+        stageNumber: stage.id, victory: false, goldEarned: 0, expEarned: 0,
+        destroyedCrops, survivingLoadout,
+        practicedWords: practicedRef.current.map(p => ({ vocabId: p.vocabId, isCorrect: p.isCorrect }))
+      });
+    }, 1800);
   };
 
   // Lượt Quái Vật phản công tuần tự từng con (cách nhau 620ms) + tính sát thương Cháy & Axit!
@@ -623,6 +752,7 @@ export default function BattleStageView({
         spawnPopText(`🔥 -${dotDmg}`, pos.x, pos.y - 38, '#fb923c');
         if (m.hp <= 0) {
           m.alive = false;
+          awardMonsterKill(m, pos);
           syncMonsters([...updated]);
           await new Promise(r => setTimeout(r, 320));
           continue;
@@ -774,19 +904,30 @@ export default function BattleStageView({
       if (m.poison && immuneTurnsRef.current <= 0) syncPoison(true);
       if (m.blind && immuneTurnsRef.current <= 0) setClueBlind(true);
       if (m.hideChar && immuneTurnsRef.current <= 0) setObscuredIdx(Math.floor(Math.random() * 4));
+      if (m.shuffleTiles && immuneTurnsRef.current <= 0) {
+        setLetterTiles(prev => {
+          const next = [...prev];
+          for (let si = next.length - 1; si > 0; si--) {
+            const sj = Math.floor(Math.random() * (si + 1));
+            [next[si], next[sj]] = [next[sj], next[si]];
+          }
+          return next;
+        });
+        spawnPopText('XÁO CHỮ!', hx, hy - 56, '#f472b6');
+      }
 
       const hit = applyDamageToHero(m.dmg, m.pierceScarecrow, isAoE);
       if (hit.blocked && snapshot.role === 'Paladin') {
         m.hp = Math.max(0, m.hp - 1);
         m.flashUntil = performance.now() + 280;
         spawnPopText('Phản -1', pos.x, pos.y - 34, '#facc15');
-        if (m.hp <= 0) m.alive = false;
+        if (m.hp <= 0) { m.alive = false; awardMonsterKill(m, pos); }
       }
       if (thornTurnsRef.current > 0 && m.alive) {
         m.hp = Math.max(0, m.hp - 2);
         m.flashUntil = performance.now() + 280;
         spawnPopText('Gai -2', pos.x, pos.y - 34, '#fb923c');
-        if (m.hp <= 0) m.alive = false;
+        if (m.hp <= 0) { m.alive = false; awardMonsterKill(m, pos); }
       }
       setCombatLog(`${m.name} ${isMeleeMob ? 'áp sát tấn công' : 'tấn công tầm xa'} (-${m.dmg} HP)!`);
       syncMonsters([...updated]);
@@ -1092,13 +1233,14 @@ export default function BattleStageView({
           const other = updated[otherIdx];
           other.stealth = false;
           other.paralyzed = true;
+          recordEffectsSeen(['aoe_burst', 'paralyzed']);
           other.hp = Math.max(0, other.hp - 1);
           other.flashUntil = performance.now() + 340;
           const oPos = positions[otherIdx] || pos;
           spawnVfx('chain_lightning', pos.x, pos.y, oPos.x, oPos.y, 440, 150);
           spawnVfx('zap_hit', oPos.x, oPos.y, oPos.x, oPos.y, 440, 135, false, { delayMs: 60 });
           spawnPopText('⚡ -1', oPos.x, oPos.y - 34, '#38bdf8');
-          if (other.hp <= 0) other.alive = false;
+          if (other.hp <= 0) { other.alive = false; log += awardMonsterKill(other, oPos); }
         }
       } else if (mageEl === 2) {
         spawnVfx('snowflake_burst', pos.x, pos.y, pos.x, pos.y, 420, 130);
@@ -1128,11 +1270,12 @@ export default function BattleStageView({
           const other = updated[otherIdx];
           other.hp = Math.max(0, other.hp - 1);
           other.acid = true;
+          recordEffectsSeen(['aoe_burst', 'acid']);
           other.flashUntil = performance.now() + 340;
           const oPos = positions[otherIdx] || pos;
           spawnVfx('toxic_puddle', oPos.x, oPos.y + 10, oPos.x, oPos.y + 10, 480, 135, false, { delayMs: 80 });
           spawnPopText('🧪 -1', oPos.x, oPos.y - 34, '#4ade80');
-          if (other.hp <= 0) other.alive = false;
+          if (other.hp <= 0) { other.alive = false; log += awardMonsterKill(other, oPos); }
         }
       }
       spawnParticles(pos.x, pos.y, '#4ade80', 12, 88);
@@ -1148,6 +1291,7 @@ export default function BattleStageView({
       await new Promise(r => setTimeout(r, 250));
       spawnVfx('lightning_pink', pos.x, pos.y - 8, pos.x, pos.y, 460, 155);
       if (newCombo % 3 === 0) {
+        recordEffectsSeen(['aoe_burst']);
         updated.forEach((other, idx) => {
           if (idx !== tIdx && other.alive) {
             other.hp = Math.max(0, other.hp - 1);
@@ -1155,7 +1299,7 @@ export default function BattleStageView({
             const oPos = positions[idx] || pos;
             spawnVfx('lightning_pink', oPos.x, oPos.y - 8, oPos.x, oPos.y, 440, 135, false, { delayMs: 70 });
             spawnPopText('🎵 -1', oPos.x, oPos.y - 34, '#f472b6');
-            if (other.hp <= 0) other.alive = false;
+            if (other.hp <= 0) { other.alive = false; log += awardMonsterKill(other, oPos); }
           }
         });
       }
@@ -1176,16 +1320,25 @@ export default function BattleStageView({
         spawnPopText('GIÁP ĐỠ!', pos.x, pos.y - 38, '#fbbf24');
         log = `${target.name} dùng Giáp chặn đòn! (Còn ${target.armor} giáp)`;
       } else {
-        target.hp = Math.max(0, target.hp - dmg);
+        const appliedDmg = (target.maxDmgPerHit > 0 && !ignoreArmor) ? Math.min(dmg, target.maxDmgPerHit) : dmg;
+        target.hp = Math.max(0, target.hp - appliedDmg);
         target.flashUntil = performance.now() + 340;
-        spawnPopText(`-${dmg}`, pos.x, pos.y - 34, isCritShot || dmg >= 2 ? '#fbbf24' : '#ffe066');
-        if (target.boss && !target.triggered70 && target.hp <= 17 && target.hp > 0) {
+        spawnPopText(
+          appliedDmg < dmg ? `-${appliedDmg} (KẾT GIỚI)` : `-${appliedDmg}`,
+          pos.x,
+          pos.y - 34,
+          isCritShot || appliedDmg >= 2 ? '#fbbf24' : '#ffe066'
+        );
+        if (target.code === 'stone_dragon_boss' && !target.triggered70 && target.hp <= 17 && target.hp > 0) {
           target.triggered70 = true; target.armor += 2; log += ' 🐉 BOSS bật Giáp Nham Thạch!';
         }
-        if (target.boss && !target.triggered35 && target.hp <= 9 && target.hp > 0) {
+        if (target.code === 'stone_dragon_boss' && !target.triggered35 && target.hp <= 9 && target.hp > 0) {
           target.triggered35 = true; target.armor += 2; target.maxTimer = 1; log += ' 🐉 BOSS CUỒNG NỘ!';
         }
-        if (target.hp <= 0) target.alive = false;
+        if (target.hp <= 0) {
+          target.alive = false;
+          log += awardMonsterKill(target, pos);
+        }
       }
       // Sứa Điện phản sốc 1 DMG cận chiến
       if (!bypassTaunt && target.thorns) {
@@ -1247,9 +1400,9 @@ export default function BattleStageView({
     spawnVfx(spec.vfx, hx, hy, pos.x, pos.y, 600, 125);
 
     switch (code) {
-      case 'empty_water_vial': setTimeLeft(t => t + 2); setCombatLog('Empty Water Vial: Quái ngơ ngác (+2s)!'); break;
+      case 'empty_water_vial': recordEffectsSeen(['ballad_tempo']); setTimeLeft(t => t + 2); setCombatLog('Empty Water Vial: Quái ngơ ngác (+2s)!'); break;
       case 'small_health_potion': healHero(1); setCombatLog('Small Health Potion: Hồi +1 HP!'); break;
-      case 'espresso_shot': setTimeLeft(t => Math.min(90, t + 20)); setCombatLog('Espresso Shot: +20 giây suy nghĩ!'); break;
+      case 'espresso_shot': recordEffectsSeen(['ballad_tempo']); setTimeLeft(t => Math.min(90, t + 20)); setCombatLog('Espresso Shot: +20 giây suy nghĩ!'); break;
       case 'spotted_mushroom':
         if (Math.random() < 0.5) { healHero(3); setDmgMult(2); setCombatLog('Spotted Mushroom MAY MẮN: +3 HP & x2 DMG!'); }
         else {
@@ -1266,7 +1419,7 @@ export default function BattleStageView({
             if (m.alive) {
               m.hp = Math.max(0, m.hp - 1); m.flashUntil = performance.now() + 340;
               const mp = positions[idx] || pos; spawnPopText('-1', mp.x, mp.y - 34, '#f472b6');
-              if (m.hp <= 0) m.alive = false;
+              if (m.hp <= 0) { m.alive = false; awardMonsterKill(m, mp); }
             }
           });
           setCombatLog('Mystery Pink Berry: Bùng nổ hồng -1 HP toàn sân!');
@@ -1279,16 +1432,17 @@ export default function BattleStageView({
         }
         break;
       }
-      case 'green_antidote': syncPoison(false); syncBurn(false); setHeroChilled(false); setClueBlind(false); setObscuredIdx(-1); syncImmune(2); setCombatLog('Green Antidote: Giải sạch Độc/Lửa/Băng/Mù & miễn nhiễm 2 lượt!'); break;
-      case 'iron_bear_trap': if (target) { target.taunt = false; target.flying = false; target.stunned = true; } setCombatLog('Iron Bear Trap: Trói chặt — tắt Khiêu Khích & kéo Quái Bay!'); break;
-      case 'true_sight_eye': updated.forEach(m => { m.stealth = false; }); setObscuredIdx(-1); setCombatLog('True Sight Eye: Toàn bộ Bóng Ma hiện hình!'); break;
+      case 'green_antidote': recordEffectsSeen(['cleanse', 'immunity']); syncPoison(false); syncBurn(false); setHeroChilled(false); setClueBlind(false); setObscuredIdx(-1); syncImmune(2); setCombatLog('Green Antidote: Giải sạch Độc/Lửa/Băng/Mù & miễn nhiễm 2 lượt!'); break;
+      case 'iron_bear_trap': if (target) { target.taunt = false; target.flying = false; target.stunned = true; } recordEffectsSeen(['stunned']); setCombatLog('Iron Bear Trap: Trói chặt — tắt Khiêu Khích & kéo Quái Bay!'); break;
+      case 'true_sight_eye': recordEffectsSeen(['true_sight']); updated.forEach(m => { m.stealth = false; }); setObscuredIdx(-1); setCombatLog('True Sight Eye: Toàn bộ Bóng Ma hiện hình!'); break;
       case 'ancient_hint_scroll':
+        recordEffectsSeen(['true_sight']);
         setShowVnHint(true);
         applyExactPrefix(wordObj.word.slice(0, Math.min(wordObj.word.length, filledSlots.length + 1)));
         setCombatLog('Ancient Hint Scroll: Mở 1 ký tự & nghĩa tiếng Việt!');
         break;
       case 'sparkling_tonic': healHero(1); setCombo(c => c + 1); setCombatLog('Sparkling Tonic: +1 HP & +1 Combo!'); break;
-      case 'orange_haste_vial': setUsedBlitzBonus(false); setTimeLeft(t => t + 10); setCombatLog('Orange Haste Vial: Reset 10s Thần Tốc & +10s!'); break;
+      case 'orange_haste_vial': recordEffectsSeen(['ballad_tempo', 'swiftness']); setUsedBlitzBonus(false); setTimeLeft(t => t + 10); setCombatLog('Orange Haste Vial: Reset 10s Thần Tốc & +10s!'); break;
       case 'health_jar':
         healHero(3);
         if (snapshot.role === 'Farmer' && scarecrowRef.current < 2) syncScarecrow(2);
@@ -1302,7 +1456,10 @@ export default function BattleStageView({
           target.hp = Math.max(0, target.hp - 2);
           target.flashUntil = performance.now() + 360;
           spawnPopText('-2 (XUYÊN GIÁP)', pos.x, pos.y - 36, '#4ade80');
-          if (target.hp <= 0) target.alive = false;
+          if (target.hp <= 0) {
+            target.alive = false;
+            awardMonsterKill(target, pos);
+          }
         }
         setCombatLog('Piercing Arrow: Phá sạch Giáp Đá & gây 2 DMG!');
         break;
@@ -1310,19 +1467,20 @@ export default function BattleStageView({
       case 'toxic_acid_flask': if (target) target.acid = true; setCombatLog('Toxic Acid Flask: Axit ăn mòn -1 HP mỗi lượt!'); break;
       case 'turtle_shell_shield': syncHolyShield(holyShieldRef.current + 2); setCombatLog('Turtle Shell Shield: +2 tầng Khiên chặn 100%!'); break;
       case 'crimson_fire_bomb':
+        recordEffectsSeen(['aoe_burst']);
         updated.forEach((m, idx) => {
           if (m.alive) {
             m.hp = Math.max(0, m.hp - 2);
             m.flashUntil = performance.now() + 360;
             const mp = positions[idx] || pos;
             spawnPopText('💥 -2', mp.x, mp.y - 36, '#ff6b6b');
-            if (m.hp <= 0) m.alive = false;
+            if (m.hp <= 0) { m.alive = false; awardMonsterKill(m, mp); }
           }
         });
         setCombatLog('Crimson Fire Bomb: Nổ AoE -2 HP toàn bộ quái!');
         break;
       case 'void_hourglass': setTimerFrozen(true); setCombatLog('Void Hourglass: Đóng băng đồng hồ lượt này!'); break;
-      case 'emerald_gold_ring': usedEmeraldRef.current = true; setUsedEmeraldRing(true); setCombatLog('Emerald Gold Ring: x2 Vàng & EXP khi thắng màn!'); break;
+      case 'emerald_gold_ring': recordEffectsSeen(['lucky_boost', 'ballad_tempo']); usedEmeraldRef.current = true; setUsedEmeraldRing(true); setCombatLog('Emerald Gold Ring: x2 Vàng & EXP khi thắng màn!'); break;
       case 'blood_rage_flask': {
         const hit = applyDamageToHero(1, true, false);
         if (hit.dead) { triggerDefeat('Blood Rage (Cạn HP)'); return; }
@@ -1331,12 +1489,12 @@ export default function BattleStageView({
         break;
       }
       case 'master_quill_ink':
-        recordEffectsSeen(['crit_up']);
+        recordEffectsSeen(['crit_up', 'true_sight']);
         applyExactPrefix(wordObj.word);
         handleSubmitWord(true, true); // Giải đúng 100% & đánh Chí Mạng ngay!
         return;
       case 'angel_wings_elixir':
-        recordEffectsSeen(['divine_guard']);
+        recordEffectsSeen(['divine_guard', 'cleanse']);
         syncFruits(fruitsRef.current.map(f => ({ ...f, hp: f.maxHp })));
         syncPoison(false);
         setClueBlind(false);
@@ -1427,7 +1585,7 @@ export default function BattleStageView({
         practicedWords: practicedRef.current.map(p => ({ vocabId: p.vocabId, isCorrect: p.isCorrect }))
       });
     }
-    onRetreat();
+    onRetreat('retreat');
   };
 
   const dismissNewMonster = () => {
@@ -1735,9 +1893,9 @@ export default function BattleStageView({
         <div
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            minWidth: '18.5rem',
+            minWidth: '23rem',
             background: 'url(/assets/TemplateObject/UI_Ribbons/ribbon_wide.png) center / 100% 100% no-repeat',
-            padding: '0.42rem 2.8rem',
+            padding: '0.48rem 3.9rem',
             imageRendering: 'pixelated',
           }}
         >
@@ -1887,7 +2045,7 @@ export default function BattleStageView({
       {bagOpen && (
         <div className="pixel-panel bag-popover">
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-            <strong style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem' }}>COMBAT BAG (Keys 1–6)</strong>
+            <strong style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem' }}>TÚI ĐỒ CHIẾN ĐẤU (Phím 1–6)</strong>
             <button className="px-btn px-btn--red px-btn--sm" onClick={() => setBagOpen(false)}>X</button>
           </div>
           {liveBagCodes.length === 0 ? (
@@ -1901,7 +2059,7 @@ export default function BattleStageView({
                 if (!spec || slot.qty <= 0) return null;
                 return (
                   <button key={slot.code} disabled={busyTurn} className="bag-slot-card"
-                    onMouseEnter={() => setBagHover(`[${spec.tier === 'SPlus' ? 'S+' : spec.tier}] ${spec.nameEn}: ${spec.descEn}`)}
+                    onMouseEnter={() => setBagHover(`[${spec.tier === 'SPlus' ? 'S+' : spec.tier}] ${spec.nameEn}: ${spec.descVi || spec.descEn}`)}
                     onClick={() => handleUseItem(slot.code)}>
                     <span style={{ position: 'absolute', top: '0.1rem', left: '0.2rem', fontFamily: 'var(--font-pixel-title)', fontSize: '0.58rem' }}>{i + 1}</span>
                     <img src={spec.icon} alt={spec.nameEn} style={{ width: '2rem', height: '2rem' }} />
@@ -1917,27 +2075,96 @@ export default function BattleStageView({
         </div>
       )}
 
-      {/* POPUP CUỘN GIẤY TỐI PIXEL KHI GẶP QUÁI MỚI LẦN ĐẦU */}
-      {newMonsterQueue.length > 0 && (
-        <div className="modal-backdrop">
-          <div className="scroll-popup">
-            <span className="tier-badge tier-SPlus" style={{ fontSize: '0.56rem' }}>QUÁI MỚI XUẤT HIỆN!</span>
-            <img src={newMonsterQueue[0].img} alt={newMonsterQueue[0].name} style={{ width: '3.6rem', height: '3.6rem', objectFit: 'contain' }} />
-            <h3 className="scroll-title">{newMonsterQueue[0].name}</h3>
-            <div className="scroll-text"><strong style={{ color: '#fbbf24' }}>Chiêu:</strong> {newMonsterQueue[0].skill}</div>
-            <div className="scroll-text" style={{ color: '#6ee7b7' }}><strong>Khắc chế:</strong> {newMonsterQueue[0].counter}</div>
-            <button className="px-btn px-btn--sm" onClick={dismissNewMonster}>HIỂU RỒI [ENTER]</button>
-          </div>
-        </div>
-      )}
+      {/* KHUNG THÔNG BÁO THÔNG TIN PIXEL RPG KHI GẶP QUÁI MỚI LẦN ĐẦU (chờ hiệu ứng vào trận xong mới hiện!) */}
+      {!cinematic && newMonsterQueue.length > 0 && (() => {
+        const mob = newMonsterQueue[0];
+        return (
+          <div className="modal-backdrop">
+            <div className="pixel-panel rpg-modal-shell" style={{ width: 'min(32rem, 94vw)', padding: '0.85rem 1.05rem 1rem' }}>
+              <div className={`rpg-modal-banner ${mob.boss ? 'is-danger' : ''}`} style={{ marginBottom: '0.65rem' }}>
+                <div className="rpg-modal-banner-left">
+                  <span className={`tier-badge ${mob.boss ? 'tier-SS' : 'tier-SPlus'}`} style={{ fontSize: '0.54rem' }}>
+                    {mob.boss ? 'BOSS' : 'QUÁI MỚI'}
+                  </span>
+                  <div>
+                    <h3 className="rpg-modal-title" style={{ fontSize: '0.88rem' }}>{mob.name}</h3>
+                    <div className="rpg-modal-sub">
+                      ❤️ HP {mob.hp} • ⚔️ DMG {mob.dmg} • ⏱️ {mob.timer} lượt {mob.armor ? `• 🛡️ Giáp ${mob.armor}` : ''}
+                    </div>
+                  </div>
+                </div>
+                <span style={{ fontSize: '0.78rem', color: '#fde68a', fontFamily: 'var(--font-pixel-title)' }}>
+                  {mob.attackStyle === 'ranged' ? 'TẦM XA' : 'CẬN CHIẾN'}
+                </span>
+              </div>
 
-      {/* POPUP CUỘN GIẤY TỐI XEM NHANH ROLE [?] (CHỮ PIXEL MÀU GỌN BÊN TRONG CUỘN GIẤY!) */}
+              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'stretch', marginBottom: '0.7rem' }}>
+                <div style={{
+                  width: '6.2rem', flexShrink: 0, background: '#23150d',
+                  border: '0.16rem solid #6e4120', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.35rem'
+                }}>
+                  {mob.json ? (
+                    <PixelFxSprite
+                      imgSrc={mob.img}
+                      jsonSrc={mob.json}
+                      width="4.9rem"
+                      height="4.9rem"
+                      fps={20}
+                      loop={true}
+                    />
+                  ) : (
+                    <img src={mob.img} alt={mob.name} style={{ width: '4.6rem', height: '4.6rem', objectFit: 'contain' }} />
+                  )}
+                </div>
+
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.42rem', justifyContent: 'center' }}>
+                  <div style={{ background: '#fff4d9', border: '0.14rem solid #8b552b', padding: '0.42rem 0.55rem', fontSize: '0.96rem', lineHeight: 1.32, color: '#2b180b' }}>
+                    <strong style={{ color: '#b45309' }}>⚡ Chiêu thức:</strong> {mob.skill}
+                  </div>
+                  <div style={{ background: '#eaf7e6', border: '0.14rem solid #2e8b44', padding: '0.42rem 0.55rem', fontSize: '0.96rem', lineHeight: 1.32, color: '#14532d' }}>
+                    <strong>🛡️ Khắc chế:</strong> {mob.counter}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button className="px-btn" style={{ padding: '0.48rem 1rem', fontSize: '0.78rem' }} onClick={dismissNewMonster}>
+                  ✓ HIỂU RỒI [ENTER]
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* KHUNG THÔNG BÁO THÔNG TIN NHANH CHỨC VỤ [?] */}
       {rolePopup && (
         <div className="modal-backdrop" onClick={() => setRolePopup(false)}>
-          <div className="scroll-popup" onClick={e => e.stopPropagation()}>
-            <h3 className="scroll-title">{roleDef.nameVi} ({roleDef.id})</h3>
-            <div className="scroll-text">{roleDef.skillShort}</div>
-            <button className="px-btn px-btn--sm" onClick={() => setRolePopup(false)}>ĐÓNG</button>
+          <div className="pixel-panel rpg-modal-shell" style={{ width: 'min(29rem, 92vw)', padding: '0.85rem 1.05rem 1rem' }} onClick={e => e.stopPropagation()}>
+            <div className="rpg-modal-banner" style={{ marginBottom: '0.65rem' }}>
+              <div className="rpg-modal-banner-left">
+                <img
+                  src={heroSpritePath(roleDef.id, 'south-east')}
+                  alt={roleDef.nameVi}
+                  style={{ width: '2.4rem', height: '2.4rem', imageRendering: 'pixelated' }}
+                />
+                <div>
+                  <h3 className="rpg-modal-title" style={{ fontSize: '0.86rem' }}>{roleDef.nameVi} ({roleDef.id})</h3>
+                  <div className="rpg-modal-sub">
+                    Lối đánh: {roleDef.attackStyle === 'ranged' ? 'Tầm xa (bỏ qua Khiêu Khích)' : 'Cận chiến'}
+                  </div>
+                </div>
+              </div>
+              <button className="px-btn px-btn--red px-btn--sm" onClick={() => setRolePopup(false)}>✕</button>
+            </div>
+
+            <div style={{ background: '#fff4d9', border: '0.14rem solid #8b552b', padding: '0.55rem 0.68rem', fontSize: '0.98rem', lineHeight: 1.4, color: '#2b180b', marginBottom: '0.65rem' }}>
+              <strong style={{ color: '#92400e' }}>★ Kỹ năng độc quyền:</strong> {roleDef.skillShort}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button className="px-btn px-btn--sm" onClick={() => setRolePopup(false)}>ĐÓNG [ESC]</button>
+            </div>
           </div>
         </div>
       )}
@@ -2012,15 +2239,33 @@ export default function BattleStageView({
         );
       })()}
 
-      {/* POPUP CUỘN GIẤY TỐI CẢNH BÁO RÚT LUI GIỮA TRẬN -> MẤT TẤT CẢ 3 NÔNG SẢN! */}
+      {/* KHUNG THÔNG BÁO CẢNH BÁO RÚT LUI GIỮA TRẬN -> MẤT TẤT CẢ 3 NÔNG SẢN! */}
       {retreatConfirm && (
         <div className="modal-backdrop" onClick={() => setRetreatConfirm(false)}>
-          <div className="scroll-popup" onClick={e => e.stopPropagation()}>
-            <h3 className="scroll-title" style={{ color: '#ff7b7b' }}>CẢNH BÁO RÚT LUI!</h3>
-            <div className="scroll-text">
-              Nếu thoát ra giữa trận đấu, bạn sẽ <strong style={{ color: '#ff8a8a' }}>MẤT TẤT CẢ 3 QUẢ NÔNG SẢN</strong> mang theo vào hang!
+          <div className="pixel-panel rpg-modal-shell is-danger" style={{ width: 'min(29rem, 92vw)', padding: '0.85rem 1.05rem 1rem' }} onClick={e => e.stopPropagation()}>
+            <div className="rpg-modal-banner is-danger" style={{ marginBottom: '0.65rem' }}>
+              <div className="rpg-modal-banner-left">
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Victory/heart-lost.png"
+                  jsonSrc="/assets/Effect/Combat/Victory/heart-lost.json"
+                  width="2.4rem"
+                  height="2.2rem"
+                  fps={20}
+                  loop={true}
+                />
+                <div>
+                  <h3 className="rpg-modal-title" style={{ fontSize: '0.86rem' }}>CẢNH BÁO RÚT LUI!</h3>
+                  <div className="rpg-modal-sub">Xác nhận thoát khỏi Hang động</div>
+                </div>
+              </div>
+              <button className="px-btn px-btn--red px-btn--sm" onClick={() => setRetreatConfirm(false)}>✕</button>
             </div>
-            <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.25rem' }}>
+
+            <div style={{ background: '#fee2e2', border: '0.14rem solid #c93b3b', padding: '0.55rem 0.68rem', fontSize: '0.98rem', lineHeight: 1.4, color: '#7f1d1d', marginBottom: '0.7rem' }}>
+              Nếu thoát ra giữa trận đấu, bạn sẽ <strong>MẤT TẤT CẢ 3 QUẢ NÔNG SẢN</strong> mang theo vào hang!
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
               <button className="px-btn px-btn--red px-btn--sm" onClick={confirmRetreatAndLoseAll}>RÚT LUI (MẤT 3 QUẢ)</button>
               <button className="px-btn px-btn--sm" onClick={() => setRetreatConfirm(false)}>ĐÁNH TIẾP</button>
             </div>
@@ -2028,67 +2273,407 @@ export default function BattleStageView({
         </div>
       )}
 
-      {/* MÀN HÌNH THẮNG / THUA 2 CỘT PIXEL + BẢNG TỔNG KẾT TỪ VỰNG XANH/ĐỎ */}
+      {/* LỚP PHỦ HIỆU ỨNG CINEMATIC TOÀN MÀN HÌNH (VÀO TRẬN / CHUYỂN ĐỢT / CHIẾN THẮNG / THẤT BẠI — PIXELFX + ITCH.IO!) */}
+      {cinematic && (
+        <div key={cinematic.key} className={`battle-cinematic-overlay is-${cinematic.kind}`}>
+          {cinematic.kind === 'intro' && (
+            <PixelFxSprite
+              imgSrc="/assets/Effect/Combat/Transitions/iris.png"
+              jsonSrc="/assets/Effect/Combat/Transitions/iris.json"
+              width="100%"
+              height="100%"
+              fps={34}
+              loop={false}
+              className="battle-cinematic-bg"
+            />
+          )}
+          {cinematic.kind === 'wave' && (
+            <PixelFxSprite
+              imgSrc={cinematic.hasBoss ? '/assets/Effect/Combat/Transitions/star-iris.png' : '/assets/Effect/Combat/Transitions/slash-wipe.png'}
+              jsonSrc={cinematic.hasBoss ? '/assets/Effect/Combat/Transitions/star-iris.json' : '/assets/Effect/Combat/Transitions/slash-wipe.json'}
+              width="100%"
+              height="100%"
+              fps={36}
+              loop={false}
+              className="battle-cinematic-bg"
+            />
+          )}
+          {cinematic.kind === 'victory' && (
+            <PixelFxSprite
+              imgSrc="/assets/Effect/Combat/Victory/confetti.png"
+              jsonSrc="/assets/Effect/Combat/Victory/confetti.json"
+              width="100%"
+              height="100%"
+              fps={30}
+              loop={true}
+              className="battle-cinematic-bg"
+            />
+          )}
+          {cinematic.kind === 'defeat' && (
+            <PixelFxSprite
+              imgSrc="/assets/Effect/Combat/Defeat/shatter-wipe.png"
+              jsonSrc="/assets/Effect/Combat/Defeat/shatter-wipe.json"
+              width="100%"
+              height="100%"
+              fps={34}
+              loop={false}
+              className="battle-cinematic-bg"
+            />
+          )}
+
+          <div className={`battle-cinematic-center is-${cinematic.kind}`}>
+            {cinematic.kind === 'victory' && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.8rem', marginBottom: '0.25rem' }}>
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Itch/itch-fire-burst.png"
+                  jsonSrc="/assets/Effect/Combat/Itch/itch-fire-burst.json"
+                  width="5rem"
+                  height="5rem"
+                  fps={12}
+                  loop={true}
+                />
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Victory/quest-complete.png"
+                  jsonSrc="/assets/Effect/Combat/Victory/quest-complete.json"
+                  width="18rem"
+                  height="8.1rem"
+                  fps={28}
+                  loop={false}
+                />
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Itch/itch-fire-burst.png"
+                  jsonSrc="/assets/Effect/Combat/Itch/itch-fire-burst.json"
+                  width="5rem"
+                  height="5rem"
+                  fps={12}
+                  loop={true}
+                />
+              </div>
+            )}
+
+            {cinematic.kind === 'defeat' && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', marginBottom: '0.25rem' }}>
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Itch/itch-fire-burst.png"
+                  jsonSrc="/assets/Effect/Combat/Itch/itch-fire-burst.json"
+                  width="4.5rem"
+                  height="4.5rem"
+                  fps={14}
+                  loop={true}
+                />
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Defeat/soul-rise.png"
+                  jsonSrc="/assets/Effect/Combat/Defeat/soul-rise.json"
+                  width="7.2rem"
+                  height="10.2rem"
+                  fps={30}
+                  loop={false}
+                />
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Itch/itch-fire-burst.png"
+                  jsonSrc="/assets/Effect/Combat/Itch/itch-fire-burst.json"
+                  width="4.5rem"
+                  height="4.5rem"
+                  fps={14}
+                  loop={true}
+                />
+              </div>
+            )}
+
+            <div className={`battle-cinematic-banner is-${cinematic.kind}`}>
+              {(cinematic.kind === 'intro' || cinematic.kind === 'wave') && (
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Itch/itch-fire-burst.png"
+                  jsonSrc="/assets/Effect/Combat/Itch/itch-fire-burst.json"
+                  width="3.2rem"
+                  height="3.2rem"
+                  fps={14}
+                  loop={true}
+                />
+              )}
+              <div>
+                <div className="battle-cinematic-title">{cinematic.title}</div>
+                {cinematic.subtitle && <div className="battle-cinematic-sub">{cinematic.subtitle}</div>}
+              </div>
+              {(cinematic.kind === 'intro' || cinematic.kind === 'wave') && (
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Itch/itch-fire-burst.png"
+                  jsonSrc="/assets/Effect/Combat/Itch/itch-fire-burst.json"
+                  width="3.2rem"
+                  height="3.2rem"
+                  fps={14}
+                  loop={true}
+                />
+              )}
+            </div>
+
+            {cinematic.kind === 'victory' && (
+              <PixelFxSprite
+                imgSrc="/assets/Effect/Combat/Victory/chest-open.png"
+                jsonSrc="/assets/Effect/Combat/Victory/chest-open.json"
+                width="10.5rem"
+                height="6.8rem"
+                fps={32}
+                loop={false}
+                style={{ marginTop: '0.2rem' }}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MÀN HÌNH THẮNG / THUA 2 CỘT PIXEL RPG + TRANG TRÍ ĐỘNG BẰNG PIXELFX */}
       {outcome && (
         <div className="modal-backdrop">
-          <div className="pixel-panel" style={{ width: 'min(48rem, 94vw)', padding: '1.1rem 1.3rem' }}>
-            <h2 style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '1.25rem', textAlign: 'center', color: outcome.victory ? '#20803a' : '#c92a2a', marginBottom: '0.75rem' }}>
-              {outcome.victory ? `CHIẾN THẮNG MÀN ${stage.id}!` : `THẤT BẠI TẠI MÀN ${stage.id}`}
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr', gap: '0.9rem' }}>
-              <div style={{ background: '#fff3d6', border: '0.16rem solid #4b2d18', padding: '0.8rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.5rem' }}>
+          <div className={`pixel-panel outcome-pixel-shell ${outcome.victory ? 'is-victory' : 'is-defeat'}`}>
+            {/* PHÁO GIẤY PIXELFX RƠI PHỦ NỀN KHI CHIẾN THẮNG */}
+            {outcome.victory && (
+              <PixelFxSprite
+                imgSrc="/assets/Effect/Combat/Victory/confetti.png"
+                jsonSrc="/assets/Effect/Combat/Victory/confetti.json"
+                width="100%"
+                height="100%"
+                fps={24}
+                loop={true}
+                className="outcome-confetti-bg"
+              />
+            )}
+
+            {/* DẢI BANNER TIÊU ĐỀ PIXEL RPG + 2 NGÔI SAO / TRÁI TIM PIXELFX HAI BÊN */}
+            <div className={`outcome-banner ${outcome.victory ? 'is-victory' : 'is-defeat'}`}>
+              {outcome.victory ? (
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Victory/power-star.png"
+                  jsonSrc="/assets/Effect/Combat/Victory/power-star.json"
+                  width="3.2rem"
+                  height="3.1rem"
+                  fps={24}
+                  loop={true}
+                />
+              ) : (
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Victory/heart-lost.png"
+                  jsonSrc="/assets/Effect/Combat/Victory/heart-lost.json"
+                  width="3.1rem"
+                  height="2.9rem"
+                  fps={20}
+                  loop={true}
+                />
+              )}
+
+              <div style={{ textAlign: 'center', position: 'relative', zIndex: 2 }}>
+                <div className="outcome-stage-tag">
+                  {outcome.victory ? `★ STAGE ${stage.id} CLEARED • ${stage.tier.toUpperCase()} ★` : `✕ STAGE ${stage.id} • ${stage.tier.toUpperCase()} ✕`}
+                </div>
+                <h2 className={`outcome-main-title ${outcome.victory ? 'is-victory' : 'is-defeat'}`}>
+                  {outcome.victory ? `CHIẾN THẮNG MÀN ${stage.id}!` : `THẤT BẠI TẠI MÀN ${stage.id}`}
+                </h2>
+              </div>
+
+              {outcome.victory ? (
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Victory/power-star.png"
+                  jsonSrc="/assets/Effect/Combat/Victory/power-star.json"
+                  width="3.2rem"
+                  height="3.1rem"
+                  fps={24}
+                  loop={true}
+                />
+              ) : (
+                <PixelFxSprite
+                  imgSrc="/assets/Effect/Combat/Victory/heart-lost.png"
+                  jsonSrc="/assets/Effect/Combat/Victory/heart-lost.json"
+                  width="3.1rem"
+                  height="2.9rem"
+                  fps={20}
+                  loop={true}
+                />
+              )}
+            </div>
+
+            {/* THÂN 2 CỘT: TRÁI (PHẦN THƯỞNG + RƯƠNG PIXELFX + QUẢ) | PHẢI (SỔ TỪ VỰNG TRẬN ĐẤU) */}
+            <div className="outcome-body-grid">
+              {/* CỘT TRÁI */}
+              <div className="outcome-card">
                 {outcome.victory ? (
-                  <div style={{ fontSize: '1.1rem' }}>
-                    <div>Vàng thưởng: <strong>+{outcome.gold}G</strong></div>
-                    <div>Kinh nghiệm: <strong>+{outcome.exp} EXP</strong></div>
-                    {stage.id < 10 && <div style={{ color: '#1f7a38', marginTop: '0.3rem' }}>Đã mở khóa <strong>Màn {stage.id + 1}</strong>!</div>}
-                    {outcome.keptCrops?.length > 0 && (
-                      <div style={{ color: '#1f7a38', marginTop: '0.32rem', fontSize: '0.96rem' }}>
-                        Quả còn nguyên (giữ lại): <strong>{outcome.keptCrops.map(k => CROPS.find(c => c.key === k)?.nameVi || k).join(', ')}</strong>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                    {/* KHUNG ANH HÙNG + RƯƠNG KHO BÁU PIXELFX MỞ TUNG */}
+                    <div className="outcome-hero-stage">
+                      <img
+                        src={heroSpritePath(snapshot.role, 'south-east')}
+                        alt={roleDef.nameVi}
+                        style={{ width: '3.9rem', height: '3.9rem', imageRendering: 'pixelated' }}
+                      />
+                      <PixelFxSprite
+                        imgSrc="/assets/Effect/Combat/Victory/chest-open.png"
+                        jsonSrc="/assets/Effect/Combat/Victory/chest-open.json"
+                        width="7.2rem"
+                        height="4.6rem"
+                        fps={26}
+                        loop={true}
+                      />
+                    </div>
+
+                    {/* 2 Ô THƯỞNG VÀNG & EXP KÈM PIXELFX COIN-SPIN + XP-ORB */}
+                    <div className="outcome-reward-grid">
+                      <div className="outcome-reward-pill is-gold">
+                        <PixelFxSprite
+                          imgSrc="/assets/Effect/Combat/Coin/coin-spin.png"
+                          jsonSrc="/assets/Effect/Combat/Coin/coin-spin.json"
+                          width="2.1rem"
+                          height="2.1rem"
+                          fps={24}
+                          loop={true}
+                        />
+                        <div>
+                          <div className="outcome-reward-label">VÀNG THƯỞNG</div>
+                          <div className="outcome-reward-val">+{outcome.gold}G</div>
+                        </div>
+                      </div>
+                      <div className="outcome-reward-pill is-exp">
+                        <PixelFxSprite
+                          imgSrc="/assets/Effect/Combat/Victory/xp-orb.png"
+                          jsonSrc="/assets/Effect/Combat/Victory/xp-orb.json"
+                          width="2.3rem"
+                          height="1.8rem"
+                          fps={24}
+                          loop={true}
+                        />
+                        <div>
+                          <div className="outcome-reward-label">KINH NGHIỆM</div>
+                          <div className="outcome-reward-val">+{outcome.exp} EXP</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {(outcome.killGold > 0 || outcome.killExp > 0) && (
+                      <div style={{ fontSize: '0.8rem', color: '#6b4423', textAlign: 'center', fontWeight: 700, background: '#fff7d6', border: '0.1rem solid #c98a12', padding: '0.2rem 0.45rem' }}>
+                        💰 Rơi từ hạ quái: +{outcome.killGold || 0}G • +{outcome.killExp || 0} EXP
                       </div>
                     )}
+
+                    {stage.id < STAGES.length && (
+                      <div className="outcome-unlock-banner">
+                        🔓 ĐÃ MỞ KHÓA <strong>MÀN {stage.id + 1}</strong>!
+                      </div>
+                    )}
+
+                    {/* HIỂN THỊ NÔNG SẢN GIỮ LẠI / BỊ MẤT BẰNG ICON PIXEL */}
+                    {outcome.keptCrops?.length > 0 && (
+                      <div className="outcome-crops-box is-kept">
+                        <div className="outcome-crops-title">✓ QUẢ CÒN NGUYÊN (GIỮ LẠI):</div>
+                        <div className="outcome-crops-row">
+                          {outcome.keptCrops.map((k, idx) => {
+                            const c = CROPS.find(x => x.key === k);
+                            return (
+                              <span key={`kept_${idx}`} className="outcome-crop-chip">
+                                {c?.icon && <img src={c.icon} alt={c.nameVi} style={{ width: '1.25rem', height: '1.25rem' }} />}
+                                <span>{c?.nameVi || k}</span>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     {outcome.destroyedCrops?.length > 0 && (
-                      <div style={{ color: '#b45309', marginTop: '0.25rem', fontSize: '0.96rem' }}>
-                        Quả bị cắn mất (trừ kho): <strong>{outcome.destroyedCrops.map(k => CROPS.find(c => c.key === k)?.nameVi || k).join(', ')}</strong>
+                      <div className="outcome-crops-box is-lost">
+                        <div className="outcome-crops-title">✕ QUẢ BỊ CẮN MẤT (TRỪ KHO):</div>
+                        <div className="outcome-crops-row">
+                          {outcome.destroyedCrops.map((k, idx) => {
+                            const c = CROPS.find(x => x.key === k);
+                            return (
+                              <span key={`lost_${idx}`} className="outcome-crop-chip is-lost">
+                                {c?.icon && <img src={c.icon} alt={c.nameVi} style={{ width: '1.25rem', height: '1.25rem', filter: 'grayscale(0.7)' }} />}
+                                <span>{c?.nameVi || k}</span>
+                              </span>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>
                 ) : (
-                  <div style={{ fontSize: '1.08rem' }}>
-                    <div>Quái kết liễu: <strong style={{ color: '#c92a2a' }}>{outcome.killerName}</strong></div>
-                    <div style={{ color: '#b91c1c', marginTop: '0.3rem', fontSize: '0.98rem' }}>
-                      Cả 3 quả máu mang theo đã bị tiêu hao khỏi kho Nông Trại!
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                    <div className="outcome-hero-stage is-defeat">
+                      <img
+                        src={heroSpritePath(snapshot.role, 'south-east')}
+                        alt={roleDef.nameVi}
+                        style={{ width: '3.8rem', height: '3.8rem', imageRendering: 'pixelated', filter: 'grayscale(0.45)' }}
+                      />
+                      <PixelFxSprite
+                        imgSrc="/assets/Effect/Combat/Fire/campfire.png"
+                        jsonSrc="/assets/Effect/Combat/Fire/campfire.json"
+                        width="4.4rem"
+                        height="4.4rem"
+                        fps={20}
+                        loop={true}
+                      />
                     </div>
-                    <div style={{ marginTop: '0.35rem', fontSize: '0.98rem' }}>
-                      Mẹo: Về Nông Trại trồng thêm Dưa Hấu / Bí Ngô, bắt sâu ôn lại các từ vừa sai & mua vật phẩm khắc chế!
+                    <div className="outcome-crops-box is-lost">
+                      <div className="outcome-crops-title">💀 QUÁI KẾT LIỄU: {outcome.killerName}</div>
+                      <div style={{ fontSize: '0.95rem', color: '#7f1d1d', marginTop: '0.2rem' }}>
+                        Cả 3 quả máu mang theo đã bị tiêu hao khỏi kho Nông Trại!
+                      </div>
+                    </div>
+                    <div style={{ fontSize: '0.94rem', color: '#5c3818', background: '#faeccb', border: '0.12rem dashed #a16f3b', padding: '0.45rem 0.55rem' }}>
+                      <strong>Mẹo:</strong> Về Nông Trại trồng thêm Dưa Hấu / Bí Ngô, bắt sâu ôn lại các từ vừa sai & mua vật phẩm khắc chế!
                     </div>
                   </div>
                 )}
-                <div style={{ display: 'flex', gap: '0.45rem' }}>
-                  <button className="px-btn" onClick={onRetreat}>VỀ NÔNG TRẠI</button>
-                </div>
+
+                <button className="px-btn" style={{ width: '100%', padding: '0.62rem', fontSize: '0.86rem' }} onClick={() => onRetreat(outcome.victory ? 'victory' : 'defeat')}>
+                  🏡 VỀ NÔNG TRẠI
+                </button>
               </div>
 
-              <div style={{ background: '#fff3d6', border: '0.16rem solid #4b2d18', padding: '0.7rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '14rem' }}>
-                <div>
-                  <div style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.74rem', marginBottom: '0.35rem' }}>TỔNG KẾT TỪ VỰNG TRẬN ĐẤU</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem' }}>
-                    {summaryItems.length === 0 && <div style={{ fontSize: '0.98rem' }}>Chưa giải từ nào trong trận này.</div>}
-                    {summaryItems.map((w, i) => (
-                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.98rem', borderBottom: '1px dashed #c99762', paddingBottom: '0.15rem' }}>
-                        <span><strong>{w.word}</strong> ({w.meaningVi})</span>
-                        <span style={{ fontWeight: 700, color: w.isCorrect ? '#20803a' : '#c92a2a' }}>
-                          {w.isCorrect ? 'ĐÃ THUỘC' : 'CẦN ÔN'}
-                        </span>
+              {/* CỘT PHẢI: TỔNG KẾT TỪ VỰNG TRẬN ĐẤU */}
+              <div className="outcome-card outcome-vocab-card">
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                  <div className="outcome-vocab-header">
+                    <span>📖 TỔNG KẾT TỪ VỰNG</span>
+                    <span className="tier-badge tier-C" style={{ fontSize: '0.54rem' }}>
+                      {practiced.filter(p => p.isCorrect).length}/{practiced.length} ĐÚNG
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.32rem', flex: 1 }}>
+                    {summaryItems.length === 0 ? (
+                      <div className="outcome-vocab-empty">
+                        <img src="/assets/TemplateObject/Icons/scroll_ancient_hint.png" alt="" style={{ width: '2.4rem', height: '2.4rem', opacity: 0.85 }} />
+                        <span>Chưa giải từ nào trong trận này.</span>
                       </div>
-                    ))}
+                    ) : (
+                      summaryItems.map((w, i) => (
+                        <div key={i} className={`outcome-vocab-row ${w.isCorrect ? 'is-ok' : 'is-miss'}`}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', minWidth: 0 }}>
+                            <button
+                              type="button"
+                              className="px-btn px-btn--blue px-btn--sm"
+                              style={{ padding: '0.12rem 0.28rem', fontSize: '0.64rem' }}
+                              onClick={() => soundFx.speakEnglish(w.word)}
+                              title="Nghe phát âm"
+                            >
+                              🔊
+                            </button>
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              <strong>{w.word}</strong> <span style={{ color: '#6b4423' }}>({w.meaningVi})</span>
+                            </span>
+                          </div>
+                          <span className={`outcome-vocab-tag ${w.isCorrect ? 'is-ok' : 'is-miss'}`}>
+                            {w.isCorrect ? '✓ THUỘC' : '! ÔN LẠI'}
+                          </span>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
+
                 {summaryTotalPages > 1 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.4rem' }}>
-                    <button className="px-btn px-btn--wood px-btn--sm" disabled={summaryPage <= 1} onClick={() => setSummaryPage(p => p - 1)}>◀</button>
-                    <span style={{ fontSize: '0.88rem' }}>{summaryPage}/{summaryTotalPages}</span>
-                    <button className="px-btn px-btn--wood px-btn--sm" disabled={summaryPage >= summaryTotalPages} onClick={() => setSummaryPage(p => p + 1)}>▶</button>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.45rem' }}>
+                    <button className="px-btn px-btn--wood px-btn--sm" disabled={summaryPage <= 1} onClick={() => setSummaryPage(p => p - 1)}>◀ TRƯỚC</button>
+                    <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.7rem', color: '#4b2d18' }}>{summaryPage} / {summaryTotalPages}</span>
+                    <button className="px-btn px-btn--wood px-btn--sm" disabled={summaryPage >= summaryTotalPages} onClick={() => setSummaryPage(p => p + 1)}>TIẾP ▶</button>
                   </div>
                 )}
               </div>

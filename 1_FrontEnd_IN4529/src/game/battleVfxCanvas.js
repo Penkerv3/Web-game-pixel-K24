@@ -7,7 +7,7 @@
 //   tia laser nối liền mục tiêu -> hiệu ứng nổ tác động khi chạm đích!
 // - Rung màn hình nhẹ (Screen Shake) + hạt tia lửa/bụi pixel 60fps!
 // ============================================================================
-import { heroSpritePath, EFFECT_GUIDE } from '../data/gameCatalog';
+import { ROLES, heroSpritePath, heroWalkFramePath, EFFECT_GUIDE } from '../data/gameCatalog';
 
 // Bảng ánh xạ đầy đủ thư viện PixelFX trong public/assets/Effect/Combat/
 // mode: 'travel' (bay xoay hướng từ nguồn -> đích) | 'beam' (tia nối liền nguồn -> đích) | 'impact' (nổ tại đích)
@@ -68,6 +68,16 @@ export const VFX_FILES = {
   toxic_puddle:         { img: '/assets/Effect/Combat/Toxic/toxic-puddle.png',                              grid: [4, 2], mode: 'impact' },
   rain_blue:            { img: '/assets/Effect/Combat/Rain/rain-glacial-blue.png',                          json: '/assets/Effect/Combat/Rain/rain-glacial-blue.json', mode: 'impact' },
   coin_spin:            { img: '/assets/Effect/Combat/Coin/coin-spin.png',                                  json: '/assets/Effect/Combat/Coin/coin-spin.json', mode: 'impact' },
+  slash_wipe:           { img: '/assets/Effect/Combat/Transitions/slash-wipe.png',                          json: '/assets/Effect/Combat/Transitions/slash-wipe.json', mode: 'fullscreen' },
+  star_iris:            { img: '/assets/Effect/Combat/Transitions/star-iris.png',                           json: '/assets/Effect/Combat/Transitions/star-iris.json', mode: 'fullscreen' },
+  iris_open:            { img: '/assets/Effect/Combat/Transitions/iris.png',                                json: '/assets/Effect/Combat/Transitions/iris.json', mode: 'fullscreen' },
+  spawn_portal:         { img: '/assets/Effect/Combat/Spawn/spawn-portal.png',                              json: '/assets/Effect/Combat/Spawn/spawn-portal.json', usePivot: true, anchor: 'feet', mode: 'impact' },
+  victory_confetti:     { img: '/assets/Effect/Combat/Victory/confetti.png',                                json: '/assets/Effect/Combat/Victory/confetti.json', mode: 'fullscreen' },
+  victory_chest:        { img: '/assets/Effect/Combat/Victory/chest-open.png',                              json: '/assets/Effect/Combat/Victory/chest-open.json', usePivot: true, anchor: 'feet', mode: 'impact' },
+  quest_complete:       { img: '/assets/Effect/Combat/Victory/quest-complete.png',                          json: '/assets/Effect/Combat/Victory/quest-complete.json', mode: 'impact' },
+  shatter_wipe:         { img: '/assets/Effect/Combat/Defeat/shatter-wipe.png',                             json: '/assets/Effect/Combat/Defeat/shatter-wipe.json', mode: 'fullscreen' },
+  soul_rise:            { img: '/assets/Effect/Combat/Defeat/soul-rise.png',                                json: '/assets/Effect/Combat/Defeat/soul-rise.json', usePivot: true, anchor: 'feet', mode: 'impact' },
+  itch_fire_burst:      { img: '/assets/Effect/Combat/Itch/itch-fire-burst.png',                            json: '/assets/Effect/Combat/Itch/itch-fire-burst.json', mode: 'impact' },
 };
 
 const imgPool = new Map();
@@ -217,9 +227,16 @@ export function getMonsterEffectKeys(m) {
   const mEffects = [];
   if (m.taunt) mEffects.push('taunt');
   if (m.stealth) mEffects.push('stealth');
+  if (m.flying) mEffects.push('flying');
   if (m.armor > 0) mEffects.push('shield');
+  if (m.maxDmgPerHit > 0) mEffects.push('crystal_barrier');
   if (m.thorns) mEffects.push('thorns_buff');
   if (m.healer) mEffects.push('regen');
+  if (m.lifesteal) mEffects.push('lifesteal');
+  if (m.bomb) mEffects.push('self_destruct');
+  if (m.maxTimer === 1) mEffects.push('rapid_strike');
+  if (m.pierceScarecrow) mEffects.push('pierce_scarecrow');
+  if (m.shuffleTiles) mEffects.push('shuffle_tiles');
   if (m.burning) mEffects.push('burning');
   if (m.frozen) mEffects.push('frozen');
   if (m.acid) mEffects.push('acid');
@@ -341,19 +358,30 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
   ctx.ellipse(hx, baseHy + heroSize * 0.48, heroSize * 0.42, heroSize * 0.13, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Nếu là Nông Dân & Bù Nhìn Rơm còn HP -> vẽ Bù Nhìn đứng che ngay vị trí gốc
+  // Nếu là Nông Dân & Bù Nhìn Rơm còn HP -> vẽ Bù Nhìn Rơm Pixel 16-bit đứng che ngay vị trí gốc!
   if (state.role === 'Farmer' && state.scarecrowHp > 0) {
-    ctx.fillStyle = '#e0a94c';
-    ctx.fillRect(baseHx + heroSize * 0.52, baseHy - 8, 18, 34);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(`BN:${state.scarecrowHp}`, baseHx + heroSize * 0.52 + 9, baseHy - 14);
+    drawPixelScarecrow(ctx, baseHx + heroSize * 0.56, baseHy + heroSize * 0.44, state.scarecrowHp, nowMs);
   }
 
-  // Đổi hướng sprite sang east.png khi đang lao cận chiến về phía phải
+  // Đổi hướng sprite sang east.png & phát animation Walking thật khi đang lao cận chiến về phía phải!
   const heroDir = heroMotion.phase === 'dash' || heroMotion.phase === 'hold' ? 'east' : 'south-east';
-  const heroImg = loadImg(heroSpritePath(state.role, heroDir)) || loadImg(heroSpritePath(state.role, 'south-east'));
+  const isHeroRunning = heroMotion.phase === 'dash' || heroMotion.phase === 'return';
+  const heroRoleDef = ROLES[state.role];
+  const rotHeroImg = loadImg(heroSpritePath(state.role, heroDir)) || loadImg(heroSpritePath(state.role, 'south-east'));
+  let heroImg = rotHeroImg;
+  let heroDrawSize = heroSize;
+  if (isHeroRunning && heroRoleDef?.walkFrames) {
+    const wDir = heroMotion.phase === 'return' ? 'west' : 'east';
+    const fi = Math.floor(nowMs / 65) % heroRoleDef.walkFrames;
+    const walkImg = loadImg(heroWalkFramePath(state.role, wDir, fi));
+    if (walkImg) {
+      heroImg = walkImg;
+      const basePx = (rotHeroImg && rotHeroImg.naturalWidth > 0) ? rotHeroImg.naturalWidth : 32;
+      if (walkImg.naturalWidth > basePx) {
+        heroDrawSize = heroSize * (walkImg.naturalWidth / basePx);
+      }
+    }
+  }
 
   // Bóng mờ (afterimage) khi Sát Thủ / Cận chiến tốc biến lao tới!
   if (heroImg && heroMotion.afterimages.length > 0) {
@@ -361,7 +389,7 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
       ctx.save();
       ctx.globalAlpha = ai.alpha;
       ctx.filter = 'brightness(1.4) hue-rotate(240deg)';
-      ctx.drawImage(heroImg, baseHx + ai.dx - heroSize / 2, baseHy + ai.dy - heroSize / 2, heroSize, heroSize);
+      ctx.drawImage(heroImg, baseHx + ai.dx - heroDrawSize / 2, baseHy + ai.dy - heroDrawSize / 2, heroDrawSize, heroDrawSize);
       ctx.restore();
     });
   }
@@ -369,7 +397,7 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
   if (heroImg) {
     ctx.save();
     if (state.heroFlashUntil > nowMs) ctx.filter = 'brightness(2.5) saturate(2)';
-    ctx.drawImage(heroImg, hx - heroSize / 2, hy - heroSize / 2 + heroBob, heroSize, heroSize);
+    ctx.drawImage(heroImg, hx - heroDrawSize / 2, hy - heroDrawSize / 2 + heroBob, heroDrawSize, heroDrawSize);
     ctx.restore();
   }
 
@@ -530,6 +558,21 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
       }
     };
 
+    if (mode === 'fullscreen') {
+      // HIỆU ỨNG CHUYỂN CẢNH / PHÁO GIẤY PIXELFX PHỦ TOÀN SÂN KHẤU!
+      if (def.json) {
+        const frames = loadJsonFrames(def.json);
+        if (frames && frames.length > 0) {
+          const fi = Math.min(frames.length - 1, Math.floor(progress * frames.length));
+          const fr = frames[fi].frame;
+          ctx.save();
+          ctx.drawImage(im, fr.x, fr.y, fr.w, fr.h, 0, 0, w, h);
+          ctx.restore();
+        }
+      }
+      return;
+    }
+
     if (mode === 'beam') {
       // TIA LASER / SÉT NỐI LIỀN TỪ NGƯỜI RA ĐÒN TỚI THẲNG MỤC TIÊU!
       const dx = fx.toX - fx.fromX;
@@ -612,6 +655,113 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
     ctx.restore();
   });
 
+  // 7. BANNER PIXEL CHUYỂN ĐỢT / CHIẾN THẮNG GIỮA SÂN KHẤU
+  if (state.stageBanner) {
+    const bn = state.stageBanner;
+    const elapsed = nowMs - bn.startMs;
+    if (elapsed >= 0 && elapsed <= bn.durationMs) {
+      const p = elapsed / bn.durationMs;
+      const alpha = p < 0.16 ? (p / 0.16) : (p > 0.82 ? (1 - p) / 0.18 : 1);
+      const lift = (1 - Math.min(1, p * 4)) * 12;
+      const bw = Math.min(w * 0.72, 420);
+      const bh = bn.subtitle ? 64 : 44;
+      const bx = (w - bw) / 2;
+      const by = h * 0.22 - lift;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.fillStyle = 'rgba(20, 13, 9, 0.88)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = bn.color || '#fde047';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#3b2413';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx + 4, by + 4, bw - 8, bh - 8);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 18px Silkscreen, monospace';
+      ctx.fillStyle = '#140c06';
+      ctx.fillText(bn.title, w / 2 + 2, by + 28 + 2);
+      ctx.fillStyle = bn.color || '#fde047';
+      ctx.fillText(bn.title, w / 2, by + 28);
+      if (bn.subtitle) {
+        ctx.font = 'bold 12px monospace';
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(bn.subtitle, w / 2, by + 49);
+      }
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawPixelScarecrow(ctx, cx, footY, hp, nowMs) {
+  const sway = Math.round(Math.sin(nowMs / 420) * 1.2);
+  const x = Math.round(cx + sway);
+  const y = Math.round(footY);
+  ctx.save();
+  // Bóng đổ nhỏ dưới chân cọc gỗ
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 2, 13, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Cọc gỗ đứng & thanh ngang dang tay
+  ctx.fillStyle = '#4a2a14';
+  ctx.fillRect(x - 3, y - 34, 6, 36);
+  ctx.fillStyle = '#7c4a24';
+  ctx.fillRect(x - 2, y - 34, 4, 35);
+  ctx.fillStyle = '#4a2a14';
+  ctx.fillRect(x - 17, y - 27, 34, 6);
+  ctx.fillStyle = '#8b552b';
+  ctx.fillRect(x - 16, y - 26, 32, 4);
+  // Chùm rơm vàng ở 2 đầu tay & gấu áo
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(x - 19, y - 26, 3, 5);
+  ctx.fillRect(x + 16, y - 26, 3, 5);
+  ctx.fillRect(x - 8, y - 12, 16, 4);
+  ctx.fillStyle = '#eab308';
+  ctx.fillRect(x - 7, y - 10, 3, 4);
+  ctx.fillRect(x + 4, y - 10, 3, 4);
+  // Áo nông dân kẻ đỏ-nâu
+  ctx.fillStyle = '#2d160b';
+  ctx.fillRect(x - 9, y - 28, 18, 17);
+  ctx.fillStyle = '#b93829';
+  ctx.fillRect(x - 8, y - 27, 16, 15);
+  ctx.fillStyle = '#e05a47';
+  ctx.fillRect(x - 6, y - 25, 4, 4);
+  ctx.fillRect(x + 2, y - 25, 4, 4);
+  ctx.fillRect(x - 6, y - 18, 4, 4);
+  ctx.fillRect(x + 2, y - 18, 4, 4);
+  // Đầu bao tải bố & mắt nút áo
+  ctx.fillStyle = '#3a2210';
+  ctx.fillRect(x - 8, y - 41, 16, 13);
+  ctx.fillStyle = '#e5c185';
+  ctx.fillRect(x - 7, y - 40, 14, 11);
+  ctx.fillStyle = '#231309';
+  ctx.fillRect(x - 4, y - 36, 2, 2);
+  ctx.fillRect(x + 2, y - 36, 2, 2);
+  ctx.fillRect(x - 3, y - 32, 6, 1);
+  // Nón rơm chóp nhọn viền nâu
+  ctx.fillStyle = '#3a2210';
+  ctx.fillRect(x - 12, y - 43, 24, 4);
+  ctx.fillRect(x - 7, y - 48, 14, 6);
+  ctx.fillRect(x - 3, y - 51, 6, 4);
+  ctx.fillStyle = '#eab308';
+  ctx.fillRect(x - 11, y - 42, 22, 2);
+  ctx.fillRect(x - 6, y - 47, 12, 5);
+  ctx.fillRect(x - 2, y - 50, 4, 3);
+  ctx.fillStyle = '#991b1b';
+  ctx.fillRect(x - 6, y - 43, 12, 2);
+  // Nhãn HP pixel sắc nét trên đỉnh nón
+  ctx.fillStyle = 'rgba(24, 14, 8, 0.88)';
+  ctx.fillRect(x - 17, y - 65, 34, 12);
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x - 17, y - 65, 34, 12);
+  ctx.fillStyle = '#fde047';
+  ctx.font = 'bold 9px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`BN:${hp}`, x, y - 56);
   ctx.restore();
 }
 

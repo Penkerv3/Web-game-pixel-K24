@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { wordFarmApi } from '../services/wordFarmApi';
 import { soundFx } from '../game/soundFx';
+import PixelFxSprite from './PixelFxSprite';
 
 export default function AuthPixelModal({ onSuccess }) {
   const [mode, setMode] = useState('login'); // 'login' | 'register'
@@ -35,14 +36,22 @@ export default function AuthPixelModal({ onSuccess }) {
 
   return (
     <div className="modal-backdrop" style={{ background: 'url(/assets/CaveRef/cave_entrance_forest.png) center / cover no-repeat' }}>
-      <div className="pixel-panel" style={{ width: 'min(27rem, 92vw)', padding: '1.3rem 1.5rem', textAlign: 'center' }}>
-        {/* Ruy-băng tiêu đề pixel */}
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.6rem', marginBottom: '0.7rem' }}>
-          <img src="/assets/Hero2D/Farmer 2/Farmer/rotations/south-east.png" alt="Hero" style={{ width: '3rem', height: '3rem' }} />
-          <div>
-            <h1 style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '1.2rem', color: '#4b2d18' }}>WORD FARM PIXEL 2D</h1>
-            <div style={{ fontSize: '1rem', color: 'var(--ink-soft)' }}>Nông Trại Stardew • Chiến Đấu Học 100 Từ Vựng</div>
+      <div className="pixel-panel rpg-modal-shell" style={{ width: 'min(29rem, 92vw)', padding: '1rem 1.25rem 1.25rem', textAlign: 'center' }}>
+        {/* Banner tiêu đề pixel RPG kèm ngôi sao pixelfx xoay sáng */}
+        <div className="rpg-modal-banner" style={{ justifyContent: 'center', marginBottom: '0.8rem', padding: '0.45rem 0.65rem' }}>
+          <img src="/assets/Hero2D/Farmer 2/Farmer/rotations/south-east.png" alt="Hero" style={{ width: '2.9rem', height: '2.9rem', imageRendering: 'pixelated' }} />
+          <div style={{ textAlign: 'center' }}>
+            <h1 className="rpg-modal-title" style={{ fontSize: '1.05rem' }}>WORD FARM PIXEL 2D</h1>
+            <div className="rpg-modal-sub">Nông Trại Stardew • Chiến Đấu Học 100 Từ Vựng</div>
           </div>
+          <PixelFxSprite
+            imgSrc="/assets/Effect/Combat/Victory/power-star.png"
+            jsonSrc="/assets/Effect/Combat/Victory/power-star.json"
+            width="2.5rem"
+            height="2.4rem"
+            fps={24}
+            loop={true}
+          />
         </div>
 
         {/* 2 Tab Chuyển đổi Đăng Nhập / Đăng Ký 100% Pixel */}

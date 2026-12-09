@@ -5,7 +5,8 @@
 //   quái vật, spawn Boss, thắng/thua ngay, reset trận/wave, thoát an toàn không mất quả)
 //   và điều khiển nông trại / reset tài khoản.
 // ============================================================================
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ROLES, STAGES, MONSTER_DEFS } from '../data/gameCatalog';
 
 const ROLE_LIST = Object.values(ROLES);
@@ -29,18 +30,122 @@ export default function DevAdminPanel({
   const [selectedMonster, setSelectedMonster] = useState('stone_dragon_boss');
   const [, setTick] = useState(0);
 
+  // Popup nổi kéo-thả, thu gọn & chế độ Pop-out thành cửa sổ riêng (không che màn hình game!)
+  const [minimized, setMinimized] = useState(false);
+  const [pos, setPos] = useState(null); // null = mặc định góc trên-phải; { x, y } khi người dùng kéo
+  const dragRef = useRef(null);
+  const [popoutWin, setPopoutWin] = useState(null);
+  const [popoutMount, setPopoutMount] = useState(null);
+  const [popoutBlocked, setPopoutBlocked] = useState(false);
+
   // Tự chuyển tab phù hợp khi vào/thoát trận
   useEffect(() => {
     setTab(inBattle ? 'battle' : 'farm');
     if (battleStageNumber) setSelectedStage(battleStageNumber);
   }, [inBattle, battleStageNumber]);
 
-  // Cập nhật live state trận đấu mỗi 220ms khi panel đang mở
+  // Cập nhật live state trận đấu mỗi 220ms khi panel (hoặc cửa sổ pop-out) đang mở
   useEffect(() => {
-    if (!open || !inBattle) return;
+    if ((!open && !popoutWin) || !inBattle) return;
     const id = setInterval(() => setTick(t => t + 1), 220);
     return () => clearInterval(id);
-  }, [open, inBattle]);
+  }, [open, popoutWin, inBattle]);
+
+  // Đóng cửa sổ pop-out khi đăng xuất / unmount
+  useEffect(() => {
+    return () => {
+      if (popoutWin && !popoutWin.closed) {
+        try { popoutWin.close(); } catch {}
+      }
+    };
+  }, [popoutWin]);
+
+  // Kéo thả cửa sổ popup nổi bằng thanh tiêu đề
+  useEffect(() => {
+    const onMove = (e) => {
+      if (!dragRef.current) return;
+      const { offsetX, offsetY, width, height } = dragRef.current;
+      const maxX = Math.max(8, window.innerWidth - width - 8);
+      const maxY = Math.max(8, window.innerHeight - height - 8);
+      const nx = Math.max(8, Math.min(maxX, e.clientX - offsetX));
+      const ny = Math.max(8, Math.min(maxY, e.clientY - offsetY));
+      setPos({ x: nx, y: ny });
+    };
+    const onUp = () => { dragRef.current = null; };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
+
+  const handleHeaderMouseDown = (e) => {
+    if (popoutWin || e.target.closest('button')) return;
+    const aside = e.currentTarget.closest('.dev-admin-drawer');
+    if (!aside) return;
+    const rect = aside.getBoundingClientRect();
+    dragRef.current = {
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+  };
+
+  const closePopout = () => {
+    if (popoutWin && !popoutWin.closed) {
+      try { popoutWin.close(); } catch {}
+    }
+    setPopoutWin(null);
+    setPopoutMount(null);
+  };
+
+  const openPopoutWindow = () => {
+    if (popoutWin && !popoutWin.closed) {
+      popoutWin.focus();
+      return;
+    }
+    const win = window.open('', 'WordFarmDevAdminPopout', 'width=410,height=700,resizable=yes,scrollbars=yes');
+    if (!win) {
+      setPopoutBlocked(true);
+      setTimeout(() => setPopoutBlocked(false), 3200);
+      return;
+    }
+    setPopoutBlocked(false);
+    win.document.title = '🛠️ Word Farm — Dev Admin Tool';
+    win.document.head.innerHTML = '';
+    win.document.body.innerHTML = '';
+
+    // Chép toàn bộ CSS từ cửa sổ chính sang cửa sổ pop-out để giữ nguyên giao diện Pixel!
+    document.querySelectorAll('link[rel="stylesheet"], style').forEach((node) => {
+      win.document.head.appendChild(node.cloneNode(true));
+    });
+    const extraStyle = win.document.createElement('style');
+    extraStyle.textContent = `
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #0f172a; overflow: hidden; }
+      #dev-popout-root { width: 100%; height: 100%; display: flex; flex-direction: column; }
+      #dev-popout-root .dev-admin-drawer {
+        position: static !important; width: 100% !important; height: 100% !important;
+        max-height: 100vh !important; border: none !important; box-shadow: none !important;
+      }
+    `;
+    win.document.head.appendChild(extraStyle);
+
+    const root = win.document.createElement('div');
+    root.id = 'dev-popout-root';
+    win.document.body.appendChild(root);
+
+    const handleUnload = () => {
+      setPopoutWin(null);
+      setPopoutMount(null);
+    };
+    win.addEventListener('beforeunload', handleUnload);
+
+    setPopoutWin(win);
+    setPopoutMount(root);
+    setMinimized(false);
+  };
 
   const forceRefresh = () => setTick(t => t + 1);
   const ctrl = inBattle ? battleControllerRef?.current : null;
@@ -52,32 +157,69 @@ export default function DevAdminPanel({
     forceRefresh();
   };
 
-  if (!snapshot || (snapshot.username || '').toLowerCase() !== 'testfull') return null;
+  if (!snapshot || (snapshot.username || '').toLowerCase() !== 'thaihiep') return null;
 
-  return (
-    <>
-      {/* Nút nổi bật/tắt Dev Admin (luôn gọn ở góc, phím tắt F9) */}
-      <button
-        type="button"
-        className={`dev-admin-fab ${inBattle ? 'in-battle' : ''}`}
-        onClick={onToggle}
-        title="Mở/Đóng công cụ Dev Admin (Phím tắt: F9)"
+  const isPopout = Boolean(popoutWin && !popoutWin.closed && popoutMount);
+
+  const panelContent = (
+    <aside
+      className={`dev-admin-drawer ${isPopout ? 'is-popout' : 'is-popup'} ${minimized && !isPopout ? 'is-minimized' : ''}`}
+      style={!isPopout && pos ? { left: `${pos.x}px`, top: `${pos.y}px`, right: 'auto' } : undefined}
+      onClick={e => e.stopPropagation()}
+    >
+      <div
+        className="dev-admin-header"
+        onMouseDown={handleHeaderMouseDown}
+        title={isPopout ? 'Cửa sổ Dev Admin tách riêng' : 'Giữ chuột kéo để di chuyển popup'}
       >
-        🛠️ DEV {open ? '✕' : '[F9]'}
-      </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', minWidth: 0 }}>
+          <span className="dev-badge">DEV</span>
+          <span style={{ fontSize: '0.76rem', color: '#cbd5e1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {inBattle ? `Màn ${st?.stageId || battleStageNumber} • W${(st?.waveIdx ?? 0) + 1}/${st?.totalWaves || '?'}` : 'Nông Trại'}
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.26rem', flexShrink: 0 }}>
+          {!isPopout ? (
+            <>
+              <button
+                type="button"
+                className="dev-btn dev-btn--blue dev-btn--mini"
+                onClick={openPopoutWindow}
+                title="Tách thành cửa sổ riêng (không che màn hình game)"
+              >
+                🪟 Tách
+              </button>
+              <button
+                type="button"
+                className="dev-btn dev-btn--mini"
+                onClick={() => setMinimized(m => !m)}
+                title={minimized ? 'Mở rộng popup' : 'Thu gọn popup'}
+              >
+                {minimized ? '＋' : '—'}
+              </button>
+              <button type="button" className="dev-btn dev-btn--red dev-btn--mini" onClick={onToggle} title="Đóng [F9]">✕</button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="dev-btn dev-btn--gold dev-btn--mini"
+              onClick={closePopout}
+              title="Đóng cửa sổ riêng & gắn lại vào game"
+            >
+              📥 Gắn lại
+            </button>
+          )}
+        </div>
+      </div>
 
-      {open && (
-        <aside className="dev-admin-drawer" onClick={e => e.stopPropagation()}>
-          <div className="dev-admin-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <span className="dev-badge">DEV ADMIN</span>
-              <span style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
-                {inBattle ? `Màn ${st?.stageId || battleStageNumber} • Wave ${(st?.waveIdx ?? 0) + 1}/${st?.totalWaves || '?'}` : 'Nông Trại'}
-              </span>
-            </div>
-            <button type="button" className="dev-btn dev-btn--red" onClick={onToggle}>ĐÓNG [F9]</button>
-          </div>
+      {popoutBlocked && !isPopout && (
+        <div style={{ padding: '0.28rem 0.55rem', background: '#7f1d1d', color: '#fecaca', fontSize: '0.78rem', textAlign: 'center' }}>
+          Trình duyệt đang chặn Pop-up! Hãy cho phép Pop-up trên localhost:5175 rồi bấm 🪟 Tách lại.
+        </div>
+      )}
 
+      {(!minimized || isPopout) && (
+        <>
           {/* 3 Tab điều khiển */}
           <div className="dev-admin-tabs">
             <button
@@ -400,7 +542,7 @@ export default function DevAdminPanel({
                       👑 Full 99,999G
                     </button>
                     <button type="button" className="dev-btn dev-btn--blue" onClick={() => onDevFarmAction('unlockAll')}>
-                      🔓 Mở 10 Màn & {ROLE_LIST.length} Role
+                      🔓 Mở {STAGES.length} Màn & {ROLE_LIST.length} Role
                     </button>
                     <button type="button" className="dev-btn dev-btn--green" onClick={() => onDevFarmAction('refillInventory')}>
                       📦 Bơm Full Kho & Túi
@@ -441,7 +583,7 @@ export default function DevAdminPanel({
                   <div className="dev-card-title">🔄 RESET TÀI KHOẢN HIỆN TẠI ({snapshot.username})</div>
                   <div className="dev-btn-grid">
                     <button type="button" className="dev-btn dev-btn--blue" onClick={() => onDevFarmAction('resetTestFull')}>
-                      🔄 Reset về Test Full
+                      🔄 Reset về Full Đồ
                     </button>
                     <button type="button" className="dev-btn dev-btn--red" onClick={() => onDevFarmAction('resetNewbie')}>
                       🆕 Reset về Tân Thủ
@@ -451,8 +593,27 @@ export default function DevAdminPanel({
               </>
             )}
           </div>
-        </aside>
+        </>
       )}
+    </aside>
+  );
+
+  return (
+    <>
+      {/* Nút nổi bật/tắt Dev Admin (luôn gọn ở góc, phím tắt F9) */}
+      <button
+        type="button"
+        className={`dev-admin-fab ${inBattle ? 'in-battle' : ''}`}
+        onClick={() => {
+          if (isPopout) popoutWin.focus();
+          else onToggle();
+        }}
+        title="Mở/Đóng công cụ Dev Admin dạng Popup / Pop-out (Phím tắt: F9)"
+      >
+        🛠️ DEV {isPopout ? '🪟' : (open ? '✕' : '[F9]')}
+      </button>
+
+      {isPopout ? createPortal(panelContent, popoutMount) : (open && panelContent)}
     </>
   );
 }
