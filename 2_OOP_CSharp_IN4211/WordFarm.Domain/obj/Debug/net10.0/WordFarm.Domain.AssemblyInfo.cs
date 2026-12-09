@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("WordFarm.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+556435a2d2cbdfbf25c22acf03d962a9edc3e5af")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c827921458fca1e98ce02c2531ae60a75d087596")]
 [assembly: System.Reflection.AssemblyProductAttribute("WordFarm.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WordFarm.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

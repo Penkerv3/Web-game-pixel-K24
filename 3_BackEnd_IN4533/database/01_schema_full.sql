@@ -30,11 +30,11 @@ CREATE TABLE IF NOT EXISTS hero_profiles (
     user_id         UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     display_name    VARCHAR(32) NOT NULL DEFAULT 'Trình',
     role            VARCHAR(16) NOT NULL DEFAULT 'Farmer'
-                    CHECK (role IN ('Farmer', 'Ranger', 'Assassin', 'Paladin', 'Mage')),
+                    CHECK (role IN ('Farmer', 'Ranger', 'Assassin', 'Paladin', 'Mage', 'Trapper', 'Alchemist', 'Cleric', 'Blacksmith', 'Bard')),
     level           INT NOT NULL DEFAULT 1 CHECK (level >= 1),
     exp             INT NOT NULL DEFAULT 0 CHECK (exp >= 0),
     gold            INT NOT NULL DEFAULT 320 CHECK (gold >= 0),          -- Chặn âm tiền ở cấp DB
-    unlocked_stage  INT NOT NULL DEFAULT 1 CHECK (unlocked_stage BETWEEN 1 AND 10),
+    unlocked_stage  INT NOT NULL DEFAULT 1 CHECK (unlocked_stage BETWEEN 1 AND 25),
     scarecrow_hp    SMALLINT NOT NULL DEFAULT 2 CHECK (scarecrow_hp BETWEEN 0 AND 2),
     loadout_json    JSONB NOT NULL DEFAULT '["carrot","tomato","potato"]'::jsonb,
     active_bag_json JSONB NOT NULL DEFAULT '["small_health_potion","green_antidote","iron_bear_trap","ancient_hint_scroll","espresso_shot","frost_freeze_vial"]'::jsonb,
@@ -129,7 +129,7 @@ CREATE TABLE IF NOT EXISTS seen_monsters (
 CREATE TABLE IF NOT EXISTS battle_sessions (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    stage_number    INT NOT NULL CHECK (stage_number BETWEEN 1 AND 10),
+    stage_number    INT NOT NULL CHECK (stage_number BETWEEN 1 AND 25),
     current_wave    INT NOT NULL DEFAULT 1,
     total_waves     INT NOT NULL DEFAULT 2,
     state           VARCHAR(16) NOT NULL CHECK (state IN ('Preparing', 'InProgress', 'Victory', 'Defeat', 'Retreated')),
