@@ -1,0 +1,4146 @@
+[
+  {
+    "file": "assets/terrain/large/base/grass_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "grass",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/grass_1.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "grass",
+    "variant": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/grass_2.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "grass",
+    "variant": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/grass_dry_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "grass_dry",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/grass_dry_1.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "grass_dry",
+    "variant": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/grass_dry_2.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "grass_dry",
+    "variant": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/dirt_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "dirt",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/dirt_1.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "dirt",
+    "variant": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/dirt_2.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "dirt",
+    "variant": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/mud_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "mud",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/mud_1.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "mud",
+    "variant": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/mud_2.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "mud",
+    "variant": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/sand_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "sand",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/sand_1.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "sand",
+    "variant": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/sand_2.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "sand",
+    "variant": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/snow_ground_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "snow_ground",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/snow_ground_1.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "snow_ground",
+    "variant": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/snow_ground_2.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "snow_ground",
+    "variant": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/cobble_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "cobble",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/flagstone_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "flagstone",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/gravel_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "gravel",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/water_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "water",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/farmland_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "farmland",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/base/floor_planks_0.png",
+    "size": "large",
+    "kind": "base",
+    "terrain": "floor_planks",
+    "variant": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_00.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_01.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_02.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_03.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 3,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_04.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 4,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_05.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 5,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_06.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 6,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_07.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 7,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_08.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 8,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_09.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 9,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_10.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 10,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_11.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 11,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_12.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 12,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_13.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 13,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_14.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 14,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_dirt_15.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 15,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_00.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_01.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_02.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_03.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 3,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_04.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 4,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_05.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 5,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_06.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 6,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_07.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 7,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_08.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 8,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_09.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 9,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_10.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 10,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_11.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 11,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_12.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 12,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_13.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 13,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_14.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 14,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_cobble_15.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 15,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_00.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_01.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_02.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_03.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 3,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_04.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 4,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_05.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 5,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_06.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 6,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_07.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 7,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_08.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 8,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_09.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 9,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_10.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 10,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_11.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 11,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_12.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 12,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_13.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 13,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_14.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 14,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_water_15.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 15,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_00.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_01.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_02.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_03.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 3,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_04.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 4,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_05.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 5,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_06.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 6,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_07.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 7,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_08.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 8,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_09.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 9,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_10.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 10,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_11.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 11,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_12.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 12,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_13.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 13,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_14.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 14,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/sand_water_15.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 15,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_00.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_01.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_02.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_03.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 3,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_04.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 4,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_05.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 5,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_06.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 6,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_07.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 7,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_08.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 8,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_09.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 9,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_10.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 10,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_11.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 11,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_12.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 12,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_13.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 13,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_14.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 14,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/grass_farmland_15.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 15,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_00.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_01.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_02.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_03.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 3,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_04.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 4,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_05.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 5,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_06.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 6,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_07.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 7,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_08.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 8,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_09.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 9,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_10.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 10,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_11.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 11,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_12.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 12,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_13.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 13,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_14.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 14,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/transitions/snow_ground_dirt_15.png",
+    "size": "large",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 15,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_00.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_01.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_02.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_03.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 3,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_04.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 4,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_05.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 5,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_06.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 6,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_07.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 7,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_08.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 8,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_09.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 9,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_10.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 10,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_11.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 11,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_12.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 12,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_13.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 13,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_14.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 14,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/dirt_15.png",
+    "size": "large",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 15,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_00.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 0,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_01.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 1,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_02.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 2,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_03.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 3,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_04.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 4,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_05.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 5,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_06.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 6,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_07.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 7,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_08.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 8,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_09.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 9,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_10.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 10,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_11.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 11,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_12.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 12,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_13.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 13,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_14.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 14,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/large/roads/cobble_15.png",
+    "size": "large",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 15,
+    "w": 64,
+    "h": 32,
+    "pivot": [
+      32,
+      16
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/grass_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "grass",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/grass_1.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "grass",
+    "variant": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/grass_2.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "grass",
+    "variant": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/grass_dry_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "grass_dry",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/grass_dry_1.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "grass_dry",
+    "variant": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/grass_dry_2.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "grass_dry",
+    "variant": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/dirt_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "dirt",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/dirt_1.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "dirt",
+    "variant": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/dirt_2.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "dirt",
+    "variant": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/mud_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "mud",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/mud_1.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "mud",
+    "variant": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/mud_2.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "mud",
+    "variant": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/sand_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "sand",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/sand_1.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "sand",
+    "variant": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/sand_2.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "sand",
+    "variant": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/snow_ground_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "snow_ground",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/snow_ground_1.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "snow_ground",
+    "variant": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/snow_ground_2.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "snow_ground",
+    "variant": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/cobble_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "cobble",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/flagstone_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "flagstone",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/gravel_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "gravel",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/water_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "water",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/farmland_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "farmland",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/base/floor_planks_0.png",
+    "size": "small",
+    "kind": "base",
+    "terrain": "floor_planks",
+    "variant": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_00.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_01.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_02.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_03.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 3,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_04.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 4,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_05.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 5,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_06.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 6,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_07.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 7,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_08.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 8,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_09.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 9,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_10.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 10,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_11.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 11,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_12.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 12,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_13.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 13,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_14.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 14,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_dirt_15.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "dirt",
+    "mask": 15,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_00.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_01.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_02.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_03.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 3,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_04.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 4,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_05.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 5,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_06.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 6,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_07.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 7,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_08.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 8,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_09.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 9,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_10.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 10,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_11.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 11,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_12.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 12,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_13.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 13,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_14.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 14,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_cobble_15.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "cobble",
+    "mask": 15,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_00.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_01.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_02.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_03.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 3,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_04.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 4,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_05.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 5,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_06.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 6,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_07.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 7,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_08.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 8,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_09.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 9,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_10.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 10,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_11.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 11,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_12.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 12,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_13.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 13,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_14.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 14,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_water_15.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "water",
+    "mask": 15,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_00.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_01.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_02.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_03.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 3,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_04.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 4,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_05.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 5,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_06.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 6,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_07.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 7,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_08.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 8,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_09.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 9,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_10.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 10,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_11.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 11,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_12.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 12,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_13.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 13,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_14.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 14,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/sand_water_15.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "sand",
+    "b": "water",
+    "mask": 15,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_00.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_01.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_02.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_03.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 3,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_04.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 4,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_05.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 5,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_06.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 6,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_07.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 7,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_08.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 8,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_09.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 9,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_10.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 10,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_11.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 11,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_12.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 12,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_13.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 13,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_14.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 14,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/grass_farmland_15.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "grass",
+    "b": "farmland",
+    "mask": 15,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_00.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_01.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_02.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_03.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 3,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_04.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 4,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_05.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 5,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_06.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 6,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_07.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 7,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_08.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 8,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_09.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 9,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_10.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 10,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_11.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 11,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_12.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 12,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_13.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 13,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_14.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 14,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/transitions/snow_ground_dirt_15.png",
+    "size": "small",
+    "kind": "corner",
+    "a": "snow_ground",
+    "b": "dirt",
+    "mask": 15,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_00.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_01.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_02.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_03.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 3,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_04.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 4,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_05.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 5,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_06.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 6,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_07.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 7,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_08.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 8,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_09.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 9,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_10.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 10,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_11.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 11,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_12.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 12,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_13.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 13,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_14.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 14,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/dirt_15.png",
+    "size": "small",
+    "kind": "road",
+    "style": "dirt",
+    "mask": 15,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_00.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 0,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_01.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 1,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_02.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 2,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_03.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 3,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_04.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 4,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_05.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 5,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_06.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 6,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_07.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 7,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_08.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 8,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_09.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 9,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_10.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 10,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_11.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 11,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_12.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 12,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_13.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 13,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_14.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 14,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  },
+  {
+    "file": "assets/terrain/small/roads/cobble_15.png",
+    "size": "small",
+    "kind": "road",
+    "style": "cobble",
+    "mask": 15,
+    "w": 32,
+    "h": 16,
+    "pivot": [
+      16,
+      8
+    ]
+  }
+]

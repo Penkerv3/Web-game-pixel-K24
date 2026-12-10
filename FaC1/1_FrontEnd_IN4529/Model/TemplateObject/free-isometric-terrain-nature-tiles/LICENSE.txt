@@ -1,0 +1,6 @@
+FREE ISOMETRIC TERRAIN & NATURE - LICENSE
+Copyright (c) 2026 Antahonist
+
+You MAY use the tiles and props in unlimited commercial and non-commercial games, modify them and ship them in your
+released games. You may NOT resell or redistribute them on their own or inside another asset pack, or use them to
+train AI models. Credit is appreciated but not required: "Terrain & Nature by Antahonist".

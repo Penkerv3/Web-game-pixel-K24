@@ -1,0 +1,52 @@
+{
+  "size": "large",
+  "look": "summer",
+  "cell_pixels": [
+    64,
+    32
+  ],
+  "objects": [
+    {
+      "name": "windmill",
+      "col": -2,
+      "row": -2,
+      "turn": 0
+    },
+    {
+      "name": "barn",
+      "col": 2,
+      "row": -2,
+      "turn": 0
+    },
+    {
+      "name": "granary",
+      "col": -2,
+      "row": 2,
+      "turn": 0
+    },
+    {
+      "name": "wheat_field",
+      "col": 0,
+      "row": 0,
+      "turn": 0
+    },
+    {
+      "name": "supply_cart",
+      "col": 2,
+      "row": 2,
+      "turn": 0
+    },
+    {
+      "name": "watermill",
+      "col": 0,
+      "row": -4,
+      "turn": 0
+    }
+  ],
+  "terrain_bounds": [
+    -4,
+    -5,
+    4,
+    5
+  ]
+}

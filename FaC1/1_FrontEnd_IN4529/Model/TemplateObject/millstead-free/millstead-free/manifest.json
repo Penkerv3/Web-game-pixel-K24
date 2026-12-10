@@ -1,0 +1,3577 @@
+{
+  "pack": "MILLSTEAD \u2014 Free Medieval Farm Mini Pack",
+  "version": "1.0.0",
+  "cell_metres": 3.3,
+  "projection": "2:1 dimetric",
+  "tile_pixels": {
+    "large": [
+      64,
+      32
+    ],
+    "small": [
+      32,
+      16
+    ]
+  },
+  "turn_azimuth_degrees": [
+    45,
+    135,
+    225,
+    315
+  ],
+  "origin": "ground centre; PNG top-left plus pivot",
+  "sprites": [
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 0,
+      "w": 166,
+      "h": 122,
+      "pivot": [
+        73,
+        85
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/barn/summer/shadow/r0.png",
+        "day": "assets/assets/agriculture/large/barn/summer/day/r0.png",
+        "night": "assets/assets/agriculture/large/barn/summer/night/r0.png",
+        "off": "assets/assets/agriculture/large/barn/summer/off/r0.png",
+        "normal": "assets/assets/agriculture/large/barn/summer/normal/r0.png",
+        "id": "assets/assets/agriculture/large/barn/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 1,
+      "w": 166,
+      "h": 122,
+      "pivot": [
+        73,
+        85
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/barn/summer/shadow/r1.png",
+        "day": "assets/assets/agriculture/large/barn/summer/day/r1.png",
+        "night": "assets/assets/agriculture/large/barn/summer/night/r1.png",
+        "off": "assets/assets/agriculture/large/barn/summer/off/r1.png",
+        "normal": "assets/assets/agriculture/large/barn/summer/normal/r1.png",
+        "id": "assets/assets/agriculture/large/barn/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 2,
+      "w": 166,
+      "h": 122,
+      "pivot": [
+        73,
+        85
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/barn/summer/shadow/r2.png",
+        "day": "assets/assets/agriculture/large/barn/summer/day/r2.png",
+        "night": "assets/assets/agriculture/large/barn/summer/night/r2.png",
+        "off": "assets/assets/agriculture/large/barn/summer/off/r2.png",
+        "normal": "assets/assets/agriculture/large/barn/summer/normal/r2.png",
+        "id": "assets/assets/agriculture/large/barn/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 3,
+      "w": 166,
+      "h": 122,
+      "pivot": [
+        73,
+        85
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/barn/summer/shadow/r3.png",
+        "day": "assets/assets/agriculture/large/barn/summer/day/r3.png",
+        "night": "assets/assets/agriculture/large/barn/summer/night/r3.png",
+        "off": "assets/assets/agriculture/large/barn/summer/off/r3.png",
+        "normal": "assets/assets/agriculture/large/barn/summer/normal/r3.png",
+        "id": "assets/assets/agriculture/large/barn/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 0,
+      "w": 166,
+      "h": 122,
+      "pivot": [
+        73,
+        85
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/barn/winter/shadow/r0.png",
+        "day": "assets/assets/agriculture/large/barn/winter/day/r0.png",
+        "night": "assets/assets/agriculture/large/barn/winter/night/r0.png",
+        "off": "assets/assets/agriculture/large/barn/winter/off/r0.png",
+        "normal": "assets/assets/agriculture/large/barn/winter/normal/r0.png",
+        "id": "assets/assets/agriculture/large/barn/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 1,
+      "w": 166,
+      "h": 122,
+      "pivot": [
+        73,
+        85
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/barn/winter/shadow/r1.png",
+        "day": "assets/assets/agriculture/large/barn/winter/day/r1.png",
+        "night": "assets/assets/agriculture/large/barn/winter/night/r1.png",
+        "off": "assets/assets/agriculture/large/barn/winter/off/r1.png",
+        "normal": "assets/assets/agriculture/large/barn/winter/normal/r1.png",
+        "id": "assets/assets/agriculture/large/barn/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 2,
+      "w": 166,
+      "h": 122,
+      "pivot": [
+        73,
+        85
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/barn/winter/shadow/r2.png",
+        "day": "assets/assets/agriculture/large/barn/winter/day/r2.png",
+        "night": "assets/assets/agriculture/large/barn/winter/night/r2.png",
+        "off": "assets/assets/agriculture/large/barn/winter/off/r2.png",
+        "normal": "assets/assets/agriculture/large/barn/winter/normal/r2.png",
+        "id": "assets/assets/agriculture/large/barn/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 3,
+      "w": 166,
+      "h": 122,
+      "pivot": [
+        73,
+        85
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/barn/winter/shadow/r3.png",
+        "day": "assets/assets/agriculture/large/barn/winter/day/r3.png",
+        "night": "assets/assets/agriculture/large/barn/winter/night/r3.png",
+        "off": "assets/assets/agriculture/large/barn/winter/off/r3.png",
+        "normal": "assets/assets/agriculture/large/barn/winter/normal/r3.png",
+        "id": "assets/assets/agriculture/large/barn/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 0,
+      "w": 92,
+      "h": 70,
+      "pivot": [
+        41,
+        47
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/barn/summer/shadow/r0.png",
+        "day": "assets/assets/agriculture/small/barn/summer/day/r0.png",
+        "night": "assets/assets/agriculture/small/barn/summer/night/r0.png",
+        "off": "assets/assets/agriculture/small/barn/summer/off/r0.png",
+        "normal": "assets/assets/agriculture/small/barn/summer/normal/r0.png",
+        "id": "assets/assets/agriculture/small/barn/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 1,
+      "w": 92,
+      "h": 70,
+      "pivot": [
+        41,
+        47
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/barn/summer/shadow/r1.png",
+        "day": "assets/assets/agriculture/small/barn/summer/day/r1.png",
+        "night": "assets/assets/agriculture/small/barn/summer/night/r1.png",
+        "off": "assets/assets/agriculture/small/barn/summer/off/r1.png",
+        "normal": "assets/assets/agriculture/small/barn/summer/normal/r1.png",
+        "id": "assets/assets/agriculture/small/barn/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 2,
+      "w": 92,
+      "h": 70,
+      "pivot": [
+        41,
+        47
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/barn/summer/shadow/r2.png",
+        "day": "assets/assets/agriculture/small/barn/summer/day/r2.png",
+        "night": "assets/assets/agriculture/small/barn/summer/night/r2.png",
+        "off": "assets/assets/agriculture/small/barn/summer/off/r2.png",
+        "normal": "assets/assets/agriculture/small/barn/summer/normal/r2.png",
+        "id": "assets/assets/agriculture/small/barn/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 3,
+      "w": 92,
+      "h": 70,
+      "pivot": [
+        41,
+        47
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/barn/summer/shadow/r3.png",
+        "day": "assets/assets/agriculture/small/barn/summer/day/r3.png",
+        "night": "assets/assets/agriculture/small/barn/summer/night/r3.png",
+        "off": "assets/assets/agriculture/small/barn/summer/off/r3.png",
+        "normal": "assets/assets/agriculture/small/barn/summer/normal/r3.png",
+        "id": "assets/assets/agriculture/small/barn/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 0,
+      "w": 92,
+      "h": 70,
+      "pivot": [
+        41,
+        47
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/barn/winter/shadow/r0.png",
+        "day": "assets/assets/agriculture/small/barn/winter/day/r0.png",
+        "night": "assets/assets/agriculture/small/barn/winter/night/r0.png",
+        "off": "assets/assets/agriculture/small/barn/winter/off/r0.png",
+        "normal": "assets/assets/agriculture/small/barn/winter/normal/r0.png",
+        "id": "assets/assets/agriculture/small/barn/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 1,
+      "w": 92,
+      "h": 70,
+      "pivot": [
+        41,
+        47
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/barn/winter/shadow/r1.png",
+        "day": "assets/assets/agriculture/small/barn/winter/day/r1.png",
+        "night": "assets/assets/agriculture/small/barn/winter/night/r1.png",
+        "off": "assets/assets/agriculture/small/barn/winter/off/r1.png",
+        "normal": "assets/assets/agriculture/small/barn/winter/normal/r1.png",
+        "id": "assets/assets/agriculture/small/barn/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 2,
+      "w": 92,
+      "h": 70,
+      "pivot": [
+        41,
+        47
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/barn/winter/shadow/r2.png",
+        "day": "assets/assets/agriculture/small/barn/winter/day/r2.png",
+        "night": "assets/assets/agriculture/small/barn/winter/night/r2.png",
+        "off": "assets/assets/agriculture/small/barn/winter/off/r2.png",
+        "normal": "assets/assets/agriculture/small/barn/winter/normal/r2.png",
+        "id": "assets/assets/agriculture/small/barn/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "barn",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 3,
+      "w": 92,
+      "h": 70,
+      "pivot": [
+        41,
+        47
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/barn/winter/shadow/r3.png",
+        "day": "assets/assets/agriculture/small/barn/winter/day/r3.png",
+        "night": "assets/assets/agriculture/small/barn/winter/night/r3.png",
+        "off": "assets/assets/agriculture/small/barn/winter/off/r3.png",
+        "normal": "assets/assets/agriculture/small/barn/winter/normal/r3.png",
+        "id": "assets/assets/agriculture/small/barn/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.85,
+          -2.75,
+          0.0
+        ],
+        [
+          4.55,
+          2.75,
+          4.83
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 0,
+      "w": 138,
+      "h": 119,
+      "pivot": [
+        55,
+        87
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/granary/summer/shadow/r0.png",
+        "day": "assets/assets/agriculture/large/granary/summer/day/r0.png",
+        "night": "assets/assets/agriculture/large/granary/summer/night/r0.png",
+        "off": "assets/assets/agriculture/large/granary/summer/off/r0.png",
+        "normal": "assets/assets/agriculture/large/granary/summer/normal/r0.png",
+        "id": "assets/assets/agriculture/large/granary/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 1,
+      "w": 138,
+      "h": 119,
+      "pivot": [
+        55,
+        87
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/granary/summer/shadow/r1.png",
+        "day": "assets/assets/agriculture/large/granary/summer/day/r1.png",
+        "night": "assets/assets/agriculture/large/granary/summer/night/r1.png",
+        "off": "assets/assets/agriculture/large/granary/summer/off/r1.png",
+        "normal": "assets/assets/agriculture/large/granary/summer/normal/r1.png",
+        "id": "assets/assets/agriculture/large/granary/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 2,
+      "w": 138,
+      "h": 119,
+      "pivot": [
+        55,
+        87
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/granary/summer/shadow/r2.png",
+        "day": "assets/assets/agriculture/large/granary/summer/day/r2.png",
+        "night": "assets/assets/agriculture/large/granary/summer/night/r2.png",
+        "off": "assets/assets/agriculture/large/granary/summer/off/r2.png",
+        "normal": "assets/assets/agriculture/large/granary/summer/normal/r2.png",
+        "id": "assets/assets/agriculture/large/granary/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 3,
+      "w": 138,
+      "h": 119,
+      "pivot": [
+        55,
+        87
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/granary/summer/shadow/r3.png",
+        "day": "assets/assets/agriculture/large/granary/summer/day/r3.png",
+        "night": "assets/assets/agriculture/large/granary/summer/night/r3.png",
+        "off": "assets/assets/agriculture/large/granary/summer/off/r3.png",
+        "normal": "assets/assets/agriculture/large/granary/summer/normal/r3.png",
+        "id": "assets/assets/agriculture/large/granary/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 0,
+      "w": 138,
+      "h": 119,
+      "pivot": [
+        55,
+        87
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/granary/winter/shadow/r0.png",
+        "day": "assets/assets/agriculture/large/granary/winter/day/r0.png",
+        "night": "assets/assets/agriculture/large/granary/winter/night/r0.png",
+        "off": "assets/assets/agriculture/large/granary/winter/off/r0.png",
+        "normal": "assets/assets/agriculture/large/granary/winter/normal/r0.png",
+        "id": "assets/assets/agriculture/large/granary/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 1,
+      "w": 138,
+      "h": 119,
+      "pivot": [
+        55,
+        87
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/granary/winter/shadow/r1.png",
+        "day": "assets/assets/agriculture/large/granary/winter/day/r1.png",
+        "night": "assets/assets/agriculture/large/granary/winter/night/r1.png",
+        "off": "assets/assets/agriculture/large/granary/winter/off/r1.png",
+        "normal": "assets/assets/agriculture/large/granary/winter/normal/r1.png",
+        "id": "assets/assets/agriculture/large/granary/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 2,
+      "w": 138,
+      "h": 119,
+      "pivot": [
+        55,
+        87
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/granary/winter/shadow/r2.png",
+        "day": "assets/assets/agriculture/large/granary/winter/day/r2.png",
+        "night": "assets/assets/agriculture/large/granary/winter/night/r2.png",
+        "off": "assets/assets/agriculture/large/granary/winter/off/r2.png",
+        "normal": "assets/assets/agriculture/large/granary/winter/normal/r2.png",
+        "id": "assets/assets/agriculture/large/granary/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 3,
+      "w": 138,
+      "h": 119,
+      "pivot": [
+        55,
+        87
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/granary/winter/shadow/r3.png",
+        "day": "assets/assets/agriculture/large/granary/winter/day/r3.png",
+        "night": "assets/assets/agriculture/large/granary/winter/night/r3.png",
+        "off": "assets/assets/agriculture/large/granary/winter/off/r3.png",
+        "normal": "assets/assets/agriculture/large/granary/winter/normal/r3.png",
+        "id": "assets/assets/agriculture/large/granary/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 0,
+      "w": 78,
+      "h": 68,
+      "pivot": [
+        32,
+        48
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/granary/summer/shadow/r0.png",
+        "day": "assets/assets/agriculture/small/granary/summer/day/r0.png",
+        "night": "assets/assets/agriculture/small/granary/summer/night/r0.png",
+        "off": "assets/assets/agriculture/small/granary/summer/off/r0.png",
+        "normal": "assets/assets/agriculture/small/granary/summer/normal/r0.png",
+        "id": "assets/assets/agriculture/small/granary/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 1,
+      "w": 78,
+      "h": 68,
+      "pivot": [
+        32,
+        48
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/granary/summer/shadow/r1.png",
+        "day": "assets/assets/agriculture/small/granary/summer/day/r1.png",
+        "night": "assets/assets/agriculture/small/granary/summer/night/r1.png",
+        "off": "assets/assets/agriculture/small/granary/summer/off/r1.png",
+        "normal": "assets/assets/agriculture/small/granary/summer/normal/r1.png",
+        "id": "assets/assets/agriculture/small/granary/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 2,
+      "w": 78,
+      "h": 68,
+      "pivot": [
+        32,
+        48
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/granary/summer/shadow/r2.png",
+        "day": "assets/assets/agriculture/small/granary/summer/day/r2.png",
+        "night": "assets/assets/agriculture/small/granary/summer/night/r2.png",
+        "off": "assets/assets/agriculture/small/granary/summer/off/r2.png",
+        "normal": "assets/assets/agriculture/small/granary/summer/normal/r2.png",
+        "id": "assets/assets/agriculture/small/granary/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 3,
+      "w": 78,
+      "h": 68,
+      "pivot": [
+        32,
+        48
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/granary/summer/shadow/r3.png",
+        "day": "assets/assets/agriculture/small/granary/summer/day/r3.png",
+        "night": "assets/assets/agriculture/small/granary/summer/night/r3.png",
+        "off": "assets/assets/agriculture/small/granary/summer/off/r3.png",
+        "normal": "assets/assets/agriculture/small/granary/summer/normal/r3.png",
+        "id": "assets/assets/agriculture/small/granary/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 0,
+      "w": 78,
+      "h": 68,
+      "pivot": [
+        32,
+        48
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/granary/winter/shadow/r0.png",
+        "day": "assets/assets/agriculture/small/granary/winter/day/r0.png",
+        "night": "assets/assets/agriculture/small/granary/winter/night/r0.png",
+        "off": "assets/assets/agriculture/small/granary/winter/off/r0.png",
+        "normal": "assets/assets/agriculture/small/granary/winter/normal/r0.png",
+        "id": "assets/assets/agriculture/small/granary/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 1,
+      "w": 78,
+      "h": 68,
+      "pivot": [
+        32,
+        48
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/granary/winter/shadow/r1.png",
+        "day": "assets/assets/agriculture/small/granary/winter/day/r1.png",
+        "night": "assets/assets/agriculture/small/granary/winter/night/r1.png",
+        "off": "assets/assets/agriculture/small/granary/winter/off/r1.png",
+        "normal": "assets/assets/agriculture/small/granary/winter/normal/r1.png",
+        "id": "assets/assets/agriculture/small/granary/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 2,
+      "w": 78,
+      "h": 68,
+      "pivot": [
+        32,
+        48
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/granary/winter/shadow/r2.png",
+        "day": "assets/assets/agriculture/small/granary/winter/day/r2.png",
+        "night": "assets/assets/agriculture/small/granary/winter/night/r2.png",
+        "off": "assets/assets/agriculture/small/granary/winter/off/r2.png",
+        "normal": "assets/assets/agriculture/small/granary/winter/normal/r2.png",
+        "id": "assets/assets/agriculture/small/granary/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "granary",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 3,
+      "w": 78,
+      "h": 68,
+      "pivot": [
+        32,
+        48
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/granary/winter/shadow/r3.png",
+        "day": "assets/assets/agriculture/small/granary/winter/day/r3.png",
+        "night": "assets/assets/agriculture/small/granary/winter/night/r3.png",
+        "off": "assets/assets/agriculture/small/granary/winter/off/r3.png",
+        "normal": "assets/assets/agriculture/small/granary/winter/normal/r3.png",
+        "id": "assets/assets/agriculture/small/granary/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -2.55,
+          -3.1,
+          0.0
+        ],
+        [
+          2.55,
+          2.2,
+          5.55
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 0,
+      "w": 190,
+      "h": 162,
+      "pivot": [
+        77,
+        119
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/watermill/summer/shadow/r0.png",
+        "day": "assets/assets/agriculture/large/watermill/summer/day/r0.png",
+        "night": "assets/assets/agriculture/large/watermill/summer/night/r0.png",
+        "off": "assets/assets/agriculture/large/watermill/summer/off/r0.png",
+        "normal": "assets/assets/agriculture/large/watermill/summer/normal/r0.png",
+        "id": "assets/assets/agriculture/large/watermill/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 1,
+      "w": 190,
+      "h": 162,
+      "pivot": [
+        77,
+        119
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/watermill/summer/shadow/r1.png",
+        "day": "assets/assets/agriculture/large/watermill/summer/day/r1.png",
+        "night": "assets/assets/agriculture/large/watermill/summer/night/r1.png",
+        "off": "assets/assets/agriculture/large/watermill/summer/off/r1.png",
+        "normal": "assets/assets/agriculture/large/watermill/summer/normal/r1.png",
+        "id": "assets/assets/agriculture/large/watermill/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 2,
+      "w": 190,
+      "h": 162,
+      "pivot": [
+        77,
+        119
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/watermill/summer/shadow/r2.png",
+        "day": "assets/assets/agriculture/large/watermill/summer/day/r2.png",
+        "night": "assets/assets/agriculture/large/watermill/summer/night/r2.png",
+        "off": "assets/assets/agriculture/large/watermill/summer/off/r2.png",
+        "normal": "assets/assets/agriculture/large/watermill/summer/normal/r2.png",
+        "id": "assets/assets/agriculture/large/watermill/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 3,
+      "w": 190,
+      "h": 162,
+      "pivot": [
+        77,
+        119
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/watermill/summer/shadow/r3.png",
+        "day": "assets/assets/agriculture/large/watermill/summer/day/r3.png",
+        "night": "assets/assets/agriculture/large/watermill/summer/night/r3.png",
+        "off": "assets/assets/agriculture/large/watermill/summer/off/r3.png",
+        "normal": "assets/assets/agriculture/large/watermill/summer/normal/r3.png",
+        "id": "assets/assets/agriculture/large/watermill/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 0,
+      "w": 190,
+      "h": 162,
+      "pivot": [
+        77,
+        119
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/watermill/winter/shadow/r0.png",
+        "day": "assets/assets/agriculture/large/watermill/winter/day/r0.png",
+        "night": "assets/assets/agriculture/large/watermill/winter/night/r0.png",
+        "off": "assets/assets/agriculture/large/watermill/winter/off/r0.png",
+        "normal": "assets/assets/agriculture/large/watermill/winter/normal/r0.png",
+        "id": "assets/assets/agriculture/large/watermill/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 1,
+      "w": 190,
+      "h": 162,
+      "pivot": [
+        77,
+        119
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/watermill/winter/shadow/r1.png",
+        "day": "assets/assets/agriculture/large/watermill/winter/day/r1.png",
+        "night": "assets/assets/agriculture/large/watermill/winter/night/r1.png",
+        "off": "assets/assets/agriculture/large/watermill/winter/off/r1.png",
+        "normal": "assets/assets/agriculture/large/watermill/winter/normal/r1.png",
+        "id": "assets/assets/agriculture/large/watermill/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 2,
+      "w": 190,
+      "h": 162,
+      "pivot": [
+        77,
+        119
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/watermill/winter/shadow/r2.png",
+        "day": "assets/assets/agriculture/large/watermill/winter/day/r2.png",
+        "night": "assets/assets/agriculture/large/watermill/winter/night/r2.png",
+        "off": "assets/assets/agriculture/large/watermill/winter/off/r2.png",
+        "normal": "assets/assets/agriculture/large/watermill/winter/normal/r2.png",
+        "id": "assets/assets/agriculture/large/watermill/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 3,
+      "w": 190,
+      "h": 162,
+      "pivot": [
+        77,
+        119
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/watermill/winter/shadow/r3.png",
+        "day": "assets/assets/agriculture/large/watermill/winter/day/r3.png",
+        "night": "assets/assets/agriculture/large/watermill/winter/night/r3.png",
+        "off": "assets/assets/agriculture/large/watermill/winter/off/r3.png",
+        "normal": "assets/assets/agriculture/large/watermill/winter/normal/r3.png",
+        "id": "assets/assets/agriculture/large/watermill/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 0,
+      "w": 104,
+      "h": 90,
+      "pivot": [
+        43,
+        64
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/watermill/summer/shadow/r0.png",
+        "day": "assets/assets/agriculture/small/watermill/summer/day/r0.png",
+        "night": "assets/assets/agriculture/small/watermill/summer/night/r0.png",
+        "off": "assets/assets/agriculture/small/watermill/summer/off/r0.png",
+        "normal": "assets/assets/agriculture/small/watermill/summer/normal/r0.png",
+        "id": "assets/assets/agriculture/small/watermill/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 1,
+      "w": 104,
+      "h": 90,
+      "pivot": [
+        43,
+        64
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/watermill/summer/shadow/r1.png",
+        "day": "assets/assets/agriculture/small/watermill/summer/day/r1.png",
+        "night": "assets/assets/agriculture/small/watermill/summer/night/r1.png",
+        "off": "assets/assets/agriculture/small/watermill/summer/off/r1.png",
+        "normal": "assets/assets/agriculture/small/watermill/summer/normal/r1.png",
+        "id": "assets/assets/agriculture/small/watermill/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 2,
+      "w": 104,
+      "h": 90,
+      "pivot": [
+        43,
+        64
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/watermill/summer/shadow/r2.png",
+        "day": "assets/assets/agriculture/small/watermill/summer/day/r2.png",
+        "night": "assets/assets/agriculture/small/watermill/summer/night/r2.png",
+        "off": "assets/assets/agriculture/small/watermill/summer/off/r2.png",
+        "normal": "assets/assets/agriculture/small/watermill/summer/normal/r2.png",
+        "id": "assets/assets/agriculture/small/watermill/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 3,
+      "w": 104,
+      "h": 90,
+      "pivot": [
+        43,
+        64
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/watermill/summer/shadow/r3.png",
+        "day": "assets/assets/agriculture/small/watermill/summer/day/r3.png",
+        "night": "assets/assets/agriculture/small/watermill/summer/night/r3.png",
+        "off": "assets/assets/agriculture/small/watermill/summer/off/r3.png",
+        "normal": "assets/assets/agriculture/small/watermill/summer/normal/r3.png",
+        "id": "assets/assets/agriculture/small/watermill/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 0,
+      "w": 104,
+      "h": 90,
+      "pivot": [
+        43,
+        64
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/watermill/winter/shadow/r0.png",
+        "day": "assets/assets/agriculture/small/watermill/winter/day/r0.png",
+        "night": "assets/assets/agriculture/small/watermill/winter/night/r0.png",
+        "off": "assets/assets/agriculture/small/watermill/winter/off/r0.png",
+        "normal": "assets/assets/agriculture/small/watermill/winter/normal/r0.png",
+        "id": "assets/assets/agriculture/small/watermill/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 1,
+      "w": 104,
+      "h": 90,
+      "pivot": [
+        43,
+        64
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/watermill/winter/shadow/r1.png",
+        "day": "assets/assets/agriculture/small/watermill/winter/day/r1.png",
+        "night": "assets/assets/agriculture/small/watermill/winter/night/r1.png",
+        "off": "assets/assets/agriculture/small/watermill/winter/off/r1.png",
+        "normal": "assets/assets/agriculture/small/watermill/winter/normal/r1.png",
+        "id": "assets/assets/agriculture/small/watermill/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 2,
+      "w": 104,
+      "h": 90,
+      "pivot": [
+        43,
+        64
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/watermill/winter/shadow/r2.png",
+        "day": "assets/assets/agriculture/small/watermill/winter/day/r2.png",
+        "night": "assets/assets/agriculture/small/watermill/winter/night/r2.png",
+        "off": "assets/assets/agriculture/small/watermill/winter/off/r2.png",
+        "normal": "assets/assets/agriculture/small/watermill/winter/normal/r2.png",
+        "id": "assets/assets/agriculture/small/watermill/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "watermill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 3,
+      "w": 104,
+      "h": 90,
+      "pivot": [
+        43,
+        64
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/watermill/winter/shadow/r3.png",
+        "day": "assets/assets/agriculture/small/watermill/winter/day/r3.png",
+        "night": "assets/assets/agriculture/small/watermill/winter/night/r3.png",
+        "off": "assets/assets/agriculture/small/watermill/winter/off/r3.png",
+        "normal": "assets/assets/agriculture/small/watermill/winter/normal/r3.png",
+        "id": "assets/assets/agriculture/small/watermill/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.005,
+          -3.35,
+          0.0
+        ],
+        [
+          4.1,
+          2.95,
+          7.9786
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 0,
+      "w": 140,
+      "h": 89,
+      "pivot": [
+        67,
+        51
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/wheat_field/summer/shadow/r0.png",
+        "day": "assets/assets/agriculture/large/wheat_field/summer/day/r0.png",
+        "night": "assets/assets/agriculture/large/wheat_field/summer/night/r0.png",
+        "off": "assets/assets/agriculture/large/wheat_field/summer/off/r0.png",
+        "normal": "assets/assets/agriculture/large/wheat_field/summer/normal/r0.png",
+        "id": "assets/assets/agriculture/large/wheat_field/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 1,
+      "w": 140,
+      "h": 89,
+      "pivot": [
+        67,
+        51
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/wheat_field/summer/shadow/r1.png",
+        "day": "assets/assets/agriculture/large/wheat_field/summer/day/r1.png",
+        "night": "assets/assets/agriculture/large/wheat_field/summer/night/r1.png",
+        "off": "assets/assets/agriculture/large/wheat_field/summer/off/r1.png",
+        "normal": "assets/assets/agriculture/large/wheat_field/summer/normal/r1.png",
+        "id": "assets/assets/agriculture/large/wheat_field/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 2,
+      "w": 140,
+      "h": 89,
+      "pivot": [
+        67,
+        51
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/wheat_field/summer/shadow/r2.png",
+        "day": "assets/assets/agriculture/large/wheat_field/summer/day/r2.png",
+        "night": "assets/assets/agriculture/large/wheat_field/summer/night/r2.png",
+        "off": "assets/assets/agriculture/large/wheat_field/summer/off/r2.png",
+        "normal": "assets/assets/agriculture/large/wheat_field/summer/normal/r2.png",
+        "id": "assets/assets/agriculture/large/wheat_field/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 3,
+      "w": 140,
+      "h": 89,
+      "pivot": [
+        67,
+        51
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/wheat_field/summer/shadow/r3.png",
+        "day": "assets/assets/agriculture/large/wheat_field/summer/day/r3.png",
+        "night": "assets/assets/agriculture/large/wheat_field/summer/night/r3.png",
+        "off": "assets/assets/agriculture/large/wheat_field/summer/off/r3.png",
+        "normal": "assets/assets/agriculture/large/wheat_field/summer/normal/r3.png",
+        "id": "assets/assets/agriculture/large/wheat_field/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 0,
+      "w": 140,
+      "h": 89,
+      "pivot": [
+        67,
+        51
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/wheat_field/winter/shadow/r0.png",
+        "day": "assets/assets/agriculture/large/wheat_field/winter/day/r0.png",
+        "night": "assets/assets/agriculture/large/wheat_field/winter/night/r0.png",
+        "off": "assets/assets/agriculture/large/wheat_field/winter/off/r0.png",
+        "normal": "assets/assets/agriculture/large/wheat_field/winter/normal/r0.png",
+        "id": "assets/assets/agriculture/large/wheat_field/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 1,
+      "w": 140,
+      "h": 89,
+      "pivot": [
+        67,
+        51
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/wheat_field/winter/shadow/r1.png",
+        "day": "assets/assets/agriculture/large/wheat_field/winter/day/r1.png",
+        "night": "assets/assets/agriculture/large/wheat_field/winter/night/r1.png",
+        "off": "assets/assets/agriculture/large/wheat_field/winter/off/r1.png",
+        "normal": "assets/assets/agriculture/large/wheat_field/winter/normal/r1.png",
+        "id": "assets/assets/agriculture/large/wheat_field/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 2,
+      "w": 140,
+      "h": 89,
+      "pivot": [
+        67,
+        51
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/wheat_field/winter/shadow/r2.png",
+        "day": "assets/assets/agriculture/large/wheat_field/winter/day/r2.png",
+        "night": "assets/assets/agriculture/large/wheat_field/winter/night/r2.png",
+        "off": "assets/assets/agriculture/large/wheat_field/winter/off/r2.png",
+        "normal": "assets/assets/agriculture/large/wheat_field/winter/normal/r2.png",
+        "id": "assets/assets/agriculture/large/wheat_field/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 3,
+      "w": 140,
+      "h": 89,
+      "pivot": [
+        67,
+        51
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/wheat_field/winter/shadow/r3.png",
+        "day": "assets/assets/agriculture/large/wheat_field/winter/day/r3.png",
+        "night": "assets/assets/agriculture/large/wheat_field/winter/night/r3.png",
+        "off": "assets/assets/agriculture/large/wheat_field/winter/off/r3.png",
+        "normal": "assets/assets/agriculture/large/wheat_field/winter/normal/r3.png",
+        "id": "assets/assets/agriculture/large/wheat_field/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 0,
+      "w": 79,
+      "h": 53,
+      "pivot": [
+        38,
+        30
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/wheat_field/summer/shadow/r0.png",
+        "day": "assets/assets/agriculture/small/wheat_field/summer/day/r0.png",
+        "night": "assets/assets/agriculture/small/wheat_field/summer/night/r0.png",
+        "off": "assets/assets/agriculture/small/wheat_field/summer/off/r0.png",
+        "normal": "assets/assets/agriculture/small/wheat_field/summer/normal/r0.png",
+        "id": "assets/assets/agriculture/small/wheat_field/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 1,
+      "w": 79,
+      "h": 53,
+      "pivot": [
+        38,
+        30
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/wheat_field/summer/shadow/r1.png",
+        "day": "assets/assets/agriculture/small/wheat_field/summer/day/r1.png",
+        "night": "assets/assets/agriculture/small/wheat_field/summer/night/r1.png",
+        "off": "assets/assets/agriculture/small/wheat_field/summer/off/r1.png",
+        "normal": "assets/assets/agriculture/small/wheat_field/summer/normal/r1.png",
+        "id": "assets/assets/agriculture/small/wheat_field/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 2,
+      "w": 79,
+      "h": 53,
+      "pivot": [
+        38,
+        30
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/wheat_field/summer/shadow/r2.png",
+        "day": "assets/assets/agriculture/small/wheat_field/summer/day/r2.png",
+        "night": "assets/assets/agriculture/small/wheat_field/summer/night/r2.png",
+        "off": "assets/assets/agriculture/small/wheat_field/summer/off/r2.png",
+        "normal": "assets/assets/agriculture/small/wheat_field/summer/normal/r2.png",
+        "id": "assets/assets/agriculture/small/wheat_field/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 3,
+      "w": 79,
+      "h": 53,
+      "pivot": [
+        38,
+        30
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/wheat_field/summer/shadow/r3.png",
+        "day": "assets/assets/agriculture/small/wheat_field/summer/day/r3.png",
+        "night": "assets/assets/agriculture/small/wheat_field/summer/night/r3.png",
+        "off": "assets/assets/agriculture/small/wheat_field/summer/off/r3.png",
+        "normal": "assets/assets/agriculture/small/wheat_field/summer/normal/r3.png",
+        "id": "assets/assets/agriculture/small/wheat_field/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 0,
+      "w": 79,
+      "h": 53,
+      "pivot": [
+        38,
+        30
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/wheat_field/winter/shadow/r0.png",
+        "day": "assets/assets/agriculture/small/wheat_field/winter/day/r0.png",
+        "night": "assets/assets/agriculture/small/wheat_field/winter/night/r0.png",
+        "off": "assets/assets/agriculture/small/wheat_field/winter/off/r0.png",
+        "normal": "assets/assets/agriculture/small/wheat_field/winter/normal/r0.png",
+        "id": "assets/assets/agriculture/small/wheat_field/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 1,
+      "w": 79,
+      "h": 53,
+      "pivot": [
+        38,
+        30
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/wheat_field/winter/shadow/r1.png",
+        "day": "assets/assets/agriculture/small/wheat_field/winter/day/r1.png",
+        "night": "assets/assets/agriculture/small/wheat_field/winter/night/r1.png",
+        "off": "assets/assets/agriculture/small/wheat_field/winter/off/r1.png",
+        "normal": "assets/assets/agriculture/small/wheat_field/winter/normal/r1.png",
+        "id": "assets/assets/agriculture/small/wheat_field/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 2,
+      "w": 79,
+      "h": 53,
+      "pivot": [
+        38,
+        30
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/wheat_field/winter/shadow/r2.png",
+        "day": "assets/assets/agriculture/small/wheat_field/winter/day/r2.png",
+        "night": "assets/assets/agriculture/small/wheat_field/winter/night/r2.png",
+        "off": "assets/assets/agriculture/small/wheat_field/winter/off/r2.png",
+        "normal": "assets/assets/agriculture/small/wheat_field/winter/normal/r2.png",
+        "id": "assets/assets/agriculture/small/wheat_field/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "wheat_field",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 3,
+      "w": 79,
+      "h": 53,
+      "pivot": [
+        38,
+        30
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/wheat_field/winter/shadow/r3.png",
+        "day": "assets/assets/agriculture/small/wheat_field/winter/day/r3.png",
+        "night": "assets/assets/agriculture/small/wheat_field/winter/night/r3.png",
+        "off": "assets/assets/agriculture/small/wheat_field/winter/off/r3.png",
+        "normal": "assets/assets/agriculture/small/wheat_field/winter/normal/r3.png",
+        "id": "assets/assets/agriculture/small/wheat_field/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.0,
+          -3.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          1.4489
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 0,
+      "w": 171,
+      "h": 143,
+      "pivot": [
+        61,
+        117
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/windmill/summer/shadow/r0.png",
+        "day": "assets/assets/agriculture/large/windmill/summer/day/r0.png",
+        "night": "assets/assets/agriculture/large/windmill/summer/night/r0.png",
+        "off": "assets/assets/agriculture/large/windmill/summer/off/r0.png",
+        "normal": "assets/assets/agriculture/large/windmill/summer/normal/r0.png",
+        "id": "assets/assets/agriculture/large/windmill/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 1,
+      "w": 171,
+      "h": 143,
+      "pivot": [
+        61,
+        117
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/windmill/summer/shadow/r1.png",
+        "day": "assets/assets/agriculture/large/windmill/summer/day/r1.png",
+        "night": "assets/assets/agriculture/large/windmill/summer/night/r1.png",
+        "off": "assets/assets/agriculture/large/windmill/summer/off/r1.png",
+        "normal": "assets/assets/agriculture/large/windmill/summer/normal/r1.png",
+        "id": "assets/assets/agriculture/large/windmill/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 2,
+      "w": 171,
+      "h": 143,
+      "pivot": [
+        61,
+        117
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/windmill/summer/shadow/r2.png",
+        "day": "assets/assets/agriculture/large/windmill/summer/day/r2.png",
+        "night": "assets/assets/agriculture/large/windmill/summer/night/r2.png",
+        "off": "assets/assets/agriculture/large/windmill/summer/off/r2.png",
+        "normal": "assets/assets/agriculture/large/windmill/summer/normal/r2.png",
+        "id": "assets/assets/agriculture/large/windmill/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "summer",
+      "turn": 3,
+      "w": 171,
+      "h": 143,
+      "pivot": [
+        61,
+        117
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/windmill/summer/shadow/r3.png",
+        "day": "assets/assets/agriculture/large/windmill/summer/day/r3.png",
+        "night": "assets/assets/agriculture/large/windmill/summer/night/r3.png",
+        "off": "assets/assets/agriculture/large/windmill/summer/off/r3.png",
+        "normal": "assets/assets/agriculture/large/windmill/summer/normal/r3.png",
+        "id": "assets/assets/agriculture/large/windmill/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 0,
+      "w": 171,
+      "h": 143,
+      "pivot": [
+        61,
+        117
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/windmill/winter/shadow/r0.png",
+        "day": "assets/assets/agriculture/large/windmill/winter/day/r0.png",
+        "night": "assets/assets/agriculture/large/windmill/winter/night/r0.png",
+        "off": "assets/assets/agriculture/large/windmill/winter/off/r0.png",
+        "normal": "assets/assets/agriculture/large/windmill/winter/normal/r0.png",
+        "id": "assets/assets/agriculture/large/windmill/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 1,
+      "w": 171,
+      "h": 143,
+      "pivot": [
+        61,
+        117
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/windmill/winter/shadow/r1.png",
+        "day": "assets/assets/agriculture/large/windmill/winter/day/r1.png",
+        "night": "assets/assets/agriculture/large/windmill/winter/night/r1.png",
+        "off": "assets/assets/agriculture/large/windmill/winter/off/r1.png",
+        "normal": "assets/assets/agriculture/large/windmill/winter/normal/r1.png",
+        "id": "assets/assets/agriculture/large/windmill/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 2,
+      "w": 171,
+      "h": 143,
+      "pivot": [
+        61,
+        117
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/windmill/winter/shadow/r2.png",
+        "day": "assets/assets/agriculture/large/windmill/winter/day/r2.png",
+        "night": "assets/assets/agriculture/large/windmill/winter/night/r2.png",
+        "off": "assets/assets/agriculture/large/windmill/winter/off/r2.png",
+        "normal": "assets/assets/agriculture/large/windmill/winter/normal/r2.png",
+        "id": "assets/assets/agriculture/large/windmill/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "large",
+      "look": "winter",
+      "turn": 3,
+      "w": 171,
+      "h": 143,
+      "pivot": [
+        61,
+        117
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/large/windmill/winter/shadow/r3.png",
+        "day": "assets/assets/agriculture/large/windmill/winter/day/r3.png",
+        "night": "assets/assets/agriculture/large/windmill/winter/night/r3.png",
+        "off": "assets/assets/agriculture/large/windmill/winter/off/r3.png",
+        "normal": "assets/assets/agriculture/large/windmill/winter/normal/r3.png",
+        "id": "assets/assets/agriculture/large/windmill/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 0,
+      "w": 94,
+      "h": 80,
+      "pivot": [
+        35,
+        63
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/windmill/summer/shadow/r0.png",
+        "day": "assets/assets/agriculture/small/windmill/summer/day/r0.png",
+        "night": "assets/assets/agriculture/small/windmill/summer/night/r0.png",
+        "off": "assets/assets/agriculture/small/windmill/summer/off/r0.png",
+        "normal": "assets/assets/agriculture/small/windmill/summer/normal/r0.png",
+        "id": "assets/assets/agriculture/small/windmill/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 1,
+      "w": 94,
+      "h": 80,
+      "pivot": [
+        35,
+        63
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/windmill/summer/shadow/r1.png",
+        "day": "assets/assets/agriculture/small/windmill/summer/day/r1.png",
+        "night": "assets/assets/agriculture/small/windmill/summer/night/r1.png",
+        "off": "assets/assets/agriculture/small/windmill/summer/off/r1.png",
+        "normal": "assets/assets/agriculture/small/windmill/summer/normal/r1.png",
+        "id": "assets/assets/agriculture/small/windmill/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 2,
+      "w": 94,
+      "h": 80,
+      "pivot": [
+        35,
+        63
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/windmill/summer/shadow/r2.png",
+        "day": "assets/assets/agriculture/small/windmill/summer/day/r2.png",
+        "night": "assets/assets/agriculture/small/windmill/summer/night/r2.png",
+        "off": "assets/assets/agriculture/small/windmill/summer/off/r2.png",
+        "normal": "assets/assets/agriculture/small/windmill/summer/normal/r2.png",
+        "id": "assets/assets/agriculture/small/windmill/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "summer",
+      "turn": 3,
+      "w": 94,
+      "h": 80,
+      "pivot": [
+        35,
+        63
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/windmill/summer/shadow/r3.png",
+        "day": "assets/assets/agriculture/small/windmill/summer/day/r3.png",
+        "night": "assets/assets/agriculture/small/windmill/summer/night/r3.png",
+        "off": "assets/assets/agriculture/small/windmill/summer/off/r3.png",
+        "normal": "assets/assets/agriculture/small/windmill/summer/normal/r3.png",
+        "id": "assets/assets/agriculture/small/windmill/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 0,
+      "w": 94,
+      "h": 80,
+      "pivot": [
+        35,
+        63
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/windmill/winter/shadow/r0.png",
+        "day": "assets/assets/agriculture/small/windmill/winter/day/r0.png",
+        "night": "assets/assets/agriculture/small/windmill/winter/night/r0.png",
+        "off": "assets/assets/agriculture/small/windmill/winter/off/r0.png",
+        "normal": "assets/assets/agriculture/small/windmill/winter/normal/r0.png",
+        "id": "assets/assets/agriculture/small/windmill/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 1,
+      "w": 94,
+      "h": 80,
+      "pivot": [
+        35,
+        63
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/windmill/winter/shadow/r1.png",
+        "day": "assets/assets/agriculture/small/windmill/winter/day/r1.png",
+        "night": "assets/assets/agriculture/small/windmill/winter/night/r1.png",
+        "off": "assets/assets/agriculture/small/windmill/winter/off/r1.png",
+        "normal": "assets/assets/agriculture/small/windmill/winter/normal/r1.png",
+        "id": "assets/assets/agriculture/small/windmill/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 2,
+      "w": 94,
+      "h": 80,
+      "pivot": [
+        35,
+        63
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/windmill/winter/shadow/r2.png",
+        "day": "assets/assets/agriculture/small/windmill/winter/day/r2.png",
+        "night": "assets/assets/agriculture/small/windmill/winter/night/r2.png",
+        "off": "assets/assets/agriculture/small/windmill/winter/off/r2.png",
+        "normal": "assets/assets/agriculture/small/windmill/winter/normal/r2.png",
+        "id": "assets/assets/agriculture/small/windmill/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "windmill",
+      "category": "agriculture",
+      "size": "small",
+      "look": "winter",
+      "turn": 3,
+      "w": 94,
+      "h": 80,
+      "pivot": [
+        35,
+        63
+      ],
+      "files": {
+        "shadow": "assets/assets/agriculture/small/windmill/winter/shadow/r3.png",
+        "day": "assets/assets/agriculture/small/windmill/winter/day/r3.png",
+        "night": "assets/assets/agriculture/small/windmill/winter/night/r3.png",
+        "off": "assets/assets/agriculture/small/windmill/winter/off/r3.png",
+        "normal": "assets/assets/agriculture/small/windmill/winter/normal/r3.png",
+        "id": "assets/assets/agriculture/small/windmill/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        3,
+        3
+      ],
+      "geometry_bounds_metres": [
+        [
+          -3.6421,
+          -1.91,
+          0.0
+        ],
+        [
+          3.6421,
+          1.8,
+          8.1421
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "large",
+      "look": "summer",
+      "turn": 0,
+      "w": 88,
+      "h": 58,
+      "pivot": [
+        41,
+        35
+      ],
+      "files": {
+        "shadow": "assets/assets/props/large/supply_cart/summer/shadow/r0.png",
+        "day": "assets/assets/props/large/supply_cart/summer/day/r0.png",
+        "night": "assets/assets/props/large/supply_cart/summer/night/r0.png",
+        "off": "assets/assets/props/large/supply_cart/summer/off/r0.png",
+        "normal": "assets/assets/props/large/supply_cart/summer/normal/r0.png",
+        "id": "assets/assets/props/large/supply_cart/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "large",
+      "look": "summer",
+      "turn": 1,
+      "w": 88,
+      "h": 58,
+      "pivot": [
+        41,
+        35
+      ],
+      "files": {
+        "shadow": "assets/assets/props/large/supply_cart/summer/shadow/r1.png",
+        "day": "assets/assets/props/large/supply_cart/summer/day/r1.png",
+        "night": "assets/assets/props/large/supply_cart/summer/night/r1.png",
+        "off": "assets/assets/props/large/supply_cart/summer/off/r1.png",
+        "normal": "assets/assets/props/large/supply_cart/summer/normal/r1.png",
+        "id": "assets/assets/props/large/supply_cart/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "large",
+      "look": "summer",
+      "turn": 2,
+      "w": 88,
+      "h": 58,
+      "pivot": [
+        41,
+        35
+      ],
+      "files": {
+        "shadow": "assets/assets/props/large/supply_cart/summer/shadow/r2.png",
+        "day": "assets/assets/props/large/supply_cart/summer/day/r2.png",
+        "night": "assets/assets/props/large/supply_cart/summer/night/r2.png",
+        "off": "assets/assets/props/large/supply_cart/summer/off/r2.png",
+        "normal": "assets/assets/props/large/supply_cart/summer/normal/r2.png",
+        "id": "assets/assets/props/large/supply_cart/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "large",
+      "look": "summer",
+      "turn": 3,
+      "w": 88,
+      "h": 58,
+      "pivot": [
+        41,
+        35
+      ],
+      "files": {
+        "shadow": "assets/assets/props/large/supply_cart/summer/shadow/r3.png",
+        "day": "assets/assets/props/large/supply_cart/summer/day/r3.png",
+        "night": "assets/assets/props/large/supply_cart/summer/night/r3.png",
+        "off": "assets/assets/props/large/supply_cart/summer/off/r3.png",
+        "normal": "assets/assets/props/large/supply_cart/summer/normal/r3.png",
+        "id": "assets/assets/props/large/supply_cart/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "large",
+      "look": "winter",
+      "turn": 0,
+      "w": 88,
+      "h": 58,
+      "pivot": [
+        41,
+        35
+      ],
+      "files": {
+        "shadow": "assets/assets/props/large/supply_cart/winter/shadow/r0.png",
+        "day": "assets/assets/props/large/supply_cart/winter/day/r0.png",
+        "night": "assets/assets/props/large/supply_cart/winter/night/r0.png",
+        "off": "assets/assets/props/large/supply_cart/winter/off/r0.png",
+        "normal": "assets/assets/props/large/supply_cart/winter/normal/r0.png",
+        "id": "assets/assets/props/large/supply_cart/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "large",
+      "look": "winter",
+      "turn": 1,
+      "w": 88,
+      "h": 58,
+      "pivot": [
+        41,
+        35
+      ],
+      "files": {
+        "shadow": "assets/assets/props/large/supply_cart/winter/shadow/r1.png",
+        "day": "assets/assets/props/large/supply_cart/winter/day/r1.png",
+        "night": "assets/assets/props/large/supply_cart/winter/night/r1.png",
+        "off": "assets/assets/props/large/supply_cart/winter/off/r1.png",
+        "normal": "assets/assets/props/large/supply_cart/winter/normal/r1.png",
+        "id": "assets/assets/props/large/supply_cart/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "large",
+      "look": "winter",
+      "turn": 2,
+      "w": 88,
+      "h": 58,
+      "pivot": [
+        41,
+        35
+      ],
+      "files": {
+        "shadow": "assets/assets/props/large/supply_cart/winter/shadow/r2.png",
+        "day": "assets/assets/props/large/supply_cart/winter/day/r2.png",
+        "night": "assets/assets/props/large/supply_cart/winter/night/r2.png",
+        "off": "assets/assets/props/large/supply_cart/winter/off/r2.png",
+        "normal": "assets/assets/props/large/supply_cart/winter/normal/r2.png",
+        "id": "assets/assets/props/large/supply_cart/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "large",
+      "look": "winter",
+      "turn": 3,
+      "w": 88,
+      "h": 58,
+      "pivot": [
+        41,
+        35
+      ],
+      "files": {
+        "shadow": "assets/assets/props/large/supply_cart/winter/shadow/r3.png",
+        "day": "assets/assets/props/large/supply_cart/winter/day/r3.png",
+        "night": "assets/assets/props/large/supply_cart/winter/night/r3.png",
+        "off": "assets/assets/props/large/supply_cart/winter/off/r3.png",
+        "normal": "assets/assets/props/large/supply_cart/winter/normal/r3.png",
+        "id": "assets/assets/props/large/supply_cart/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "small",
+      "look": "summer",
+      "turn": 0,
+      "w": 53,
+      "h": 38,
+      "pivot": [
+        25,
+        22
+      ],
+      "files": {
+        "shadow": "assets/assets/props/small/supply_cart/summer/shadow/r0.png",
+        "day": "assets/assets/props/small/supply_cart/summer/day/r0.png",
+        "night": "assets/assets/props/small/supply_cart/summer/night/r0.png",
+        "off": "assets/assets/props/small/supply_cart/summer/off/r0.png",
+        "normal": "assets/assets/props/small/supply_cart/summer/normal/r0.png",
+        "id": "assets/assets/props/small/supply_cart/summer/id/r0.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "small",
+      "look": "summer",
+      "turn": 1,
+      "w": 53,
+      "h": 38,
+      "pivot": [
+        25,
+        22
+      ],
+      "files": {
+        "shadow": "assets/assets/props/small/supply_cart/summer/shadow/r1.png",
+        "day": "assets/assets/props/small/supply_cart/summer/day/r1.png",
+        "night": "assets/assets/props/small/supply_cart/summer/night/r1.png",
+        "off": "assets/assets/props/small/supply_cart/summer/off/r1.png",
+        "normal": "assets/assets/props/small/supply_cart/summer/normal/r1.png",
+        "id": "assets/assets/props/small/supply_cart/summer/id/r1.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "small",
+      "look": "summer",
+      "turn": 2,
+      "w": 53,
+      "h": 38,
+      "pivot": [
+        25,
+        22
+      ],
+      "files": {
+        "shadow": "assets/assets/props/small/supply_cart/summer/shadow/r2.png",
+        "day": "assets/assets/props/small/supply_cart/summer/day/r2.png",
+        "night": "assets/assets/props/small/supply_cart/summer/night/r2.png",
+        "off": "assets/assets/props/small/supply_cart/summer/off/r2.png",
+        "normal": "assets/assets/props/small/supply_cart/summer/normal/r2.png",
+        "id": "assets/assets/props/small/supply_cart/summer/id/r2.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "small",
+      "look": "summer",
+      "turn": 3,
+      "w": 53,
+      "h": 38,
+      "pivot": [
+        25,
+        22
+      ],
+      "files": {
+        "shadow": "assets/assets/props/small/supply_cart/summer/shadow/r3.png",
+        "day": "assets/assets/props/small/supply_cart/summer/day/r3.png",
+        "night": "assets/assets/props/small/supply_cart/summer/night/r3.png",
+        "off": "assets/assets/props/small/supply_cart/summer/off/r3.png",
+        "normal": "assets/assets/props/small/supply_cart/summer/normal/r3.png",
+        "id": "assets/assets/props/small/supply_cart/summer/id/r3.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "small",
+      "look": "winter",
+      "turn": 0,
+      "w": 53,
+      "h": 38,
+      "pivot": [
+        25,
+        22
+      ],
+      "files": {
+        "shadow": "assets/assets/props/small/supply_cart/winter/shadow/r0.png",
+        "day": "assets/assets/props/small/supply_cart/winter/day/r0.png",
+        "night": "assets/assets/props/small/supply_cart/winter/night/r0.png",
+        "off": "assets/assets/props/small/supply_cart/winter/off/r0.png",
+        "normal": "assets/assets/props/small/supply_cart/winter/normal/r0.png",
+        "id": "assets/assets/props/small/supply_cart/winter/id/r0.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "small",
+      "look": "winter",
+      "turn": 1,
+      "w": 53,
+      "h": 38,
+      "pivot": [
+        25,
+        22
+      ],
+      "files": {
+        "shadow": "assets/assets/props/small/supply_cart/winter/shadow/r1.png",
+        "day": "assets/assets/props/small/supply_cart/winter/day/r1.png",
+        "night": "assets/assets/props/small/supply_cart/winter/night/r1.png",
+        "off": "assets/assets/props/small/supply_cart/winter/off/r1.png",
+        "normal": "assets/assets/props/small/supply_cart/winter/normal/r1.png",
+        "id": "assets/assets/props/small/supply_cart/winter/id/r1.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "small",
+      "look": "winter",
+      "turn": 2,
+      "w": 53,
+      "h": 38,
+      "pivot": [
+        25,
+        22
+      ],
+      "files": {
+        "shadow": "assets/assets/props/small/supply_cart/winter/shadow/r2.png",
+        "day": "assets/assets/props/small/supply_cart/winter/day/r2.png",
+        "night": "assets/assets/props/small/supply_cart/winter/night/r2.png",
+        "off": "assets/assets/props/small/supply_cart/winter/off/r2.png",
+        "normal": "assets/assets/props/small/supply_cart/winter/normal/r2.png",
+        "id": "assets/assets/props/small/supply_cart/winter/id/r2.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    },
+    {
+      "name": "supply_cart",
+      "category": "props",
+      "size": "small",
+      "look": "winter",
+      "turn": 3,
+      "w": 53,
+      "h": 38,
+      "pivot": [
+        25,
+        22
+      ],
+      "files": {
+        "shadow": "assets/assets/props/small/supply_cart/winter/shadow/r3.png",
+        "day": "assets/assets/props/small/supply_cart/winter/day/r3.png",
+        "night": "assets/assets/props/small/supply_cart/winter/night/r3.png",
+        "off": "assets/assets/props/small/supply_cart/winter/off/r3.png",
+        "normal": "assets/assets/props/small/supply_cart/winter/normal/r3.png",
+        "id": "assets/assets/props/small/supply_cart/winter/id/r3.png"
+      },
+      "footprint_cells": [
+        2,
+        2
+      ],
+      "geometry_bounds_metres": [
+        [
+          -1.11,
+          -2.8055,
+          0.0
+        ],
+        [
+          1.11,
+          1.15,
+          1.67
+        ]
+      ]
+    }
+  ]
+}

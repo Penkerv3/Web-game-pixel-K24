@@ -1,0 +1,898 @@
+[
+  {
+    "file": "animations/gif/windmill_large_summer_r0_day.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "summer",
+    "turn": 0,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      61,
+      102
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_summer_r0_night.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "summer",
+    "turn": 0,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      61,
+      102
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_winter_r0_day.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "winter",
+    "turn": 0,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      61,
+      102
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_winter_r0_night.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "winter",
+    "turn": 0,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      61,
+      102
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_summer_r1_day.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "summer",
+    "turn": 1,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      32,
+      102
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_summer_r1_night.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "summer",
+    "turn": 1,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      32,
+      102
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_winter_r1_day.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "winter",
+    "turn": 1,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      32,
+      102
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_winter_r1_night.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "winter",
+    "turn": 1,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      32,
+      102
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_summer_r2_day.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "summer",
+    "turn": 2,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      32,
+      118
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_summer_r2_night.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "summer",
+    "turn": 2,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      32,
+      118
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_winter_r2_day.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "winter",
+    "turn": 2,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      32,
+      118
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_winter_r2_night.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "winter",
+    "turn": 2,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      32,
+      118
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_summer_r3_day.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "summer",
+    "turn": 3,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      61,
+      118
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_summer_r3_night.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "summer",
+    "turn": 3,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      61,
+      118
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_winter_r3_day.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "winter",
+    "turn": 3,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      61,
+      118
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_large_winter_r3_night.gif",
+    "name": "windmill",
+    "size": "large",
+    "look": "winter",
+    "turn": 3,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      61,
+      118
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_summer_r0_day.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "summer",
+    "turn": 0,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      35,
+      55
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_summer_r0_night.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "summer",
+    "turn": 0,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      35,
+      55
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_winter_r0_day.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "winter",
+    "turn": 0,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      35,
+      55
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_winter_r0_night.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "winter",
+    "turn": 0,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      35,
+      55
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_summer_r1_day.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "summer",
+    "turn": 1,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      20,
+      55
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_summer_r1_night.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "summer",
+    "turn": 1,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      20,
+      55
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_winter_r1_day.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "winter",
+    "turn": 1,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      20,
+      55
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_winter_r1_night.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "winter",
+    "turn": 1,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      20,
+      55
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_summer_r2_day.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "summer",
+    "turn": 2,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      20,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_summer_r2_night.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "summer",
+    "turn": 2,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      20,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_winter_r2_day.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "winter",
+    "turn": 2,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      20,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_winter_r2_night.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "winter",
+    "turn": 2,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      20,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_summer_r3_day.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "summer",
+    "turn": 3,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      35,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_summer_r3_night.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "summer",
+    "turn": 3,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      35,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_winter_r3_day.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "winter",
+    "turn": 3,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      35,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/windmill_small_winter_r3_night.gif",
+    "name": "windmill",
+    "size": "small",
+    "look": "winter",
+    "turn": 3,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      35,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_summer_r0_day.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "summer",
+    "turn": 0,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      63,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_summer_r0_night.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "summer",
+    "turn": 0,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      63,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_winter_r0_day.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "winter",
+    "turn": 0,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      63,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_winter_r0_night.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "winter",
+    "turn": 0,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      63,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_summer_r1_day.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "summer",
+    "turn": 1,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      63,
+      119
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_summer_r1_night.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "summer",
+    "turn": 1,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      63,
+      119
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_winter_r1_day.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "winter",
+    "turn": 1,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      63,
+      119
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_winter_r1_night.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "winter",
+    "turn": 1,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      63,
+      119
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_summer_r2_day.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "summer",
+    "turn": 2,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      77,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_summer_r2_night.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "summer",
+    "turn": 2,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      77,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_winter_r2_day.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "winter",
+    "turn": 2,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      77,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_winter_r2_night.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "winter",
+    "turn": 2,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      77,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_summer_r3_day.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "summer",
+    "turn": 3,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      77,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_summer_r3_night.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "summer",
+    "turn": 3,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      77,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_winter_r3_day.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "winter",
+    "turn": 3,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      77,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_large_winter_r3_night.gif",
+    "name": "watermill",
+    "size": "large",
+    "look": "winter",
+    "turn": 3,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      77,
+      117
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_summer_r0_day.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "summer",
+    "turn": 0,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      36,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_summer_r0_night.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "summer",
+    "turn": 0,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      36,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_winter_r0_day.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "winter",
+    "turn": 0,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      36,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_winter_r0_night.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "winter",
+    "turn": 0,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      36,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_summer_r1_day.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "summer",
+    "turn": 1,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      36,
+      64
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_summer_r1_night.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "summer",
+    "turn": 1,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      36,
+      64
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_winter_r1_day.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "winter",
+    "turn": 1,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      36,
+      64
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_winter_r1_night.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "winter",
+    "turn": 1,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      36,
+      64
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_summer_r2_day.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "summer",
+    "turn": 2,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      43,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_summer_r2_night.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "summer",
+    "turn": 2,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      43,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_winter_r2_day.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "winter",
+    "turn": 2,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      43,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_winter_r2_night.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "winter",
+    "turn": 2,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      43,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_summer_r3_day.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "summer",
+    "turn": 3,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      43,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_summer_r3_night.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "summer",
+    "turn": 3,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      43,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_winter_r3_day.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "winter",
+    "turn": 3,
+    "mode": "day",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      43,
+      63
+    ]
+  },
+  {
+    "file": "animations/gif/watermill_small_winter_r3_night.gif",
+    "name": "watermill",
+    "size": "small",
+    "look": "winter",
+    "turn": 3,
+    "mode": "night",
+    "frames": 8,
+    "frame_ms": 120,
+    "pivot": [
+      43,
+      63
+    ]
+  }
+]
