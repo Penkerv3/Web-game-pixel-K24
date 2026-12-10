@@ -8,6 +8,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ROLES, STAGES, MONSTER_DEFS } from '../data/gameCatalog';
+import { WEATHERS, formatGameClock, getDayPhase, getWeatherMeta } from '../game/worldTimeWeather';
 
 const ROLE_LIST = Object.values(ROLES);
 const MONSTER_LIST = Object.values(MONSTER_DEFS);
@@ -24,6 +25,8 @@ export default function DevAdminPanel({
   onSafeExitBattle,
   onDevRoleChange,
   onDevFarmAction,
+  worldEnv,
+  onDevWorldEnv,
 }) {
   const [tab, setTab] = useState(inBattle ? 'battle' : 'farm');
   const [selectedStage, setSelectedStage] = useState(battleStageNumber || 1);
@@ -508,6 +511,81 @@ export default function DevAdminPanel({
             {/* ==================== TAB 3: TÀI KHOẢN, NÔNG TRẠI & RESET ==================== */}
             {tab === 'farm' && (
               <>
+                {worldEnv && onDevWorldEnv && (
+                  <section className="dev-card">
+                    <div className="dev-card-title">
+                      🕒 THỜI GIAN, NGÀY/ĐÊM & THỜI TIẾT
+                    </div>
+                    <div className="dev-answer-box" style={{ marginBottom: '0.45rem' }}>
+                      <div style={{ fontSize: '0.84rem', color: '#fde047', fontWeight: 700 }}>
+                        {getDayPhase(worldEnv.minutes).icon} NGÀY {worldEnv.day} • {formatGameClock(worldEnv.minutes)} ({getDayPhase(worldEnv.minutes).label})
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#bae6fd' }}>
+                        {getWeatherMeta(worldEnv.weather).icon} {getWeatherMeta(worldEnv.weather).name} • Tốc độ: <strong>{worldEnv.speed === 0 ? 'Tạm dừng' : `x${worldEnv.speed}`}</strong>
+                      </div>
+                    </div>
+
+                    <div className="dev-sub-label">Tua thời gian nhanh (Tốc độ đồng hồ):</div>
+                    <div className="dev-chip-row">
+                      {[
+                        { spd: 0,  label: '⏸️ Dừng' },
+                        { spd: 1,  label: '▶️ 1x' },
+                        { spd: 5,  label: '⏩ 5x' },
+                        { spd: 20, label: '⏩⏩ 20x' },
+                        { spd: 60, label: '🚀 60x' },
+                      ].map(opt => (
+                        <button
+                          key={opt.spd}
+                          type="button"
+                          className={`dev-chip ${(worldEnv.speed ?? 1) === opt.spd ? 'active' : ''}`}
+                          onClick={() => onDevWorldEnv('setSpeed', opt.spd)}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="dev-sub-label">Nhảy nhanh khung giờ:</div>
+                    <div className="dev-chip-row">
+                      <button type="button" className="dev-chip" onClick={() => onDevWorldEnv('setTime', 6 * 60 + 15)}>🌅 Bình minh</button>
+                      <button type="button" className="dev-chip" onClick={() => onDevWorldEnv('setTime', 12 * 60)}>☀️ Trưa</button>
+                      <button type="button" className="dev-chip" onClick={() => onDevWorldEnv('setTime', 17 * 60 + 30)}>🌇 Hoàng hôn</button>
+                      <button type="button" className="dev-chip" onClick={() => onDevWorldEnv('setTime', 21 * 60 + 30)}>🌙 Ban đêm</button>
+                      <button type="button" className="dev-chip" onClick={() => onDevWorldEnv('addDay')}>⏭️ +1 Ngày</button>
+                    </div>
+
+                    <div className="dev-sub-label">Thời tiết & Ngẫu nhiên tự động:</div>
+                    <div className="dev-chip-row">
+                      {WEATHERS.map(w => (
+                        <button
+                          key={w.id}
+                          type="button"
+                          className={`dev-chip ${worldEnv.weather === w.id ? 'active' : ''}`}
+                          onClick={() => onDevWorldEnv('setWeather', w.id)}
+                        >
+                          {w.icon} {w.name}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="dev-chip"
+                        onClick={() => onDevWorldEnv('randomWeather')}
+                        title="Đổi ngay sang thời tiết ngẫu nhiên theo xác suất tự nhiên"
+                      >
+                        🎲 Ngẫu nhiên
+                      </button>
+                      <button
+                        type="button"
+                        className={`dev-chip ${worldEnv.autoWeather !== false ? 'active' : ''}`}
+                        onClick={() => onDevWorldEnv('toggleAutoWeather')}
+                        title="Tự động đổi thời tiết ngẫu nhiên sau mỗi 3.5–6.5 giờ trong game"
+                      >
+                        {worldEnv.autoWeather !== false ? '🔄 Auto: BẬT' : '⏹️ Auto: TẮT'}
+                      </button>
+                    </div>
+                  </section>
+                )}
+
                 <section className="dev-card">
                   <div className="dev-card-title">⚔️ NHẢY NHANH VÀO MÀN CHIẾN ĐẤU</div>
                   <div className="dev-inline-row">

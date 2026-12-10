@@ -9,9 +9,13 @@ import { CROPS, ROLES, MONSTER_DEFS, heroSpritePath, getInventoryItemMeta } from
 import vocab100 from './data/vocab_100.json';
 import { wordFarmApi } from './services/wordFarmApi';
 import {
-  MAP_COLS, MAP_ROWS, INTERACT_ZONES, renderFarmCanvas, getAimTile,
+  MAP_COLS, MAP_ROWS, DEFAULT_SPAWN, INTERACT_ZONES, renderFarmCanvas, getAimTile,
   tileToPlotIndex, plotIndexToCenter, screenToFarmWorld, isFarmBlocked
 } from './game/farmCanvasEngine';
+import {
+  createInitialWorldEnv, advanceWorldEnv, formatGameClock,
+  getDayPhase, getWeatherMeta, jumpToNextTimePhase, rollNextWeather
+} from './game/worldTimeWeather';
 import { soundFx } from './game/soundFx';
 import AuthPixelModal from './components/AuthPixelModal';
 import BookCodexModal, { PixelBookIcon } from './components/BookCodexModal';
@@ -37,8 +41,10 @@ export default function App() {
   const battleControllerRef = useRef(null);
   const isDevAdminAccount = (snapshot?.username || '').toLowerCase() === 'thaihiep';
 
-  // Trạng thái nhân vật đi lại 60fps trên Nông Trại (xuất phát ngay sân trước Nhà Chính!)
-  const playerRef = useRef({ x: 12.6, y: 5.3, facing: 'south', moving: false });
+  // Trạng thái nhân vật đi lại 60fps trên Bản Đồ 3 Khu Vực (xuất phát ngay sân trước Nhà Chính!)
+  const playerRef = useRef({ x: DEFAULT_SPAWN.x, y: DEFAULT_SPAWN.y, facing: 'south', moving: false });
+  const worldEnvRef = useRef(createInitialWorldEnv());
+  const [hudEnv, setHudEnv] = useState(() => ({ day: 1, minutes: 8 * 60 + 30, weather: 'sunny', speed: 1, autoWeather: true }));
   const keysRef = useRef(new Set());
   const farmCanvasRef = useRef(null);
   const snapshotRef = useRef(snapshot);
@@ -49,10 +55,10 @@ export default function App() {
     wordFarmApi.restoreSession().then(s => {
       if (s) {
         setSnapshot(s);
-        const sx = s.posX >= 1 && s.posX <= MAP_COLS - 1 ? s.posX : 12.6;
-        const sy = s.posY >= 4 && s.posY <= MAP_ROWS - 1 ? s.posY : 5.3;
-        playerRef.current.x = isFarmBlocked(sx, sy) ? 12.6 : sx;
-        playerRef.current.y = isFarmBlocked(sx, sy) ? 5.3 : sy;
+        const sx = s.posX >= 1 && s.posX <= MAP_COLS - 1 ? s.posX : DEFAULT_SPAWN.x;
+        const sy = s.posY >= 2 && s.posY <= MAP_ROWS - 1 ? s.posY : DEFAULT_SPAWN.y;
+        playerRef.current.x = isFarmBlocked(sx, sy) ? DEFAULT_SPAWN.x : sx;
+        playerRef.current.y = isFarmBlocked(sx, sy) ? DEFAULT_SPAWN.y : sy;
         playerRef.current.facing = s.facing || 'south';
       }
       setBooting(false);
@@ -237,10 +243,17 @@ export default function App() {
     let rafId;
     let lastTs = performance.now();
     let lastSave = performance.now();
+    let lastClockSync = 0;
 
     const tick = (now) => {
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
+      advanceWorldEnv(worldEnvRef.current, dt, now);
+      if (now - lastClockSync > 250) {
+        lastClockSync = now;
+        const env = worldEnvRef.current;
+        setHudEnv({ day: env.day, minutes: Math.floor(env.minutes), weather: env.weather, speed: env.speed ?? 1, autoWeather: env.autoWeather !== false });
+      }
       const ks = keysRef.current;
       let dx = 0, dy = 0;
       if (ks.has('w') || ks.has('arrowup'))    dy -= 1;
@@ -251,9 +264,9 @@ export default function App() {
       const p = playerRef.current;
       if (dx !== 0 || dy !== 0) {
         const len = Math.hypot(dx, dy);
-        const speed = 5.0; // Tốc độ đi bộ chuẩn Stardew
+        const speed = 6.2; // Tốc độ đi bộ mượt qua 3 khu vực
         const nx = Math.max(0.8, Math.min(MAP_COLS - 0.8, p.x + (dx / len) * speed * dt));
-        const ny = Math.max(3.85, Math.min(MAP_ROWS - 0.7, p.y + (dy / len) * speed * dt));
+        const ny = Math.max(1.8, Math.min(MAP_ROWS - 0.7, p.y + (dy / len) * speed * dt));
         // Kiểm tra va chạm Ao nước & Vách đá (cho phép đi lên cầu tàu gỗ!)
         if (!isFarmBlocked(nx, ny)) { p.x = nx; p.y = ny; }
         else if (!isFarmBlocked(nx, p.y)) { p.x = nx; }
@@ -288,6 +301,7 @@ export default function App() {
           plots: snapshotRef.current.plots,
           role: snapshotRef.current.role,
           nearZone: findNearZone(),
+          worldEnv: worldEnvRef.current,
         }, now);
       }
       rafId = requestAnimationFrame(tick);
@@ -346,7 +360,7 @@ export default function App() {
       const distToZone = Math.hypot(p.x - clickedZone.x, p.y - clickedZone.y);
       if (distToZone > clickedZone.r + 0.3) {
         soundFx.hurt();
-        const zoneName = clickedZone.id === 'shop' ? 'Quầy Shop' : (clickedZone.id === 'house' ? 'Nhà Chính' : (clickedZone.id === 'chest' ? 'Rương Gỗ' : 'Cổng Hang'));
+        const zoneName = clickedZone.id === 'shop' ? 'Xe Bán Vật Phẩm' : (clickedZone.id === 'house' ? 'Nhà Chính' : (clickedZone.id === 'chest' ? 'Nhà Kho' : 'Cổng Hang'));
         setToast(`Bạn đang đứng quá xa! Hãy di chuyển lại sát ${zoneName} mới tương tác được.`);
         return;
       }
@@ -550,6 +564,40 @@ export default function App() {
             </button>
           </div>
 
+          {/* ĐỒNG HỒ NGÀY/ĐÊM & THỜI TIẾT (CHỈ HIỂN THỊ — ĐIỀU KHIỂN NẰM TRONG DEV TOOL [F9]) */}
+          {(() => {
+            const phase = getDayPhase(hudEnv.minutes);
+            const wMeta = getWeatherMeta(hudEnv.weather);
+            return (
+              <div
+                className="pixel-panel"
+                style={{
+                  position: 'absolute',
+                  top: '5.1rem',
+                  right: '0.85rem',
+                  padding: '0.36rem 0.62rem',
+                  zIndex: 24,
+                  minWidth: '9.8rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.18rem',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'var(--font-pixel-title)', fontSize: '0.72rem', gap: '0.4rem' }}>
+                  <span>{phase.icon} NGÀY {hudEnv.day}</span>
+                  <strong>
+                    {formatGameClock(hudEnv.minutes)}
+                    {hudEnv.speed === 0 ? ' ⏸️' : (hudEnv.speed > 1 ? ` ⏩x${hudEnv.speed}` : '')}
+                  </strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem', color: 'var(--ink-soft)' }}>
+                  <span>{phase.label}</span>
+                  <span>{wMeta.icon} {wMeta.name}</span>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* CUỐN SÁCH BÁCH KHOA GÓC DƯỚI-PHẢI NÔNG TRẠI (ĐỒNG BỘ 100% VỚI SÁCH TRONG TRẬN ĐẤU!) */}
           <button
             type="button"
@@ -560,12 +608,6 @@ export default function App() {
             <PixelBookIcon size="2.15rem" />
             <span>SÁCH [B]</span>
           </button>
-
-          {toast && (
-            <div className="pixel-panel" style={{ position: 'absolute', top: '4.6rem', left: '50%', transform: 'translateX(-50%)', padding: '0.28rem 0.85rem', fontSize: '1rem', zIndex: 30 }}>
-              {toast}
-            </div>
-          )}
 
           {/* KHUNG HỌC TỪ VỰNG MỀM MẠI KHI TRỒNG CÂY / THU HOẠCH / BẮT SÂU */}
           {farmVocabCard && (
@@ -797,6 +839,33 @@ export default function App() {
           onSafeExitBattle={handleDevSafeExitBattle}
           onDevRoleChange={handleDevRoleChange}
           onDevFarmAction={handleDevFarmAction}
+          worldEnv={hudEnv}
+          onDevWorldEnv={(action, val) => {
+            const env = worldEnvRef.current;
+            if (action === 'setSpeed') {
+              env.speed = Number(val);
+              env.paused = env.speed === 0;
+            } else if (action === 'setTime') {
+              env.minutes = Number(val);
+            } else if (action === 'nextPhase') {
+              jumpToNextTimePhase(env);
+            } else if (action === 'addDay') {
+              env.day += 1;
+              env.minutes = 6 * 60 + 15;
+              env.weather = rollNextWeather(env.weather);
+            } else if (action === 'setWeather') {
+              env.weather = val;
+              env.nextWeatherInMin = 240 + Math.floor(Math.random() * 180);
+              env.lightningAlpha = val === 'storm' ? 0.65 : 0;
+            } else if (action === 'randomWeather') {
+              env.weather = rollNextWeather(env.weather);
+              env.nextWeatherInMin = 210 + Math.floor(Math.random() * 210);
+              env.lightningAlpha = env.weather === 'storm' ? 0.65 : 0;
+            } else if (action === 'toggleAutoWeather') {
+              env.autoWeather = env.autoWeather === false ? true : false;
+            }
+            setHudEnv({ day: env.day, minutes: Math.floor(env.minutes), weather: env.weather, speed: env.speed ?? 1, autoWeather: env.autoWeather !== false });
+          }}
         />
       )}
     </div>
