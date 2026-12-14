@@ -21,6 +21,8 @@ public class WordFarmDbContext : DbContext
     public DbSet<UserVocabProgress> UserVocabProgress => Set<UserVocabProgress>();
     public DbSet<SeenMonster> SeenMonsters => Set<SeenMonster>();
     public DbSet<BattleSession> BattleSessions => Set<BattleSession>();
+    public DbSet<PlayerCloudState> PlayerCloudStates => Set<PlayerCloudState>();
+    public DbSet<ActiveSession> ActiveSessions => Set<ActiveSession>();
 
     protected override void OnModelCreating(ModelBuilder mb)
     {
@@ -45,6 +47,7 @@ public class WordFarmDbContext : DbContext
             e.Property(x => x.Token).HasColumnName("token").IsRequired();
             e.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
             e.Property(x => x.IsRevoked).HasColumnName("is_revoked");
+            e.Property(x => x.SessionId).HasColumnName("session_id");
         });
 
         // 3. hero_profiles
@@ -153,6 +156,32 @@ public class WordFarmDbContext : DbContext
             e.Property(x => x.ExpEarned).HasColumnName("exp_earned");
             e.Property(x => x.StartedAtUtc).HasColumnName("started_at_utc");
             e.Property(x => x.FinishedAtUtc).HasColumnName("finished_at_utc");
+        });
+
+        // 11. player_cloud_states (Full Cloud Save JSON + Optimistic Concurrency)
+        mb.Entity<PlayerCloudState>(e =>
+        {
+            e.ToTable("player_cloud_states");
+            e.HasKey(x => x.UserId);
+            e.Property(x => x.UserId).HasColumnName("user_id");
+            e.Property(x => x.StateVersion).HasColumnName("state_version");
+            e.Property(x => x.StateJson).HasColumnName("state_json");
+            e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
+        });
+
+        // 12. active_sessions (Single Active Session Enforcement)
+        mb.Entity<ActiveSession>(e =>
+        {
+            e.ToTable("active_sessions");
+            e.HasKey(x => x.UserId);
+            e.Property(x => x.UserId).HasColumnName("user_id");
+            e.Property(x => x.SessionId).HasColumnName("session_id");
+            e.Property(x => x.Username).HasColumnName("username").HasMaxLength(32);
+            e.Property(x => x.DeviceLabel).HasColumnName("device_label").HasMaxLength(128);
+            e.Property(x => x.IpAddress).HasColumnName("ip_address").HasMaxLength(64);
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            e.Property(x => x.LastHeartbeatUtc).HasColumnName("last_heartbeat_utc");
+            e.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
         });
     }
 }

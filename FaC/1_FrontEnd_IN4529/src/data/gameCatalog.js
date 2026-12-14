@@ -98,10 +98,54 @@ export const CROPS = [
 ];
 
 export const TOOL_ITEMS = {
-  'tool:hoe':    { id: 'tool:hoe',    kind: 'tool', label: 'Cuốc Đất',  shortTag: 'CUỐC', icon: '/assets/TemplateObject/RPG_Items_Tools/rpg_item_82.png' },
-  'tool:water':  { id: 'tool:water',  kind: 'tool', label: 'Bình Tưới', shortTag: 'TƯỚI', icon: '/assets/TemplateObject/RPG_Items_Tools/rpg_item_83.png' },
-  'tool:shovel': { id: 'tool:shovel', kind: 'tool', label: 'Xẻng Nhổ',  shortTag: 'XẺNG', icon: '/assets/TemplateObject/Icons/tool_shovel.png' },
+  'tool:hoe':    { id: 'tool:hoe',    kind: 'tool', label: 'Cuốc Đất',   shortTag: 'CUỐC', icon: '/assets/TemplateObject/RPG_Items_Tools/rpg_item_82.png' },
+  'tool:water':  { id: 'tool:water',  kind: 'tool', label: 'Bình Tưới',  shortTag: 'TƯỚI', icon: '/assets/TemplateObject/RPG_Items_Tools/rpg_item_83.png' },
+  'tool:shovel': { id: 'tool:shovel', kind: 'tool', label: 'Xẻng Nhổ',   shortTag: 'XẺNG', icon: '/assets/TemplateObject/Icons/tool_shovel.png' },
+  'tool:hammer': { id: 'tool:hammer', kind: 'tool', label: 'Búa Gỡ Đồ',  shortTag: 'BÚA',  icon: '/assets/TemplateObject/Icons/tool_hammer.png' },
 };
+
+// 26 Đồ Nội Thất & Trang Trí Bên Trong Nhà Chính (từ PackMoi/CozyInteriors, chuẩn tỷ lệ 16px*3 = 48px/ô!)
+export const HOUSE_DECOR_ITEMS = [
+  // Phòng Ngủ
+  { key: 'bed_double_red',    nameVi: 'Giường Đôi Đỏ',       category: 'Phòng Ngủ',   price: 120, w: 2, h: 2, drawW: 2, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/bed_double_red.png',    icon: '/assets/HouseDecor/bed_double_red.png' },
+  { key: 'bed_double_blue',   nameVi: 'Giường Đôi Xanh',     category: 'Phòng Ngủ',   price: 120, w: 2, h: 2, drawW: 2, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/bed_double_blue.png',   icon: '/assets/HouseDecor/bed_double_blue.png' },
+  { key: 'bed_canopy_purple', nameVi: 'Giường Màn Tím',      category: 'Phòng Ngủ',   price: 240, w: 2, h: 2, drawW: 2, drawH: 3, layer: 'floor', sprite: '/assets/HouseDecor/bed_canopy_purple.png', icon: '/assets/HouseDecor/bed_canopy_purple.png' },
+  { key: 'nightstand_lamp',   nameVi: 'Tủ Đầu Giường Đèn',   category: 'Phòng Ngủ',   price: 65,  w: 1, h: 1, drawW: 1, drawH: 1, layer: 'floor', sprite: '/assets/HouseDecor/nightstand_lamp.png',   icon: '/assets/HouseDecor/nightstand_lamp.png', glow: { color: 'rgba(255, 214, 120, 0.34)', radius: 85 } },
+  { key: 'wardrobe_oak',      nameVi: 'Tủ Quần Áo Gỗ Sồi',   category: 'Phòng Ngủ',   price: 140, w: 2, h: 1, drawW: 2, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/wardrobe_oak.png',      icon: '/assets/HouseDecor/wardrobe_oak.png' },
+  // Phòng Khách
+  { key: 'sofa_red',          nameVi: 'Ghế Sofa Đỏ',         category: 'Phòng Khách', price: 110, w: 2, h: 1, drawW: 2, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/sofa_red.png',          icon: '/assets/HouseDecor/sofa_red.png',
+    rotSprites: ['/assets/HouseDecor/sofa_red.png', '/assets/HouseDecor/sofa_red_up.png'], rotLabels: ['Quay Xuống', 'Quay Lên'] },
+  { key: 'sofa_blue',         nameVi: 'Ghế Sofa Xanh',       category: 'Phòng Khách', price: 110, w: 2, h: 1, drawW: 2, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/sofa_blue.png',         icon: '/assets/HouseDecor/sofa_blue.png',
+    rotSprites: ['/assets/HouseDecor/sofa_blue.png', '/assets/HouseDecor/sofa_blue_up.png'], rotLabels: ['Quay Xuống', 'Quay Lên'] },
+  { key: 'armchair_green',    nameVi: 'Ghế Bành Xanh',       category: 'Phòng Khách', price: 55,  w: 1, h: 1, drawW: 1, drawH: 1, layer: 'floor', sprite: '/assets/HouseDecor/armchair_green.png',    icon: '/assets/HouseDecor/armchair_green.png',
+    rotSprites: ['/assets/HouseDecor/armchair_green.png', '/assets/HouseDecor/armchair_green_right.png', '/assets/HouseDecor/armchair_green_up.png', '/assets/HouseDecor/armchair_green_left.png'], rotLabels: ['Xuống', 'Phải', 'Lên', 'Trái'] },
+  { key: 'table_oak_red',     nameVi: 'Bàn Ăn Khăn Đỏ',      category: 'Phòng Khách', price: 95,  w: 2, h: 2, drawW: 2, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/table_oak_red.png',     icon: '/assets/HouseDecor/table_oak_red.png' },
+  { key: 'table_round',       nameVi: 'Bàn Tròn Gỗ Sồi',     category: 'Phòng Khách', price: 90,  w: 2, h: 2, drawW: 2, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/table_round.png',       icon: '/assets/HouseDecor/table_round.png' },
+  { key: 'chair_oak',         nameVi: 'Ghế Gỗ Đệm Đỏ',       category: 'Phòng Khách', price: 40,  w: 1, h: 1, drawW: 1, drawH: 1, layer: 'floor', sprite: '/assets/HouseDecor/chair_oak.png',         icon: '/assets/HouseDecor/chair_oak.png',
+    rotSprites: ['/assets/HouseDecor/chair_oak.png', '/assets/HouseDecor/chair_oak_right.png', '/assets/HouseDecor/chair_oak_up.png', '/assets/HouseDecor/chair_oak_left.png'], rotLabels: ['Xuống', 'Phải', 'Lên', 'Trái'] },
+  // Thư Viện & Âm Nhạc
+  { key: 'bookshelf_tall',    nameVi: 'Kệ Sách Cao',         category: 'Thư Viện',    price: 150, w: 2, h: 1, drawW: 2, drawH: 3, layer: 'floor', sprite: '/assets/HouseDecor/bookshelf_tall.png',    icon: '/assets/HouseDecor/bookshelf_tall.png' },
+  { key: 'desk_oak',          nameVi: 'Bàn Học Gỗ Sồi',      category: 'Thư Viện',    price: 125, w: 2, h: 1, drawW: 2, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/desk_oak.png',          icon: '/assets/HouseDecor/desk_oak.png' },
+  { key: 'piano',             nameVi: 'Đàn Piano Cổ Điển',   category: 'Thư Viện',    price: 280, w: 2, h: 2, drawW: 2, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/piano.png',             icon: '/assets/HouseDecor/piano.png' },
+  // Ánh Sáng & Lò Sưởi (Có Animation + Phát Sáng Ấm Ban Đêm!)
+  { key: 'fireplace_brick',   nameVi: 'Lò Sưởi Gạch Ấm',     category: 'Ánh Sáng',    price: 320, w: 3, h: 1, drawW: 3, drawH: 3, layer: 'floor', sprite: '/assets/HouseDecor/fireplace_brick.png',   icon: '/assets/HouseDecor/fireplace_brick_icon.png',   frames: 6, frameW: 48, frameH: 48, fps: 8,  glow: { color: 'rgba(255, 168, 72, 0.42)',  radius: 175 } },
+  { key: 'floor_lamp',        nameVi: 'Đèn Đứng Phòng Khách', category: 'Ánh Sáng',   price: 85,  w: 1, h: 1, drawW: 1, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/floor_lamp.png',        icon: '/assets/HouseDecor/floor_lamp.png',             glow: { color: 'rgba(255, 224, 130, 0.36)', radius: 130 } },
+  { key: 'candelabra_gold',   nameVi: 'Chân Nến Vàng',       category: 'Ánh Sáng',    price: 130, w: 1, h: 1, drawW: 1, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/candelabra_gold.png',   icon: '/assets/HouseDecor/candelabra_gold_icon.png',   frames: 6, frameW: 16, frameH: 32, fps: 9,  glow: { color: 'rgba(255, 198, 96, 0.38)',  radius: 120 } },
+  // Cây Cảnh & Phép Thuật
+  { key: 'grandfather_clock', nameVi: 'Đồng Hồ Quả Lắc',     category: 'Trang Trí',   price: 180, w: 1, h: 1, drawW: 1, drawH: 3, layer: 'floor', sprite: '/assets/HouseDecor/grandfather_clock.png', icon: '/assets/HouseDecor/grandfather_clock_icon.png', frames: 4, frameW: 16, frameH: 48, fps: 4 },
+  { key: 'plant_fern',        nameVi: 'Chậu Cây Dương Xỉ',   category: 'Cây Cảnh',    price: 45,  w: 1, h: 1, drawW: 1, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/plant_fern.png',        icon: '/assets/HouseDecor/plant_fern.png' },
+  { key: 'plant_flowers',     nameVi: 'Chậu Hoa Nhỏ',        category: 'Cây Cảnh',    price: 35,  w: 1, h: 1, drawW: 1, drawH: 1, layer: 'floor', sprite: '/assets/HouseDecor/plant_flowers.png',     icon: '/assets/HouseDecor/plant_flowers.png' },
+  { key: 'cauldron_magic',    nameVi: 'Vạc Ma Thuật Sôi',    category: 'Phép Thuật',  price: 220, w: 2, h: 2, drawW: 2, drawH: 2, layer: 'floor', sprite: '/assets/HouseDecor/cauldron_magic.png',    icon: '/assets/HouseDecor/cauldron_magic_icon.png',    frames: 6, frameW: 32, frameH: 32, fps: 8,  glow: { color: 'rgba(134, 239, 172, 0.34)', radius: 130 } },
+  // Thảm Sàn (Đi lên được + Đặt bàn ghế lên trên được! Thảm chữ nhật xoay ngang/dọc 90°)
+  { key: 'rug_red',           nameVi: 'Thảm Đỏ Hoàng Gia',   category: 'Thảm Sàn',    price: 110, w: 4, h: 3, drawW: 4, drawH: 3, layer: 'rug',   rotate90: true, sprite: '/assets/HouseDecor/rug_red.png', icon: '/assets/HouseDecor/rug_red.png' },
+  { key: 'rug_blue_round',    nameVi: 'Thảm Tròn Xanh',      category: 'Thảm Sàn',    price: 75,  w: 2, h: 2, drawW: 2, drawH: 2, layer: 'rug',   sprite: '/assets/HouseDecor/rug_blue_round.png',    icon: '/assets/HouseDecor/rug_blue_round.png' },
+  // Treo Tường (Treo lên tường gỗ phía Bắc!)
+  { key: 'painting_castle',   nameVi: 'Tranh Lâu Đài',       category: 'Treo Tường',  price: 95,  w: 2, h: 1, drawW: 2, drawH: 1.5, layer: 'wall', sprite: '/assets/HouseDecor/painting_castle.png', icon: '/assets/HouseDecor/painting_castle.png' },
+  { key: 'painting_night',    nameVi: 'Tranh Đêm Sao',       category: 'Treo Tường',  price: 95,  w: 2, h: 1, drawW: 2, drawH: 1.5, layer: 'wall', sprite: '/assets/HouseDecor/painting_night.png',  icon: '/assets/HouseDecor/painting_night.png' },
+  { key: 'crossed_swords',    nameVi: 'Khiên & Kiếm Treo',   category: 'Treo Tường',  price: 135, w: 2, h: 1, drawW: 2, drawH: 2,   layer: 'wall', sprite: '/assets/HouseDecor/crossed_swords.png',  icon: '/assets/HouseDecor/crossed_swords.png' },
+];
+
+export const HOUSE_DECOR_MAP = Object.fromEntries(HOUSE_DECOR_ITEMS.map(d => [d.key, d]));
 
 /** Tra cứu thông tin hiển thị chuẩn cho mọi vật phẩm trong Hotbar 8 ô & Rương gỗ */
 export function getInventoryItemMeta(itemId) {
@@ -144,8 +188,250 @@ export function getInventoryItemMeta(itemId) {
       tier: it.tier, icon: it.icon, descEn: it.descEn,
     };
   }
+  if (itemId.startsWith('decor:')) {
+    const key = itemId.slice(6);
+    const d = HOUSE_DECOR_MAP[key];
+    if (!d) return null;
+    return {
+      id: itemId, kind: 'decor', decorKey: d.key,
+      plantable: false, battleFruit: false,
+      label: d.nameVi, nameEn: d.nameVi,
+      shortTag: d.layer === 'wall' ? 'TƯỜNG' : (d.layer === 'rug' ? 'THẢM' : 'NỘI THẤT'),
+      icon: d.icon, decor: d,
+    };
+  }
   return null;
 }
+
+// ----------------------------------------------------------------------------
+// 8 THÚ CƯNG ĐỒNG HÀNH (4 MÈO + 4 CHÓ) — ĐI THEO CHỦ & VÀO HANG HỖ TRỢ CHIẾN ĐẤU!
+// Sprite sheet 64x96 (4 cột x 6 hàng @ 16x16):
+//   row 0=walk_down, 1=walk_up, 2=walk_right, 3=walk_left, 4=idle, 5=sleep
+// ----------------------------------------------------------------------------
+// ----------------------------------------------------------------------------
+// HỆ THỐNG SƯU TẬP CỔ VẬT (20 MÓN • 4 BỘ SƯU TẬP • GACHA + RỚT HANG + TRƯNG BÀY)
+// ----------------------------------------------------------------------------
+export const COLLECTIBLE_RARITIES = {
+  common:    { id: 'common',    label: 'Thường',     color: '#94a3b8', bg: '#f1f5f9', border: '#64748b', glow: 'rgba(148, 163, 184, 0.35)', weight: 52, dupGold: 25 },
+  rare:      { id: 'rare',      label: 'Hiếm',       color: '#38bdf8', bg: '#e0f2fe', border: '#0284c7', glow: 'rgba(56, 189, 248, 0.45)',  weight: 28, dupGold: 45 },
+  epic:      { id: 'epic',      label: 'Sử Thi',     color: '#c084fc', bg: '#f3e8ff', border: '#9333ea', glow: 'rgba(192, 132, 252, 0.55)', weight: 14, dupGold: 75 },
+  legendary: { id: 'legendary', label: 'Huyền Thoại', color: '#f59e0b', bg: '#fef3c7', border: '#d97706', glow: 'rgba(250, 204, 21, 0.65)',  weight: 6,  dupGold: 130 },
+};
+
+export const COLLECTIBLE_SETS = [
+  {
+    id: 'crystals',
+    nameVi: '🔮 Tinh Thể Ma Thuật',
+    color: '#a855f7',
+    buffShort: '+6 giây mỗi lượt ghép từ trong Hang Động',
+    buffKey: 'extraSec',
+    buffValue: 6,
+  },
+  {
+    id: 'keepsakes',
+    nameVi: '🏆 Kỷ Vật Làng Cổ',
+    color: '#f59e0b',
+    buffShort: '+20% Vàng thưởng khi chiến thắng Hang Động',
+    buffKey: 'goldPct',
+    buffValue: 0.2,
+  },
+  {
+    id: 'relics',
+    nameVi: '🗝️ Cổ Thư & Chìa Khóa',
+    color: '#38bdf8',
+    buffShort: '+1 Khiên Thánh khởi đầu mỗi trận Hang Động',
+    buffKey: 'startShield',
+    buffValue: 1,
+  },
+  {
+    id: 'gourmet',
+    nameVi: '🧁 Ẩm Thực Đặc Sản Làng',
+    color: '#f472b6',
+    buffShort: '+1 HP tối đa cho Quả Nông Sản #1 khi vào Hang',
+    buffKey: 'firstCropHp',
+    buffValue: 1,
+  },
+];
+
+export const COLLECTIBLES = [
+  // Bộ 1: Tinh Thể Ma Thuật
+  { id: 'shard_blue',         setId: 'crystals',  rarity: 'common',    nameVi: 'Mảnh Pha Lê Lam',     icon: '/assets/Collectibles/shard_blue.png',         vocabWord: 'Crystal',   vocabMeaning: 'Pha lê, tinh thể',     lore: 'Mảnh tinh thể phát sáng dịu nhẹ nhặt được ở tầng nông Hang Động.' },
+  { id: 'shard_red',          setId: 'crystals',  rarity: 'common',    nameVi: 'Mảnh Pha Lê Đỏ',      icon: '/assets/Collectibles/shard_red.png',          vocabWord: 'Crimson',   vocabMeaning: 'Màu đỏ thẫm',          lore: 'Ấm nóng như tàn lửa cổ đại trong Đền Ma Thuật.' },
+  { id: 'cluster_green',      setId: 'crystals',  rarity: 'rare',      nameVi: 'Cụm Ngọc Lục Bảo',    icon: '/assets/Collectibles/cluster_green.png',      vocabWord: 'Emerald',   vocabMeaning: 'Ngọc lục bảo',         lore: 'Kết tinh năng lượng thiên nhiên của khu rừng nguyên sinh.' },
+  { id: 'crystal_orb',        setId: 'crystals',  rarity: 'epic',      nameVi: 'Quả Cầu Tiên Tri',    icon: '/assets/Collectibles/crystal_orb.png',        vocabWord: 'Prophecy',  vocabMeaning: 'Lời tiên tri',         lore: 'Đặt trên bệ vàng, giúp soi tỏ từ vựng ẩn giấu trong sương mù.' },
+  { id: 'floating_spellbook', setId: 'crystals',  rarity: 'legendary', nameVi: 'Sách Phép Lơ Lửng',   icon: '/assets/Collectibles/floating_spellbook.png', vocabWord: 'Grimoire',  vocabMeaning: 'Sách ma pháp cổ',      lore: 'Bảo vật tối thượng của Đền Cổ Ma Thuật, trang sách tự lật theo gió.' },
+  // Bộ 2: Kỷ Vật Làng Cổ
+  { id: 'seashell',           setId: 'keepsakes', rarity: 'common',    nameVi: 'Vỏ Sò Sông Cổ',       icon: '/assets/Collectibles/seashell.png',           vocabWord: 'Seashell',  vocabMeaning: 'Vỏ sò',                lore: 'Đưa lên tai sẽ nghe tiếng thác nước Làng Cổ rì rào.' },
+  { id: 'teddy_bear',         setId: 'keepsakes', rarity: 'common',    nameVi: 'Gấu Bông Cổ Điển',    icon: '/assets/Collectibles/teddy_bear.png',         vocabWord: 'Souvenir',  vocabMeaning: 'Quà lưu niệm',         lore: 'Chú gấu bông khâu tay ấm áp từ tiệm lưu niệm đầu làng.' },
+  { id: 'music_box',          setId: 'keepsakes', rarity: 'rare',      nameVi: 'Hộp Nhạc Làng Cổ',    icon: '/assets/Collectibles/music_box.png',          vocabWord: 'Lullaby',   vocabMeaning: 'Khúc hát ru',          lore: 'Do nhạc công Tuấn Anh lên dây cót, vang lên giai điệu êm đềm.' },
+  { id: 'snow_globe',         setId: 'keepsakes', rarity: 'epic',      nameVi: 'Quả Cầu Tuyết',       icon: '/assets/Collectibles/snow_globe.png',         vocabWord: 'Blizzard',  vocabMeaning: 'Bão tuyết',            lore: 'Lắc nhẹ sẽ thấy bông tuyết rơi phủ kín ngôi làng tí hon bên trong.' },
+  { id: 'golden_trophy',      setId: 'keepsakes', rarity: 'legendary', nameVi: 'Cúp Vàng Vinh Quang', icon: '/assets/Collectibles/golden_trophy.png',      vocabWord: 'Champion',  vocabMeaning: 'Nhà vô địch',          lore: 'Phần thưởng cao quý nhất dành cho bậc thầy từ vựng của thung lũng.' },
+  // Bộ 3: Cổ Thư & Chìa Khóa Hang
+  { id: 'key_brass',          setId: 'relics',    rarity: 'common',    nameVi: 'Chìa Khóa Đồng Cổ',   icon: '/assets/Collectibles/key_brass.png',          vocabWord: 'Padlock',   vocabMeaning: 'Ổ khóa',               lore: 'Chiếc chìa đồng nhuốm màu thời gian từng mở rương kho báu cũ.' },
+  { id: 'key_gem_blue',       setId: 'relics',    rarity: 'common',    nameVi: 'Chìa Ngọc Lam',       icon: '/assets/Collectibles/key_gem_blue.png',       vocabWord: 'Sapphire',  vocabMeaning: 'Đá ngọc bích xanh',    lore: 'Nạm viên ngọc lam mát lạnh ở chuôi chìa.' },
+  { id: 'map_scroll',         setId: 'relics',    rarity: 'rare',      nameVi: 'Bản Đồ Kho Báu',      icon: '/assets/Collectibles/map_scroll.png',         vocabWord: 'Compass',   vocabMeaning: 'La bàn',               lore: 'Ghi chép lối đi bí mật giữa Nông Trại, Làng Cổ và Hang Sâu.' },
+  { id: 'diary_locked',       setId: 'relics',    rarity: 'epic',      nameVi: 'Nhật Ký Cổ Khóa',     icon: '/assets/Collectibles/diary_locked.png',       vocabWord: 'Chronicle', vocabMeaning: 'Biên niên sử',         lore: 'Cuốn nhật ký của trưởng làng đời đầu ghi lại truyền thuyết Rồng Đá.' },
+  { id: 'rune_tablet',        setId: 'relics',    rarity: 'legendary', nameVi: 'Bia Cổ Ngữ Bay',      icon: '/assets/Collectibles/rune_tablet.png',        vocabWord: 'Artifact',  vocabMeaning: 'Cổ vật khảo cổ',       lore: 'Phiến đá khắc cổ ngữ phát ánh kim, bảo hộ chủ nhân khỏi sát thương.' },
+  // Bộ 4: Ẩm Thực Đặc Sản Làng
+  { id: 'boba_matcha',        setId: 'gourmet',   rarity: 'common',    nameVi: 'Trà Sữa Matcha',      icon: '/assets/Collectibles/boba_matcha.png',        vocabWord: 'Beverage',  vocabMeaning: 'Đồ uống, thức uống',   lore: 'Món bán chạy nhất Quán Cà Phê của Phú Trình mỗi buổi trưa.' },
+  { id: 'boba_taro',          setId: 'gourmet',   rarity: 'common',    nameVi: 'Trà Sữa Khoai Môn',   icon: '/assets/Collectibles/boba_taro.png',          vocabWord: 'Velvet',    vocabMeaning: 'Mịn màng như nhung',   lore: 'Vị béo thơm màu tím mộng mơ được cả Làng Cổ yêu thích.' },
+  { id: 'cake_strawberry',    setId: 'gourmet',   rarity: 'rare',      nameVi: 'Bánh Kem Dâu Tây',    icon: '/assets/Collectibles/cake_strawberry.png',    vocabWord: 'Dessert',   vocabMeaning: 'Món tráng miệng',      lore: 'Nướng bởi tiệm bánh Bảo Khanh bằng dâu tươi hái sáng sớm.' },
+  { id: 'cake_redvelvet',     setId: 'gourmet',   rarity: 'epic',      nameVi: 'Bánh Red Velvet',     icon: '/assets/Collectibles/cake_redvelvet.png',     vocabWord: 'Delicacy',  vocabMeaning: 'Mỹ vị, đặc sản',       lore: 'Chiếc bánh thượng hạng chỉ ra lò vào những dịp lễ hội Làng Cổ.' },
+  { id: 'cheese_blue',        setId: 'gourmet',   rarity: 'legendary', nameVi: 'Phô Mai Hoàng Gia',   icon: '/assets/Collectibles/cheese_blue.png',        vocabWord: 'Banquet',   vocabMeaning: 'Đại tiệc',             lore: 'Phô mai ủ lâu năm quý hiếm giúp tăng cường sinh lực dồi dào.' },
+];
+
+export const COLLECTIBLE_MAP = Object.fromEntries(COLLECTIBLES.map(c => [c.id, c]));
+
+/** Tính tổng các Buff vĩnh viễn đang kích hoạt từ những Bộ Sưu Tập đã hoàn thành đủ 5/5 món */
+export function getCollectionBonuses(collectiblesObj = {}) {
+  const owned = collectiblesObj || {};
+  const completedSetIds = [];
+  const bonuses = { extraSec: 0, goldPct: 0, startShield: 0, firstCropHp: 0, completedSetIds, ownedUnique: 0, total: COLLECTIBLES.length };
+  for (const c of COLLECTIBLES) {
+    if ((owned[c.id] || 0) > 0) bonuses.ownedUnique += 1;
+  }
+  for (const set of COLLECTIBLE_SETS) {
+    const items = COLLECTIBLES.filter(c => c.setId === set.id);
+    if (items.length > 0 && items.every(c => (owned[c.id] || 0) > 0)) {
+      completedSetIds.push(set.id);
+      bonuses[set.buffKey] = (bonuses[set.buffKey] || 0) + set.buffValue;
+    }
+  }
+  return bonuses;
+}
+
+export const PETS = [
+  {
+    id: 'cat_orange',
+    species: 'cat',
+    nameVi: 'Mèo Cam Mochi',
+    title: 'Mèo Cào Nhanh Nhẹn',
+    price: 0,
+    accent: '#f97316',
+    sheet: '/assets/Pets/cat_orange_sheet.png',
+    icon: '/assets/Pets/cat_orange_icon.png',
+    cry: 'Meow~ ♥',
+    cooldown: 3,
+    skillName: 'Cào Liên Hoàn',
+    passiveShort: 'Mỗi Combo chẵn (x2, x4...) lao lên cào mục tiêu gây thêm +1 DMG xuyên né.',
+    activeShort: 'Lao tới cào 2 nhát gây -2 DMG vào mục tiêu (Hồi 3 lượt).',
+    vfxKey: 'double_slash',
+  },
+  {
+    id: 'dog_tan',
+    species: 'dog',
+    nameVi: 'Cún Vàng Milo',
+    title: 'Cún Y Tá Tận Tâm',
+    price: 200,
+    accent: '#eab308',
+    sheet: '/assets/Pets/dog_tan_sheet.png',
+    icon: '/assets/Pets/dog_tan_icon.png',
+    cry: 'Gâu gâu! ♥',
+    cooldown: 3,
+    skillName: 'Sủa Hồi Phục',
+    passiveShort: 'Mỗi 2 từ đúng liên tiếp tự hồi +1 HP cho quả nông sản bị thương.',
+    activeShort: 'Hồi ngay +2 HP & giải sạch Độc/Thiêu Đốt cho chủ (Hồi 3 lượt).',
+    vfxKey: 'heal_aoe',
+  },
+  {
+    id: 'cat_white',
+    species: 'cat',
+    nameVi: 'Mèo Trắng Bông',
+    title: 'Mèo Đồng Hồ Thông Thái',
+    price: 300,
+    accent: '#e2e8f0',
+    sheet: '/assets/Pets/cat_white_sheet.png',
+    icon: '/assets/Pets/cat_white_icon.png',
+    cry: 'Mew~ ♪',
+    cooldown: 3,
+    skillName: 'Ngưng Đọng Thời Gian',
+    passiveShort: 'Tự động cộng thêm +8 giây suy nghĩ cho mỗi lượt ghép từ trong Hang.',
+    activeShort: 'Đóng băng đồng hồ lượt hiện tại & mở gợi ý nghĩa Tiếng Việt (Hồi 3 lượt).',
+    vfxKey: 'snowflake_burst',
+  },
+  {
+    id: 'dog_brown',
+    species: 'dog',
+    nameVi: 'Cún Nâu Rex',
+    title: 'Cún Hộ Vệ Trung Thành',
+    price: 350,
+    accent: '#b45309',
+    sheet: '/assets/Pets/dog_brown_sheet.png',
+    icon: '/assets/Pets/dog_brown_icon.png',
+    cry: 'Gâu! 🛡️',
+    cooldown: 3,
+    skillName: 'Khiên Trung Thành',
+    passiveShort: 'Khởi đầu mỗi đợt quái tặng chủ +1 Khiên Thánh đỡ 100% sát thương.',
+    activeShort: 'Dựng ngay +1 Khiên Thánh & làm chậm mục tiêu +1 lượt (Hồi 3 lượt).',
+    vfxKey: 'shield_block',
+  },
+  {
+    id: 'cat_grey',
+    species: 'cat',
+    nameVi: 'Mèo Xám Luna',
+    title: 'Mèo Chiêu Tài May Mắn',
+    price: 400,
+    accent: '#94a3b8',
+    sheet: '/assets/Pets/cat_grey_sheet.png',
+    icon: '/assets/Pets/cat_grey_icon.png',
+    cry: 'Nyaa~ 💰',
+    cooldown: 3,
+    skillName: 'Bắt Chuột Vàng',
+    passiveShort: 'Tăng +35% Vàng thưởng khi thắng màn trong Hang Động.',
+    activeShort: 'Lao tới cào -1 DMG vào mục tiêu & nhặt ngay +35G (Hồi 3 lượt).',
+    vfxKey: 'coin_spin',
+  },
+  {
+    id: 'dog_white',
+    species: 'dog',
+    nameVi: 'Cún Tuyết Shiro',
+    title: 'Cún Băng Giá Bắc Cực',
+    price: 450,
+    accent: '#38bdf8',
+    sheet: '/assets/Pets/dog_white_sheet.png',
+    icon: '/assets/Pets/dog_white_icon.png',
+    cry: 'Gâu~ ❄️',
+    cooldown: 3,
+    skillName: 'Hơi Thở Băng Giá',
+    passiveShort: 'Mỗi Combo chẵn phóng băng làm chậm mục tiêu thêm +1 lượt.',
+    activeShort: 'Gây -1 DMG & Đóng Băng (+1 lượt chậm) TOÀN BỘ quái (Hồi 3 lượt).',
+    vfxKey: 'ice_shatter',
+  },
+  {
+    id: 'cat_black',
+    species: 'cat',
+    nameVi: 'Mèo Đen Kuro',
+    title: 'Mèo Sát Thủ Bóng Đêm',
+    price: 550,
+    accent: '#a855f7',
+    sheet: '/assets/Pets/cat_black_sheet.png',
+    icon: '/assets/Pets/cat_black_icon.png',
+    cry: 'Purr... ⚡',
+    cooldown: 3,
+    skillName: 'Vuốt Xuyên Giáp',
+    passiveShort: 'Tăng +25% tỷ lệ Chí Mạng (x2 DMG) cho mọi đòn đánh của chủ nhân.',
+    activeShort: 'Phá sạch Giáp mục tiêu & gây -2 DMG xuyên kết giới (Hồi 3 lượt).',
+    vfxKey: 'lightning_violet',
+  },
+  {
+    id: 'dog_black',
+    species: 'dog',
+    nameVi: 'Hắc Khuyển Shadow',
+    title: 'Chiến Khuyển Hắc Ám',
+    price: 650,
+    accent: '#ef4444',
+    sheet: '/assets/Pets/dog_black_sheet.png',
+    icon: '/assets/Pets/dog_black_icon.png',
+    cry: 'Grừừ! 🔥',
+    cooldown: 4,
+    skillName: 'Xé Toạc Bóng Đêm',
+    passiveShort: 'Mỗi Combo chia hết cho 3 gây thêm -1 DMG lan lên TOÀN BỘ quái.',
+    activeShort: 'Lao quét bóng tối gây -2 DMG lên TẤT CẢ quái trên sân (Hồi 4 lượt).',
+    vfxKey: 'plasma_explosion',
+  },
+];
+
+export const PET_MAP = Object.fromEntries(PETS.map(p => [p.id, p]));
 
 export const ROLES = {
   Farmer: {
@@ -218,6 +504,115 @@ export const ROLES = {
     skillShort: 'Sóng âm tầm xa. Độc quyền +10s mỗi lượt, mở nghĩa VN từ Combo x1 & +25% EXP.',
     vfxKey: 'arcane_missiles_pink',
   },
+  Gundam: {
+    id: 'Gundam', nameVi: 'Cơ Giáp Gundam', folder: 'Gundam/Gundam', price: 750,
+    attackStyle: 'ranged',
+    banned: [], favorite: 'potato',
+    skillShort: 'Súng Beam tầm xa xuyên Taunt/Bay. Combo chẵn: chém Đao Beam +1 DMG xuyên Giáp & +1 Khiên Năng Lượng!',
+    vfxKey: 'arcane_beam_blue',
+  },
+};
+
+export const ROLE_ULTIMATES = {
+  Farmer: {
+    domainTitle: 'HOÀNG KIM ĐỒNG LÚA',
+    skillName: 'Mùa Màng Bội Thu',
+    sealChar: '豐',
+    style: 'golden',
+    bgTop: '#2c1e07', bgBot: '#573b0c', accent: '#facc15', inkColor: '#fef08a',
+    desc: 'Hồi +2 HP, vá Bù Nhìn (+2) & quét -2 DMG toàn sân!',
+    banter: 'Ruộng vườn ta tự tay cày cuốc — đừng hòng phá hoại!',
+  },
+  Ranger: {
+    domainTitle: 'RỪNG TIỄN NGÀN SAO',
+    skillName: 'Mưa Tên Xuyên Thấu',
+    sealChar: '箭',
+    style: 'starlight',
+    bgTop: '#071f1a', bgBot: '#103b31', accent: '#4ade80', inkColor: '#bbf7d0',
+    desc: 'Bắn -3 DMG xuyên Taunt/Bay vào mục tiêu & -1 DMG toàn bộ quái khác!',
+    banter: 'Mũi tên ta đã khóa mục tiêu — không gì thoát nổi!',
+  },
+  Assassin: {
+    domainTitle: 'HƯ KHÔNG ẢNH SÁT',
+    skillName: 'Ảnh Bộ Liên Trảm',
+    sealChar: '斬',
+    style: 'void_crimson',
+    bgTop: '#09070d', bgBot: '#210a1a', accent: '#f43f5e', inkColor: '#fda4af',
+    desc: 'Liên trảm -4 DMG xuyên Kết Giới vào mục tiêu & tặng +1 Khiên né đòn!',
+    banter: 'Chỉ cần một chớp mắt là đủ kết liễu ngươi rồi!',
+  },
+  Paladin: {
+    domainTitle: 'THÁNH ĐIỆN QUANG MINH',
+    skillName: 'Pháo Đài Ánh Sáng',
+    sealChar: '盾',
+    style: 'holy_gold',
+    bgTop: '#1e1909', bgBot: '#3d3010', accent: '#fde047', inkColor: '#fef9c3',
+    desc: 'Dựng +2 Khiên Thánh, bật Phản Gai 2 lượt & quét -2 DMG toàn sân!',
+    banter: 'Ánh sáng công lý sẽ che chở đồng đội ta!',
+  },
+  Mage: {
+    domainTitle: 'HỌA QUYỂN THỦY MẶC',
+    skillName: 'Ngũ Hành Phong Ấn',
+    sealChar: '封',
+    style: 'ink_scroll',
+    bgTop: '#e7dfd0', bgBot: '#cfc2ab', accent: '#b91c1c', inkColor: '#1c1917',
+    desc: 'Khai triển Họa Quyển Thủy Mặc: -3 DMG toàn sân + Thiêu Đốt & Đóng Băng +1L!',
+    banter: 'Mở họa quyển — hãy chiêm ngưỡng ngũ hành đạo pháp!',
+  },
+  Trapper: {
+    domainTitle: 'THIÊN LA ĐỊA VÕNG',
+    skillName: 'Bẫy Sập Toàn Diện',
+    sealChar: '縛',
+    style: 'emerald_net',
+    bgTop: '#0b1e12', bgBot: '#163822', accent: '#22c55e', inkColor: '#86efac',
+    desc: 'Phá Taunt/Bay, Choáng +2L (+1L Boss) toàn bộ quái & -2 DMG toàn sân!',
+    banter: 'Bước vào bẫy của ta rồi thì đừng mong chạy thoát!',
+  },
+  Alchemist: {
+    domainTitle: 'VẠC ĐỘC HUYỀN VỰC',
+    skillName: 'Đại Hồng Thủy Axit',
+    sealChar: '蝕',
+    style: 'toxic_mist',
+    bgTop: '#081c10', bgBot: '#153b20', accent: '#84cc16', inkColor: '#d9f99d',
+    desc: 'Gắn Axit vĩnh viễn toàn sân & nổ -2 DMG (-3 DMG nếu quái đã dính Axit)!',
+    banter: 'Mẻ thuốc mới vừa sôi — để ta thử lên các ngươi!',
+  },
+  Cleric: {
+    domainTitle: 'THIÊN ĐƯỜNG THÁNH QUANG',
+    skillName: 'Thánh Quang Cứu Rỗi',
+    sealChar: '光',
+    style: 'celestial',
+    bgTop: '#1c1a2e', bgBot: '#362e54', accent: '#fef08a', inkColor: '#ffffff',
+    desc: 'Giải sạch bùa xấu, hồi +3 HP, +2L Miễn Nhiễm & quét -2 DMG toàn sân!',
+    banter: 'Thánh quang soi rọi — bóng tối sẽ tan biến ngay thôi!',
+  },
+  Blacksmith: {
+    domainTitle: 'LÒ RÈN HỎA NGỤC',
+    skillName: 'Thiên Lôi Rèn Búa',
+    sealChar: '破',
+    style: 'forge_ember',
+    bgTop: '#1f0c07', bgBot: '#45160c', accent: '#fb923c', inkColor: '#fed7aa',
+    desc: 'Đập vỡ sạch 100% Giáp toàn sân & gây -3 DMG xuyên Kết Giới toàn sân!',
+    banter: 'Giáp cứng mấy gặp búa rèn của ta cũng vỡ vụn!',
+  },
+  Bard: {
+    domainTitle: 'NGÂN HÀ GIAI ĐIỆU',
+    skillName: 'Khúc Khải Hoàn',
+    sealChar: '樂',
+    style: 'nebula_song',
+    bgTop: '#1c0d29', bgBot: '#3b1554', accent: '#f472b6', inkColor: '#fbcfe8',
+    desc: 'Đóng băng đồng hồ, mở nghĩa VN, hồi +1 HP, -2L hồi chiêu Pet & -2 DMG toàn sân!',
+    banter: 'Lắng nghe khúc nhạc kết liễu của ta đi nào!',
+  },
+  Gundam: {
+    domainTitle: 'KHÔNG GIAN NEWTYPE',
+    skillName: 'Newtype Overdrive • Beam Cannon',
+    sealChar: '機',
+    style: 'newtype_cyan',
+    bgTop: '#04122b', bgBot: '#0c2d5e', accent: '#38bdf8', inkColor: '#e0f2fe',
+    desc: 'Kích hoạt Newtype: Dựng +1 Khiên Năng Lượng, phá sạch Giáp toàn sân & xả Pháo Beam -3 DMG toàn bộ quái!',
+    banter: 'Hệ thống cơ giáp kích hoạt 100% — Đao Beam & Súng Beam sẵn sàng!',
+  },
 };
 
 export const heroSpritePath = (roleId, dir = 'south-east') => {
@@ -273,8 +668,10 @@ export const EFFECT_GUIDE = [
       { kind: 'role', id: 'Blacksmith', note: 'Combo chẵn (+1 Khiên)' },
       { kind: 'item', id: 'turtle_shell_shield', note: '+2 Khiên' },
       { kind: 'monster', id: 'slime-golden-hour', note: '1 Giáp' },
+      { kind: 'monster', id: 'slime-arcane-violet', note: '1 Giáp Ma Pháp' },
       { kind: 'monster', id: 'cave_mimic', note: '1 Giáp (+40G)' },
       { kind: 'monster', id: 'crystal_golem', note: '2 Giáp Pha Lê' },
+      { kind: 'monster', id: 'durian_king', note: '2 Giáp Gai (+55G)' },
       { kind: 'monster', id: 'stone_dragon_boss', note: 'Giáp 70%/35% HP' },
     ],
   },
@@ -364,6 +761,8 @@ export const EFFECT_GUIDE = [
       { kind: 'item', id: 'iron_thorn_ring', note: 'Phản 2 DMG (2T)' },
       { kind: 'monster', id: 'jellyfish', note: 'Phản 1 DMG' },
       { kind: 'monster', id: 'jellyfish-glacial-blue', note: 'Phản 1 DMG' },
+      { kind: 'monster', id: 'aloe_vera_creature', note: 'Gai Nha Đam' },
+      { kind: 'monster', id: 'durian_king', note: 'Vỏ Gai Phản 1 DMG' },
     ],
   },
   {
@@ -428,6 +827,7 @@ export const EFFECT_GUIDE = [
       { kind: 'monster', id: 'ghost-glacial-blue', note: '-10s' },
       { kind: 'monster', id: 'jellyfish-glacial-blue', note: '-10s' },
       { kind: 'monster', id: 'flying-skull-glacial-blue', note: '-10s' },
+      { kind: 'monster', id: 'taro_spiral_monster', note: 'Xoáy -10s' },
     ],
   },
   {
@@ -466,6 +866,7 @@ export const EFFECT_GUIDE = [
     sources: [
       { kind: 'monster', id: 'eyeball', note: 'Bắn laser làm mờ' },
       { kind: 'monster', id: 'illusion_moth', note: 'Rắc phấn làm mờ' },
+      { kind: 'monster', id: 'mango_butterfly', note: 'Phấn xoài mờ gợi ý' },
       { kind: 'monster', id: 'crystal_golem', note: 'Phản chiếu làm mờ' },
     ],
   },
@@ -478,6 +879,8 @@ export const EFFECT_GUIDE = [
       { kind: 'monster', id: 'illusion_moth', note: 'Phấn ảo giác ẩn chữ' },
       { kind: 'monster', id: 'spore_mushroom', note: 'Bào tử ẩn chữ' },
       { kind: 'monster', id: 'flying-skull-arcane-violet', note: 'Ẩn 1 chữ cái' },
+      { kind: 'monster', id: 'slime-arcane-violet', note: 'Slime Tím ẩn chữ' },
+      { kind: 'monster', id: 'taro_spiral_monster', note: 'Thôi miên ẩn chữ' },
     ],
   },
   {
@@ -582,6 +985,7 @@ export const EFFECT_GUIDE = [
     desc: 'Sóng âm từ Dơi làm xáo trộn lại toàn bộ khay chữ cái tiếng Anh giữa lượt!',
     sources: [
       { kind: 'monster', id: 'echo_bat', note: 'Hú xáo khay chữ' },
+      { kind: 'monster', id: 'mango_butterfly', note: 'Bay xáo khay chữ' },
     ],
   },
   {
@@ -664,7 +1068,7 @@ export function getMonsterRewards(mobOrCode) {
   return { gold: baseGold + bonusGold, baseGold, bonusGold, exp, tier };
 }
 
-// Danh mục 32 Chủng tộc Quái & Biến thể Màu — ĐÃ SẮP XẾP THEO 5 CẤP QUÁI (Cấp 1 -> Cấp 5)!
+// Danh mục 38 Chủng tộc Quái & Biến thể Màu — ĐÃ SẮP XẾP THEO 5 CẤP QUÁI (Cấp 1 -> Cấp 5)!
 // attackStyle: 'melee' (lao áp sát Hero tung đòn rồi bật về) | 'ranged' (đứng xa tụ lực & phóng đạn/tia/phép!)
 export const MONSTER_DEFS = {
   // === CẤP 1: THƯỜNG (+10G • +6 EXP) ===
@@ -675,6 +1079,7 @@ export const MONSTER_DEFS = {
   wisp:                 { code: 'wisp',                 rank: 1, name: 'Đom Đóm Hồi Sinh',  hp: 2, timer: 2, dmg: 0, attackStyle: 'ranged', healer: true, img: '/assets/Monster2D/Wisp/wisp.png',            json: '/assets/Monster2D/Wisp/wisp.json',                   vfx: 'arcane_missiles_gold', impactVfx: 'heal_aoe', skill: 'Bắn cầu ánh sáng hồi +1 HP cho đồng minh bị thương nặng nhất.', counter: 'Bắn tỉa hạ Đom Đóm đầu tiên!' },
   'slime-glacial-blue': { code: 'slime-glacial-blue',   rank: 1, name: 'Slime Băng',        hp: 3, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 36, img: '/assets/Monster2D/Slime/slime-glacial-blue.png',    json: '/assets/Monster2D/Slime/slime-glacial-blue.json',    vfx: 'frost_nova_blue',    impactVfx: 'snowflake_burst', cutSec: 5, skill: 'Nhảy húc băng gây 1 DMG & cắt 5s lượt kế.', counter: 'Dùng Espresso Shot hoặc kết liễu nhanh.' },
   goblin_thief:         { code: 'goblin_thief',         rank: 1, name: 'Goblin Trộm Vàng',  hp: 3, timer: 1, dmg: 1, attackStyle: 'melee',  hopArc: 32, goldBonus: 25, img: '/assets/Monster2D/Goblin/goblin_thief.png', json: '/assets/Monster2D/Goblin/goblin_thief.json', vfx: 'sword_slash_green', impactVfx: 'coin_spin', skill: 'Lao tới đánh cực nhanh mỗi lượt (⏱️ 1) — hạ gục rơi thưởng thêm +25G!', counter: 'Hạ sớm trong 1–2 lượt hoặc bật Gai Phản / Khiên Thánh.' },
+  chestnut_squirrel:    { code: 'chestnut_squirrel',    rank: 1, name: 'Sóc Hạt Dẻ',        hp: 2, timer: 1, dmg: 1, attackStyle: 'melee',  hopArc: 44, goldBonus: 18, img: '/assets/Monster2D/chestnut_squirrel_monster_32x32.png', vfx: 'sword_slash_green', impactVfx: 'coin_spin', skill: 'Bật nhảy thoăn thoắt đánh mỗi lượt (⏱️ 1) — hạ gục rơi thưởng thêm +18G!', counter: 'Hạ nhanh trong 1–2 lượt để gom Vàng thưởng.' },
 
   // === CẤP 2: TINH ANH (+22G • +14 EXP) ===
   ghost:                { code: 'ghost',                rank: 2, name: 'Bóng Ma Hang',      hp: 2, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 8,  trailColor: 'rgba(148,163,184,0.45)', stealth: true, img: '/assets/Monster2D/Ghost/ghost.png',          json: '/assets/Monster2D/Ghost/ghost.json',                 vfx: 'smoke_bomb',         impactVfx: 'double_slash', skill: 'Lướt tàng hình áp sát (không chọn được khi ⏱️ > 1).', counter: 'Chờ lộ diện (⏱️ 1), True Sight Eye, hoặc Sét lan.' },
@@ -686,6 +1091,8 @@ export const MONSTER_DEFS = {
   echo_bat:             { code: 'echo_bat',             rank: 2, name: 'Dơi Sóng Âm',       hp: 3, timer: 2, dmg: 1, attackStyle: 'ranged', flying: true, shuffleTiles: true, img: '/assets/Monster2D/Bat/bat.png', json: '/assets/Monster2D/Bat/bat.json', vfx: 'arcane_beam_pink', impactVfx: 'thunderclap', skill: 'Bay né 50% cận chiến & hú sóng âm xáo trộn lại khay chữ cái!', counter: 'Thợ Săn Bẫy kéo xuống đất, Xạ Thủ/Pháp Sư bắn xuyên bay.' },
   cave_snake:           { code: 'cave_snake',           rank: 2, name: 'Rắn Hang Độc',      hp: 3, timer: 1, dmg: 1, attackStyle: 'melee',  hopArc: 12, poison: true, pierceScarecrow: true, img: '/assets/Monster2D/Snake/snake.png', json: '/assets/Monster2D/Snake/snake.json', vfx: 'sword_slash_green', impactVfx: 'toxic_puddle', skill: 'Trườn cực nhanh đánh mỗi lượt (⏱️ 1), cắn xuyên Bù Nhìn & gây Độc!', counter: 'Mục Sư thanh tẩy, Green Antidote hoặc hạ sớm.' },
   spore_mushroom:       { code: 'spore_mushroom',       rank: 2, name: 'Nấm Bào Tử Ngủ',    hp: 3, timer: 2, dmg: 1, attackStyle: 'ranged', hideChar: true, poison: true, img: '/assets/Monster2D/Mushroom/spore_mushroom.png', json: '/assets/Monster2D/Mushroom/spore_mushroom.json', vfx: 'arcane_missiles_green', impactVfx: 'smoke_bomb', skill: 'Phun bào tử tầm xa vừa gây Trúng Độc vừa che ẩn 1 chữ cái trên ô đáp án!', counter: 'Mục Sư thanh tẩy, Green Antidote hoặc True Sight Eye.' },
+  aloe_vera_creature:   { code: 'aloe_vera_creature',   rank: 2, name: 'Quái Nha Đam',      hp: 3, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 22, thorns: true, lifesteal: true, img: '/assets/Monster2D/aloe_vera_creature_32x32.png', vfx: 'sword_slash_green', impactVfx: 'heal_aoe', skill: 'Gai nha đam Phản Sát Thương (-1 HP cận chiến) & hút sinh lực tự hồi +1 HP!', counter: 'Dùng Role tầm xa (Xạ Thủ/Pháp Sư) hoặc Khiên Thánh Hộ Vệ.' },
+  mango_butterfly:      { code: 'mango_butterfly',      rank: 2, name: 'Bướm Xoài Ảo Ảnh',  hp: 3, timer: 2, dmg: 1, attackStyle: 'ranged', flying: true, blind: true, shuffleTiles: true, img: '/assets/Monster2D/mango_butterfly_32x32.png', vfx: 'arcane_missiles_gold', impactVfx: 'smoke_bomb', skill: 'Bay né 50% cận chiến, rắc phấn xoài làm mờ gợi ý & xáo trộn khay chữ cái!', counter: 'Thợ Săn Bẫy kéo xuống đất, Xạ Thủ bắn tầm xa hoặc Mục Sư thanh tẩy.' },
 
   // === CẤP 3: HIỂM HỌA (+40G • +26 EXP) ===
   jellyfish:            { code: 'jellyfish',            rank: 3, name: 'Sứa Điện',          hp: 3, timer: 2, dmg: 1, attackStyle: 'ranged', thorns: true, img: '/assets/Monster2D/Jellyfish/jellyfish.png',  json: '/assets/Monster2D/Jellyfish/jellyfish.json',         vfx: 'arcane_beam_blue',   impactVfx: 'zap_hit', skill: 'Phóng tia điện tầm xa & Phản Sốc Điện (-1 HP cận chiến).', counter: 'Xạ Thủ/Pháp Sư đánh xa hoặc Khiên Thánh Hộ Vệ.' },
@@ -696,6 +1103,8 @@ export const MONSTER_DEFS = {
   'ghost-neon-pink':    { code: 'ghost-neon-pink',      rank: 3, name: 'Bóng Ma Hút Hồn',   hp: 3, timer: 2, dmg: 1, attackStyle: 'melee',  hopArc: 8,  trailColor: 'rgba(244,114,182,0.45)', stealth: true, lifesteal: true, img: '/assets/Monster2D/Ghost/ghost-neon-pink.png', json: '/assets/Monster2D/Ghost/ghost-neon-pink.json', vfx: 'sword_pink',         impactVfx: 'arcane_missiles_pink', skill: 'Lướt tàng hình áp sát & hút máu hồi +1 HP.', counter: 'Dùng True Sight Eye rồi dồn sát thương.' },
   illusion_moth:        { code: 'illusion_moth',        rank: 3, name: 'Bướm Ảo Giác',      hp: 3, timer: 2, dmg: 1, attackStyle: 'ranged', flying: true, blind: true, hideChar: true, img: '/assets/Monster2D/Moth/butterfly.png', json: '/assets/Monster2D/Moth/butterfly.json', vfx: 'arcane_missiles_pink', impactVfx: 'smoke_bomb', skill: 'Bay rắc phấn ảo giác vừa làm mờ gợi ý VN vừa ẩn 1 chữ cái!', counter: 'Mục Sư giải sạch bùa, True Sight Eye hoặc Thợ Săn Bẫy.' },
   flame_raven:          { code: 'flame_raven',          rank: 3, name: 'Quạ Lửa Hang',      hp: 4, timer: 2, dmg: 1, attackStyle: 'ranged', flying: true, burn: true, img: '/assets/Monster2D/Raven/bird.png', json: '/assets/Monster2D/Raven/bird.json', vfx: 'fireball', impactVfx: 'brazier', skill: 'Bay né 50% cận chiến & phóng cầu lửa gây Thiêu Đốt (-1 HP lượt sau).', counter: 'Thợ Săn Bẫy, Xạ Thủ hoặc Mục Sư dập lửa.' },
+  'slime-arcane-violet':{ code: 'slime-arcane-violet',  rank: 3, name: 'Slime Ma Pháp Tím', hp: 3, timer: 2, dmg: 1, attackStyle: 'ranged', armor: 1, hideChar: true, img: '/assets/Monster2D/Slime/slime-arcane-violet.png', json: '/assets/Monster2D/Slime/slime-arcane-violet.json', vfx: 'arcane_missiles', impactVfx: 'implosion', skill: 'Bọc 1 tầng Giáp Ma Pháp & bắn tia tím ẩn 1 chữ cái trên ô đáp án!', counter: 'Thợ Rèn phá giáp, Mèo Đen Kuro hoặc True Sight Eye.' },
+  taro_spiral_monster:  { code: 'taro_spiral_monster',  rank: 3, name: 'Xoáy Khoai Môn',    hp: 4, timer: 2, dmg: 1, attackStyle: 'ranged', cutSec: 10, hideChar: true, img: '/assets/Monster2D/taro_spiral_monster_32x32.png', vfx: 'arcane_beam_pink', impactVfx: 'implosion', skill: 'Phóng vòng xoáy thôi miên tầm xa cắt -10s lượt kế & che ẩn 1 chữ cái!', counter: 'Nhạc Công (+giờ), Mèo Trắng Bông (+8s) hoặc True Sight Eye.' },
 
   // === CẤP 4: ÁC MỘNG (+65G • +42 EXP) ===
   'jellyfish-glacial-blue': { code: 'jellyfish-glacial-blue', rank: 4, name: 'Sứa Điện Băng', hp: 4, timer: 2, dmg: 1, attackStyle: 'ranged', thorns: true, cutSec: 10, img: '/assets/Monster2D/Jellyfish/jellyfish-glacial-blue.png', json: '/assets/Monster2D/Jellyfish/jellyfish-glacial-blue.json', vfx: 'ice_lance',          impactVfx: 'thunderclap', skill: 'Phóng thương điện băng tầm xa, phản điện & cắt 10s.', counter: 'Đánh tầm xa hoặc bật Khiên Mai Rùa.' },
@@ -704,6 +1113,7 @@ export const MONSTER_DEFS = {
   shadow_mage:          { code: 'shadow_mage',          rank: 4, name: 'Pháp Sư Bóng Tối',  hp: 4, timer: 2, dmg: 1, attackStyle: 'ranged', hideChar: true, img: '/assets/Monster2D/shadow_mage/shadow_mage.png', vfx: 'arcane_missiles',    impactVfx: 'implosion', skill: 'Bắn đạn bóng tối tầm xa & che ẩn 1 ký tự trên ô chữ.', counter: 'Đoán theo ngữ cảnh hoặc dùng True Sight Eye.' },
   cave_mimic:           { code: 'cave_mimic',           rank: 4, name: 'Rương Giả Tham Lam',hp: 4, timer: 3, dmg: 2, attackStyle: 'melee',  hopArc: 26, armor: 1, goldBonus: 40, img: '/assets/Monster2D/Mimic/cave_mimic.png', json: '/assets/Monster2D/Mimic/cave_mimic.json', vfx: 'ground_slam', impactVfx: 'coin_spin', skill: 'Có 1 tầng Giáp, đớp cực đau 2 DMG mỗi 3 lượt — hạ xong thưởng thêm +40G!', counter: 'Thợ Rèn phá giáp (+1 DMG), Giả Kim Sư (Axit) hoặc Piercing Arrow.' },
   crystal_golem:        { code: 'crystal_golem',        rank: 4, name: 'Golem Pha Lê',      hp: 5, timer: 3, dmg: 1, attackStyle: 'ranged', armor: 2, blind: true, maxDmgPerHit: 1, img: '/assets/Monster2D/Golem/crystal_golem.png', json: '/assets/Monster2D/Golem/crystal_golem.json', vfx: 'arcane_beam_blue', impactVfx: 'ground_slam', skill: 'Có 2 Giáp Pha Lê & Kết Giới (nhận tối đa 1 DMG đòn thường) + gây Mù gợi ý!', counter: 'Thợ Rèn phá sạch giáp, Giả Kim Sư (Axit) hoặc Pháp Sư Phép Thuần.' },
+  durian_king:          { code: 'durian_king',          rank: 4, name: 'Vua Sầu Riêng Gai', hp: 6, timer: 3, dmg: 2, attackStyle: 'melee',  hopArc: 30, armor: 2, thorns: true, goldBonus: 55, img: '/assets/Monster2D/durian_creature_48x48.png', vfx: 'ground_slam', impactVfx: 'coin_spin', skill: 'Bọc 2 Giáp Gai, Phản Gai (-1 HP cận chiến) & lăn húc 2 DMG — hạ gục thưởng +55G!', counter: 'Xạ Thủ/Pháp Sư đánh tầm xa, Piercing Arrow hoặc Mèo Đen Kuro phá giáp!' },
 
   // === CẤP 5: TRÙM SỬ THI (+150G~300G • +100~220 EXP) ===
   fire_worm_miniboss:   { code: 'fire_worm_miniboss',   rank: 5, dropGold: 150, dropExp: 100, name: 'Giun Lửa Hang Sâu', hp: 12, timer: 2, dmg: 2, attackStyle: 'ranged', boss: true, burn: true, cutSec: 10, img: '/assets/Monster2D/FireWorm/fire_worm.png', json: '/assets/Monster2D/FireWorm/fire_worm.json', vfx: 'fireball', impactVfx: 'brazier', skill: 'Tiểu Boss! Phun cầu lửa gây 2 DMG + Thiêu Đốt & nung nóng cắt 10s lượt kế!', counter: 'Mang Bí Ngô/Dưa Hấu, Mục Sư dập lửa, Nhạc Công +10s hoặc Giả Kim Sư bào máu.' },
@@ -723,38 +1133,38 @@ export const STAGE_TIERS = [
 export const STAGES = [
   // --- BẬC 1: DỄ (Màn 1 -> 5) — Quái Cấp 1 & 2, 2–3 đợt ---
   { id: 1,  tierId: 'easy',   tier: 'Dễ',         bg: '/assets/CaveRef/stages/stage_01.png?v=2', gold: 50,   exp: 25,   waves: [['slime'], ['slime-glacial-blue', 'frog']] },
-  { id: 2,  tierId: 'easy',   tier: 'Dễ',         bg: '/assets/CaveRef/stages/stage_02.png', gold: 65,   exp: 35,   waves: [['cave_spider', 'slime'], ['goblin_thief', 'explosive_shroom']] },
-  { id: 3,  tierId: 'easy',   tier: 'Dễ',         bg: '/assets/CaveRef/stages/stage_03.png', gold: 80,   exp: 45,   waves: [['slime-toxic-green', 'wisp'], ['frog', 'cave_spider', 'slime']] },
-  { id: 4,  tierId: 'easy',   tier: 'Dễ',         bg: '/assets/CaveRef/stages/stage_04.png', gold: 95,   exp: 55,   waves: [['skeleton_swordsman', 'slime'], ['echo_bat', 'goblin_thief'], ['slime-golden-hour', 'explosive_shroom']] },
+  { id: 2,  tierId: 'easy',   tier: 'Dễ',         bg: '/assets/CaveRef/stages/stage_02.png', gold: 65,   exp: 35,   waves: [['cave_spider', 'chestnut_squirrel'], ['goblin_thief', 'explosive_shroom']] },
+  { id: 3,  tierId: 'easy',   tier: 'Dễ',         bg: '/assets/CaveRef/stages/stage_03.png', gold: 80,   exp: 45,   waves: [['slime-toxic-green', 'wisp'], ['frog', 'cave_spider', 'chestnut_squirrel']] },
+  { id: 4,  tierId: 'easy',   tier: 'Dễ',         bg: '/assets/CaveRef/stages/stage_04.png', gold: 95,   exp: 55,   waves: [['skeleton_swordsman', 'aloe_vera_creature'], ['echo_bat', 'goblin_thief'], ['slime-golden-hour', 'explosive_shroom']] },
   { id: 5,  tierId: 'easy',   tier: 'Dễ',         bg: '/assets/CaveRef/stages/stage_05.png', gold: 115,  exp: 65,   waves: [['cave_spider', 'cave_snake'], ['slime-neon-pink', 'wisp'], ['skeleton_swordsman', 'frog-glacial-blue']] },
 
   // --- BẬC 2: TRUNG BÌNH (Màn 6 -> 10) — Quái Cấp 2 & 3, 3 đợt ---
-  { id: 6,  tierId: 'medium', tier: 'Trung bình', bg: '/assets/CaveRef/stages/stage_06.png', gold: 140,  exp: 80,   waves: [['ghost', 'echo_bat'], ['spore_mushroom', 'goblin_thief'], ['skeleton_swordsman', 'slime-golden-hour']] },
-  { id: 7,  tierId: 'medium', tier: 'Trung bình', bg: '/assets/CaveRef/stages/stage_07.png', gold: 165,  exp: 95,   waves: [['jellyfish', 'cave_snake'], ['eyeball', 'wisp'], ['ghost', 'spore_mushroom', 'frog-glacial-blue']] },
-  { id: 8,  tierId: 'medium', tier: 'Trung bình', bg: '/assets/CaveRef/cave_bg_04.png', gold: 190,  exp: 110,  waves: [['flying-skull', 'echo_bat'], ['illusion_moth', 'cave_snake'], ['skeleton_swordsman', 'jellyfish', 'wisp']] },
-  { id: 9,  tierId: 'medium', tier: 'Trung bình', bg: '/assets/CaveRef/stages/stage_09.png', gold: 215,  exp: 125,  waves: [['ghost-glacial-blue', 'spore_mushroom'], ['flame_raven', 'explosive_shroom'], ['eyeball', 'flying-skull-glacial-blue', 'goblin_thief']] },
-  { id: 10, tierId: 'medium', tier: 'Trung bình', bg: '/assets/CaveRef/cave_bg_06.png', gold: 250,  exp: 145,  waves: [['skeleton_swordsman', 'wisp', 'echo_bat'], ['ghost-neon-pink', 'flame_raven'], ['cave_mimic', 'jellyfish', 'eyeball']] },
+  { id: 6,  tierId: 'medium', tier: 'Trung bình', bg: '/assets/CaveRef/stages/stage_06.png', gold: 140,  exp: 80,   waves: [['ghost', 'mango_butterfly'], ['spore_mushroom', 'goblin_thief'], ['skeleton_swordsman', 'slime-golden-hour']] },
+  { id: 7,  tierId: 'medium', tier: 'Trung bình', bg: '/assets/CaveRef/stages/stage_07.png', gold: 165,  exp: 95,   waves: [['jellyfish', 'cave_snake'], ['eyeball', 'wisp'], ['slime-arcane-violet', 'spore_mushroom', 'frog-glacial-blue']] },
+  { id: 8,  tierId: 'medium', tier: 'Trung bình', bg: '/assets/CaveRef/cave_bg_04.png', gold: 190,  exp: 110,  waves: [['flying-skull', 'echo_bat'], ['aloe_vera_creature', 'illusion_moth'], ['skeleton_swordsman', 'jellyfish', 'wisp']] },
+  { id: 9,  tierId: 'medium', tier: 'Trung bình', bg: '/assets/CaveRef/stages/stage_09.png', gold: 215,  exp: 125,  waves: [['ghost-glacial-blue', 'taro_spiral_monster'], ['flame_raven', 'explosive_shroom'], ['eyeball', 'flying-skull-glacial-blue', 'goblin_thief']] },
+  { id: 10, tierId: 'medium', tier: 'Trung bình', bg: '/assets/CaveRef/cave_bg_06.png', gold: 250,  exp: 145,  waves: [['skeleton_swordsman', 'wisp', 'mango_butterfly'], ['ghost-neon-pink', 'flame_raven'], ['cave_mimic', 'jellyfish', 'eyeball']] },
 
   // --- BẬC 3: KHÓ (Màn 11 -> 15) — Quái Cấp 3 & 4 + Tiểu Boss Giun Lửa Màn 15, 3–4 đợt ---
-  { id: 11, tierId: 'hard',   tier: 'Khó',        bg: '/assets/CaveRef/cave_bg_07.png', gold: 280,  exp: 165,  waves: [['shadow_mage', 'cave_snake'], ['flying-skull-toxic-green', 'wisp'], ['crystal_golem', 'illusion_moth', 'spore_mushroom']] },
-  { id: 12, tierId: 'hard',   tier: 'Khó',        bg: '/assets/CaveRef/cave_bg_08.png', gold: 310,  exp: 185,  waves: [['jellyfish-glacial-blue', 'ghost-glacial-blue'], ['flame_raven', 'cave_mimic'], ['crystal_golem', 'shadow_mage', 'goblin_thief']] },
-  { id: 13, tierId: 'hard',   tier: 'Khó',        bg: '/assets/CaveRef/cave_bg_07.png', gold: 345,  exp: 205,  waves: [['skeleton_swordsman', 'flying-skull-arcane-violet'], ['ghost-neon-pink', 'jellyfish-glacial-blue'], ['shadow_mage', 'wisp', 'explosive_shroom'], ['crystal_golem', 'flame_raven', 'cave_snake']] },
-  { id: 14, tierId: 'hard',   tier: 'Khó',        bg: '/assets/CaveRef/cave_bg_08.png', gold: 380,  exp: 230,  waves: [['flying-skull-toxic-green', 'spore_mushroom', 'wisp'], ['ghost-glacial-blue', 'illusion_moth', 'eyeball'], ['cave_mimic', 'jellyfish-glacial-blue', 'cave_snake'], ['crystal_golem', 'shadow_mage', 'flying-skull-arcane-violet']] },
-  { id: 15, tierId: 'hard',   tier: 'Khó',        bg: '/assets/CaveRef/cave_bg_09.png', gold: 450,  exp: 270,  isBossStage: true, waves: [['skeleton_swordsman', 'flame_raven', 'goblin_thief'], ['crystal_golem', 'wisp', 'cave_mimic'], ['shadow_mage', 'flying-skull-toxic-green', 'explosive_shroom'], ['fire_worm_miniboss', 'flame_raven']] },
+  { id: 11, tierId: 'hard',   tier: 'Khó',        bg: '/assets/CaveRef/cave_bg_07.png', gold: 280,  exp: 165,  waves: [['shadow_mage', 'chestnut_squirrel'], ['flying-skull-toxic-green', 'wisp'], ['crystal_golem', 'illusion_moth', 'spore_mushroom']] },
+  { id: 12, tierId: 'hard',   tier: 'Khó',        bg: '/assets/CaveRef/cave_bg_08.png', gold: 310,  exp: 185,  waves: [['slime-arcane-violet', 'ghost-glacial-blue'], ['flame_raven', 'cave_mimic'], ['crystal_golem', 'shadow_mage', 'goblin_thief']] },
+  { id: 13, tierId: 'hard',   tier: 'Khó',        bg: '/assets/CaveRef/cave_bg_07.png', gold: 345,  exp: 205,  waves: [['skeleton_swordsman', 'flying-skull-arcane-violet'], ['aloe_vera_creature', 'jellyfish-glacial-blue'], ['shadow_mage', 'wisp', 'explosive_shroom'], ['durian_king', 'flame_raven', 'cave_snake']] },
+  { id: 14, tierId: 'hard',   tier: 'Khó',        bg: '/assets/CaveRef/cave_bg_08.png', gold: 380,  exp: 230,  waves: [['flying-skull-toxic-green', 'taro_spiral_monster', 'wisp'], ['ghost-glacial-blue', 'mango_butterfly', 'eyeball'], ['cave_mimic', 'jellyfish-glacial-blue', 'cave_snake'], ['crystal_golem', 'shadow_mage', 'flying-skull-arcane-violet']] },
+  { id: 15, tierId: 'hard',   tier: 'Khó',        bg: '/assets/CaveRef/cave_bg_09.png', gold: 450,  exp: 270,  isBossStage: true, waves: [['skeleton_swordsman', 'flame_raven', 'goblin_thief'], ['durian_king', 'wisp', 'cave_mimic'], ['shadow_mage', 'flying-skull-toxic-green', 'explosive_shroom'], ['fire_worm_miniboss', 'flame_raven']] },
 
   // --- BẬC 4: SIUUU KHÓ (Màn 16 -> 20) — Quái Cấp 3 & 4 đông, 4 đợt + Tiểu Boss Màn 20 ---
-  { id: 16, tierId: 'vhard',  tier: 'Siêu khó',  bg: '/assets/CaveRef/cave_bg_09.png', gold: 490,  exp: 300,  waves: [['crystal_golem', 'cave_snake', 'explosive_shroom'], ['ghost-neon-pink', 'jellyfish-glacial-blue', 'wisp'], ['shadow_mage', 'illusion_moth', 'spore_mushroom'], ['crystal_golem', 'flying-skull-arcane-violet', 'flame_raven']] },
-  { id: 17, tierId: 'vhard',  tier: 'Siêu khó',  bg: '/assets/CaveRef/cave_bg_08.png', gold: 530,  exp: 330,  waves: [['skeleton_swordsman', 'shadow_mage', 'eyeball'], ['flying-skull-toxic-green', 'flame_raven', 'wisp'], ['cave_mimic', 'ghost-glacial-blue', 'jellyfish-glacial-blue'], ['crystal_golem', 'shadow_mage', 'cave_snake', 'goblin_thief']] },
-  { id: 18, tierId: 'vhard',  tier: 'Siêu khó',  bg: '/assets/CaveRef/cave_bg_09.png', gold: 580,  exp: 360,  waves: [['ghost-neon-pink', 'illusion_moth', 'spore_mushroom', 'wisp'], ['crystal_golem', 'flying-skull-arcane-violet', 'explosive_shroom'], ['skeleton_swordsman', 'jellyfish-glacial-blue', 'flame_raven', 'cave_snake'], ['crystal_golem', 'shadow_mage', 'cave_mimic', 'flying-skull-toxic-green']] },
-  { id: 19, tierId: 'vhard',  tier: 'Siêu khó',  bg: '/assets/CaveRef/cave_bg_10.png', gold: 640,  exp: 400,  waves: [['skeleton_swordsman', 'crystal_golem', 'wisp'], ['ghost-glacial-blue', 'ghost-neon-pink', 'shadow_mage', 'eyeball'], ['flying-skull-toxic-green', 'flying-skull-arcane-violet', 'flame_raven', 'illusion_moth'], ['crystal_golem', 'jellyfish-glacial-blue', 'cave_mimic', 'shadow_mage']] },
-  { id: 20, tierId: 'vhard',  tier: 'Siêu khó',  bg: '/assets/CaveRef/cave_bg_10.png', gold: 750,  exp: 460,  isBossStage: true, waves: [['crystal_golem', 'flame_raven', 'explosive_shroom'], ['shadow_mage', 'jellyfish-glacial-blue', 'wisp', 'spore_mushroom'], ['skeleton_swordsman', 'ghost-neon-pink', 'flying-skull-arcane-violet', 'cave_mimic'], ['fire_worm_miniboss', 'crystal_golem', 'wisp']] },
+  { id: 16, tierId: 'vhard',  tier: 'Siêu khó',  bg: '/assets/CaveRef/cave_bg_09.png', gold: 490,  exp: 300,  waves: [['crystal_golem', 'slime-arcane-violet', 'explosive_shroom'], ['ghost-neon-pink', 'jellyfish-glacial-blue', 'wisp'], ['shadow_mage', 'illusion_moth', 'spore_mushroom'], ['crystal_golem', 'flying-skull-arcane-violet', 'flame_raven']] },
+  { id: 17, tierId: 'vhard',  tier: 'Siêu khó',  bg: '/assets/CaveRef/cave_bg_08.png', gold: 530,  exp: 330,  waves: [['skeleton_swordsman', 'aloe_vera_creature', 'eyeball'], ['flying-skull-toxic-green', 'flame_raven', 'wisp'], ['cave_mimic', 'ghost-glacial-blue', 'jellyfish-glacial-blue'], ['durian_king', 'shadow_mage', 'cave_snake', 'goblin_thief']] },
+  { id: 18, tierId: 'vhard',  tier: 'Siêu khó',  bg: '/assets/CaveRef/cave_bg_09.png', gold: 580,  exp: 360,  waves: [['ghost-neon-pink', 'taro_spiral_monster', 'spore_mushroom', 'wisp'], ['durian_king', 'flying-skull-arcane-violet', 'explosive_shroom'], ['skeleton_swordsman', 'jellyfish-glacial-blue', 'flame_raven', 'cave_snake'], ['crystal_golem', 'shadow_mage', 'cave_mimic', 'flying-skull-toxic-green']] },
+  { id: 19, tierId: 'vhard',  tier: 'Siêu khó',  bg: '/assets/CaveRef/cave_bg_10.png', gold: 640,  exp: 400,  waves: [['skeleton_swordsman', 'crystal_golem', 'wisp'], ['ghost-glacial-blue', 'mango_butterfly', 'shadow_mage', 'eyeball'], ['flying-skull-toxic-green', 'flying-skull-arcane-violet', 'flame_raven', 'illusion_moth'], ['durian_king', 'jellyfish-glacial-blue', 'cave_mimic', 'shadow_mage']] },
+  { id: 20, tierId: 'vhard',  tier: 'Siêu khó',  bg: '/assets/CaveRef/cave_bg_10.png', gold: 750,  exp: 460,  isBossStage: true, waves: [['durian_king', 'flame_raven', 'explosive_shroom'], ['shadow_mage', 'jellyfish-glacial-blue', 'wisp', 'spore_mushroom'], ['skeleton_swordsman', 'ghost-neon-pink', 'flying-skull-arcane-violet', 'cave_mimic'], ['fire_worm_miniboss', 'crystal_golem', 'wisp']] },
 
   // --- BẬC 5: SỬ THI (Màn 21 -> 25) — Đội hình Ác Mộng + Boss Liên Hoàn + FINAL BOSS Rồng Đá Màn 25 ---
-  { id: 21, tierId: 'epic',   tier: 'Sử thi',     bg: '/assets/CaveRef/cave_bg_10.png', gold: 820,  exp: 520,  waves: [['crystal_golem', 'shadow_mage', 'jellyfish-glacial-blue', 'wisp'], ['ghost-neon-pink', 'flying-skull-toxic-green', 'flame_raven', 'cave_snake'], ['skeleton_swordsman', 'crystal_golem', 'illusion_moth', 'cave_mimic'], ['shadow_mage', 'flying-skull-arcane-violet', 'crystal_golem', 'explosive_shroom']] },
-  { id: 22, tierId: 'epic',   tier: 'Sử thi',     bg: '/assets/CaveRef/cave_bg_09.png', gold: 900,  exp: 580,  isBossStage: true, waves: [['crystal_golem', 'cave_mimic', 'wisp', 'goblin_thief'], ['ghost-glacial-blue', 'shadow_mage', 'flying-skull-arcane-violet', 'eyeball'], ['jellyfish-glacial-blue', 'flame_raven', 'spore_mushroom', 'cave_snake'], ['fire_worm_miniboss', 'shadow_mage', 'jellyfish-glacial-blue']] },
-  { id: 23, tierId: 'epic',   tier: 'Sử thi',     bg: '/assets/CaveRef/cave_bg_10.png', gold: 1000, exp: 650,  isBossStage: true, waves: [['skeleton_swordsman', 'crystal_golem', 'wisp'], ['ghost-neon-pink', 'illusion_moth', 'flying-skull-toxic-green', 'flame_raven'], ['cave_mimic', 'shadow_mage', 'jellyfish-glacial-blue', 'explosive_shroom'], ['crystal_golem', 'flying-skull-arcane-violet', 'spore_mushroom', 'wisp'], ['fire_worm_miniboss', 'crystal_golem', 'flame_raven']] },
-  { id: 24, tierId: 'epic',   tier: 'Sử thi',     bg: '/assets/CaveRef/cave_bg_10.png', gold: 1150, exp: 750,  isBossStage: true, waves: [['crystal_golem', 'shadow_mage', 'ghost-neon-pink', 'wisp'], ['skeleton_swordsman', 'jellyfish-glacial-blue', 'flying-skull-arcane-violet', 'cave_snake'], ['cave_mimic', 'flame_raven', 'illusion_moth', 'explosive_shroom'], ['crystal_golem', 'shadow_mage', 'flying-skull-toxic-green', 'wisp'], ['stone_dragon_boss', 'wisp']] },
-  { id: 25, tierId: 'epic',   tier: 'Sử thi',     bg: '/assets/CaveRef/cave_bg_10.png', gold: 1500, exp: 1000, isBossStage: true, isFinalBoss: true, waves: [['skeleton_swordsman', 'crystal_golem', 'goblin_thief', 'cave_snake'], ['ghost-neon-pink', 'jellyfish-glacial-blue', 'flame_raven', 'spore_mushroom'], ['crystal_golem', 'shadow_mage', 'cave_mimic', 'illusion_moth'], ['fire_worm_miniboss', 'wisp', 'flying-skull-toxic-green'], ['stone_dragon_boss', 'wisp', 'flying-skull-arcane-violet']] },
+  { id: 21, tierId: 'epic',   tier: 'Sử thi',     bg: '/assets/CaveRef/cave_bg_10.png', gold: 820,  exp: 520,  waves: [['crystal_golem', 'slime-arcane-violet', 'jellyfish-glacial-blue', 'wisp'], ['ghost-neon-pink', 'flying-skull-toxic-green', 'flame_raven', 'cave_snake'], ['skeleton_swordsman', 'durian_king', 'illusion_moth', 'cave_mimic'], ['shadow_mage', 'flying-skull-arcane-violet', 'crystal_golem', 'explosive_shroom']] },
+  { id: 22, tierId: 'epic',   tier: 'Sử thi',     bg: '/assets/CaveRef/cave_bg_09.png', gold: 900,  exp: 580,  isBossStage: true, waves: [['crystal_golem', 'taro_spiral_monster', 'wisp', 'goblin_thief'], ['ghost-glacial-blue', 'shadow_mage', 'flying-skull-arcane-violet', 'eyeball'], ['jellyfish-glacial-blue', 'flame_raven', 'spore_mushroom', 'cave_snake'], ['fire_worm_miniboss', 'shadow_mage', 'jellyfish-glacial-blue']] },
+  { id: 23, tierId: 'epic',   tier: 'Sử thi',     bg: '/assets/CaveRef/cave_bg_10.png', gold: 1000, exp: 650,  isBossStage: true, waves: [['skeleton_swordsman', 'durian_king', 'wisp'], ['ghost-neon-pink', 'illusion_moth', 'flying-skull-toxic-green', 'flame_raven'], ['cave_mimic', 'shadow_mage', 'jellyfish-glacial-blue', 'explosive_shroom'], ['crystal_golem', 'flying-skull-arcane-violet', 'spore_mushroom', 'wisp'], ['fire_worm_miniboss', 'crystal_golem', 'flame_raven']] },
+  { id: 24, tierId: 'epic',   tier: 'Sử thi',     bg: '/assets/CaveRef/cave_bg_10.png', gold: 1150, exp: 750,  isBossStage: true, waves: [['crystal_golem', 'shadow_mage', 'ghost-neon-pink', 'wisp'], ['skeleton_swordsman', 'jellyfish-glacial-blue', 'flying-skull-arcane-violet', 'cave_snake'], ['durian_king', 'flame_raven', 'illusion_moth', 'explosive_shroom'], ['crystal_golem', 'shadow_mage', 'flying-skull-toxic-green', 'wisp'], ['stone_dragon_boss', 'wisp']] },
+  { id: 25, tierId: 'epic',   tier: 'Sử thi',     bg: '/assets/CaveRef/cave_bg_10.png', gold: 1500, exp: 1000, isBossStage: true, isFinalBoss: true, waves: [['skeleton_swordsman', 'crystal_golem', 'goblin_thief', 'cave_snake'], ['ghost-neon-pink', 'jellyfish-glacial-blue', 'flame_raven', 'spore_mushroom'], ['durian_king', 'shadow_mage', 'cave_mimic', 'taro_spiral_monster'], ['fire_worm_miniboss', 'wisp', 'flying-skull-toxic-green'], ['stone_dragon_boss', 'wisp', 'flying-skull-arcane-violet']] },
 ];
 
 export function getEffectiveCropHp(roleId, cropKey) {

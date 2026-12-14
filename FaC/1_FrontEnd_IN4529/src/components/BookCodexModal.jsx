@@ -6,18 +6,22 @@
 // - Từ điển 100 từ giữ đúng 10 từ/trang (5 trái + 5 phải), TUYỆT ĐỐI KHÔNG SCROLLBAR!
 // ============================================================================
 import React, { useEffect, useState } from 'react';
-import { CROPS, ROLES, COMBAT_ITEMS, MONSTER_DEFS, MONSTER_TIERS, getMonsterTier, getMonsterRewards, EFFECT_GUIDE, heroSpritePath } from '../data/gameCatalog';
+import {
+  CROPS, ROLES, COMBAT_ITEMS, MONSTER_DEFS, MONSTER_TIERS, getMonsterTier, getMonsterRewards,
+  EFFECT_GUIDE, heroSpritePath, COLLECTIBLES, COLLECTIBLE_SETS, COLLECTIBLE_RARITIES, getCollectionBonuses
+} from '../data/gameCatalog';
 import { wordFarmApi, getConnectionMode } from '../services/wordFarmApi';
 import { soundFx } from '../game/soundFx';
 import PixelFxSprite from './PixelFxSprite';
 
 const BOOKMARKS = [
-  { id: 'roles',    label: `${Object.keys(ROLES).length} ROLES`, icon: '/assets/Hero2D/Tanker/Tanker/rotations/south-east.png' },
-  { id: 'monsters', label: 'QUÁI VẬT', icon: '/assets/TemplateObject/Icons/eyeball_true_sight.png' },
-  { id: 'items',    label: '24 ITEMS', icon: '/assets/TemplateObject/Icons/potion_health_jar.png' },
-  { id: 'effects',  label: `${EFFECT_GUIDE.length} HIỆU ỨNG`, icon: '/assets/Effect/BuffsAndDebuffs/Buffs/attack_boost.png' },
-  { id: 'vocab',    label: 'TỪ VỰNG',  icon: '/assets/TemplateObject/Icons/scroll_ancient_hint.png' },
-  { id: 'settings', label: 'CÀI ĐẶT',  icon: '/assets/TemplateObject/Icons/key_rusty_bronze.png' },
+  { id: 'roles',      label: `${Object.keys(ROLES).length} ROLES`, icon: '/assets/Hero2D/Tanker/Tanker/rotations/south-east.png' },
+  { id: 'monsters',   label: 'QUÁI VẬT', icon: '/assets/TemplateObject/Icons/eyeball_true_sight.png' },
+  { id: 'items',      label: '24 ITEMS', icon: '/assets/TemplateObject/Icons/potion_health_jar.png' },
+  { id: 'effects',    label: `${EFFECT_GUIDE.length} HIỆU ỨNG`, icon: '/assets/Effect/BuffsAndDebuffs/Buffs/attack_boost.png' },
+  { id: 'collection', label: 'SƯU TẬP',  icon: '/assets/Collectibles/golden_trophy.png' },
+  { id: 'vocab',      label: 'TỪ VỰNG',  icon: '/assets/TemplateObject/Icons/scroll_ancient_hint.png' },
+  { id: 'settings',   label: 'CÀI ĐẶT',  icon: '/assets/TemplateObject/Icons/key_rusty_bronze.png' },
 ];
 
 const ROLE_DETAILS = {
@@ -101,6 +105,14 @@ const ROLE_DETAILS = {
     passive: 'Sóng âm tầm xa bỏ qua Khiêu Khích. Tăng +10 giây suy nghĩ mỗi lượt & tự mở nghĩa tiếng Việt từ Combo x1! Combo x3 gây 1 DMG toàn sân và thưởng +20% Vàng & EXP!',
     strategy: 'Quả Tủ: Cà Rốt (2 HP). Bị CẤM mang Khoai Tây — hoàn hảo cho người muốn luyện từ vựng thong thả & cày EXP!',
   },
+  Gundam: {
+    titleEn: 'RX-78 Mecha Gundam',
+    weaponType: 'Tầm xa / Cận chiến • Súng Beam & Đao Beam',
+    skillName: 'Beam Rifle & Newtype Saber',
+    skillIcon: '/assets/Hero2D/Gundam/Gundam/actions/portrait.png',
+    passive: 'Bắn Súng Beam tầm xa xuyên Khiêu Khích & Quái Bay 100%. Khi đạt Combo chẵn (x2, x4...), kích hoạt Đao Beam Hồng chém xuyên Giáp (+1 DMG) & dựng +1 Khiên Năng Lượng (tối đa 2 tầng)!',
+    strategy: 'Quả Tủ: Khoai Tây (4 HP). Không bị cấm quả nào — cơ giáp đa năng vừa bắn tỉa vừa phá giáp & phòng thủ cực bền!',
+  },
 };
 
 /** Biểu tượng Cuốn Sách Bách Khoa 16-bit Pixel Art sắc nét */
@@ -172,6 +184,8 @@ export default function BookCodexModal({
   const [effectPage, setEffectPage] = useState(1);
   const [effectFilter, setEffectFilter] = useState('all'); // 'all' | 'unseen'
   const [selectedEffectKey, setSelectedEffectKey] = useState(EFFECT_GUIDE[0]?.key || 'shield');
+  const [colSetId, setColSetId] = useState(COLLECTIBLE_SETS[0].id);
+  const [selectedColId, setSelectedColId] = useState(COLLECTIBLES[0].id);
 
   const [soundOn, setSoundOn] = useState(soundFx.enabled);
   const unlockedRoles = snapshot.unlockedRoles || ['Farmer'];
@@ -183,7 +197,7 @@ export default function BookCodexModal({
   }, [tab, vocabPage, vocabFilter]);
 
   const switchTab = (id) => {
-    soundFx.keyClick();
+    soundFx.pageFlip();
     setTab(id);
   };
 
@@ -327,11 +341,11 @@ export default function BookCodexModal({
   );
 
   return (
-    <div className="modal-backdrop grimoire-backdrop" onClick={onClose}>
+    <div className="modal-backdrop grimoire-backdrop" onClick={() => { soundFx.bookClose(); onClose(); }}>
       <div className="grimoire-shell" onClick={e => e.stopPropagation()}>
         {/* THANH TIÊU ĐỀ TRÊN CÙNG GIỐNG ẢNH MẪU: NÚT QUAY LẠI (TRÁI) + CHỮ COLLECTION (GIỮA) */}
         <div className="grimoire-topbar">
-          <button className="grimoire-back-btn" onClick={onClose} title="Đóng Sổ (ESC)">
+          <button className="grimoire-back-btn" onClick={() => { soundFx.bookClose(); onClose(); }} title="Đóng Sổ (ESC)">
             ◀ ESC
           </button>
           <h2 className="grimoire-main-title">{tabHeading}</h2>
@@ -953,6 +967,197 @@ export default function BookCodexModal({
                   </div>
                 </>
               )}
+
+              {/* ================================================================= */}
+              {/* TAB 4B: BỘ SƯU TẬP 20 CỔ VẬT & 4 BUFF VĨNH VIỄN TRONG HANG ĐỘNG  */}
+              {/* ================================================================= */}
+              {tab === 'collection' && (() => {
+                const ownedMap = snapshot.collectibles || {};
+                const colBonuses = getCollectionBonuses(ownedMap);
+                const curSet = COLLECTIBLE_SETS.find(s => s.id === colSetId) || COLLECTIBLE_SETS[0];
+                const setItems = COLLECTIBLES.filter(c => c.setId === curSet.id);
+                const setOwnedCount = setItems.filter(c => (ownedMap[c.id] || 0) > 0).length;
+                const setDone = setOwnedCount === setItems.length;
+                const activeCol = COLLECTIBLES.find(c => c.id === selectedColId) || setItems[0];
+                const activeQty = ownedMap[activeCol.id] || 0;
+                const activeRar = COLLECTIBLE_RARITIES[activeCol.rarity] || COLLECTIBLE_RARITIES.common;
+                return (
+                  <>
+                    {/* TRANG TRÁI: 4 BỘ SƯU TẬP + LƯỚI 5 MÓN + TRẠNG THÁI BUFF BỘ */}
+                    <div className="grimoire-page">
+                      <div className="grimoire-subbar">
+                        <span className="grimoire-subbar-title">🏆 BỘ SƯU TẬP ({colBonuses.ownedUnique}/{colBonuses.total})</span>
+                        <span style={{ fontSize: '0.86rem', color: '#6b4b2a' }}>
+                          Đủ bộ: <strong>{colBonuses.completedSetIds.length}/4</strong>
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.32rem', marginBottom: '0.45rem' }}>
+                        {COLLECTIBLE_SETS.map(s => {
+                          const sItems = COLLECTIBLES.filter(c => c.setId === s.id);
+                          const cnt = sItems.filter(c => (ownedMap[c.id] || 0) > 0).length;
+                          const isSel = s.id === curSet.id;
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => {
+                                soundFx.keyClick();
+                                setColSetId(s.id);
+                                if (sItems[0]) setSelectedColId(sItems[0].id);
+                              }}
+                              style={{
+                                padding: '0.34rem 0.42rem',
+                                background: isSel ? '#fff3c4' : '#ead4aa',
+                                border: `0.15rem solid ${isSel ? s.color : '#6e4726'}`,
+                                textAlign: 'left',
+                                fontFamily: 'var(--font-pixel-body)',
+                                fontSize: '0.86rem',
+                                fontWeight: 700,
+                                color: '#2b1508',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                              }}
+                            >
+                              <span>{s.nameVi}</span>
+                              <span style={{ color: cnt === 5 ? '#15803d' : '#7c4a21' }}>{cnt}/5</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '0.42rem', flex: 1, alignContent: 'start' }}>
+                        {setItems.map(c => {
+                          const qty = ownedMap[c.id] || 0;
+                          const own = qty > 0;
+                          const rar = COLLECTIBLE_RARITIES[c.rarity] || COLLECTIBLE_RARITIES.common;
+                          const isSel = c.id === activeCol.id;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => { soundFx.keyClick(); setSelectedColId(c.id); }}
+                              style={{
+                                aspectRatio: '1 / 1.18',
+                                padding: '0.3rem 0.2rem',
+                                background: isSel ? '#fff6d6' : (own ? '#f8e6bd' : '#d6c19b'),
+                                border: `0.16rem solid ${isSel ? '#d93829' : (own ? rar.border : '#7c5a37')}`,
+                                boxShadow: own ? `0 0 0.45rem ${rar.glow}` : 'none',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                cursor: 'pointer',
+                                position: 'relative',
+                              }}
+                            >
+                              <span style={{ fontSize: '0.46rem', fontFamily: 'var(--font-pixel-title)', color: own ? rar.border : '#6b533b' }}>
+                                {rar.label.toUpperCase()}
+                              </span>
+                              <img
+                                src={c.icon}
+                                alt={c.nameVi}
+                                style={{
+                                  width: '2.45rem', height: '2.45rem', imageRendering: 'pixelated', objectFit: 'contain',
+                                  filter: own ? 'none' : 'brightness(0) opacity(0.45)',
+                                }}
+                              />
+                              <span style={{ fontSize: '0.68rem', fontWeight: 700, color: own ? '#2b1508' : '#6b533b', lineHeight: 1.1 }}>
+                                {own ? `x${qty}` : '???'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div style={{
+                        marginTop: 'auto', padding: '0.48rem 0.6rem',
+                        background: setDone ? '#dcfce7' : '#f6e4bc',
+                        border: `0.16rem solid ${setDone ? '#16a34a' : '#8b552b'}`,
+                        fontSize: '0.88rem', color: setDone ? '#14532d' : '#4a2b13',
+                      }}>
+                        <strong>{setDone ? '✅ BUFF ĐANG KÍCH HOẠT:' : `🔒 Hoàn thành ${setOwnedCount}/5 để mở Buff:`}</strong>{' '}
+                        {curSet.buffShort}
+                      </div>
+                    </div>
+
+                    {/* TRANG PHẢI: CHI TIẾT CỔ VẬT + TỔNG HỢP 4 BUFF VĨNH VIỄN */}
+                    <div className="grimoire-page grimoire-detail-page">
+                      <div className="grimoire-name-header">
+                        <div className="grimoire-name-banner">
+                          {activeQty > 0 ? activeCol.nameVi : '??? (Chưa khám phá)'}
+                        </div>
+                      </div>
+
+                      <div className="grimoire-profile-top">
+                        <div
+                          className="grimoire-portrait-box"
+                          style={{
+                            borderColor: activeQty > 0 ? activeRar.border : '#6e4726',
+                            boxShadow: activeQty > 0 ? `inset 0 0 0.9rem ${activeRar.glow}` : 'none',
+                          }}
+                        >
+                          <img
+                            src={activeCol.icon}
+                            alt={activeCol.nameVi}
+                            style={{
+                              width: '4.6rem', height: '4.6rem', imageRendering: 'pixelated', objectFit: 'contain',
+                              filter: activeQty > 0 ? 'none' : 'brightness(0) opacity(0.45)',
+                            }}
+                          />
+                        </div>
+                        <div className="grimoire-stats-col">
+                          <div className="grimoire-rank-line" style={{ color: activeRar.border }}>
+                            Độ hiếm: {activeRar.label} • {activeQty > 0 ? `Đang có x${activeQty}` : 'Chưa sở hữu'}
+                          </div>
+                          <div className="grimoire-type-line">
+                            📖 Từ vựng: <strong>{activeCol.vocabWord}</strong> — {activeCol.vocabMeaning}
+                          </div>
+                          <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.2rem' }}>
+                            <button
+                              type="button"
+                              className="px-btn px-btn--blue px-btn--sm"
+                              onClick={() => soundFx.speakEnglish(activeCol.vocabWord)}
+                            >
+                              🔊 Phát âm
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grimoire-skill-box" style={{ marginTop: '0.45rem' }}>
+                        <p className="grimoire-skill-desc" style={{ margin: 0 }}>
+                          {activeQty > 0
+                            ? activeCol.lore
+                            : 'Có thể tìm thấy qua: Đài Quay Gacha ở Đền Cổ Ma Thuật, thắng Hang Động, hoặc Câu Cá ở Làng Cổ!'}
+                        </p>
+                      </div>
+
+                      <div style={{ marginTop: 'auto', background: '#f5e1b5', border: '0.14rem solid #7c4a21', padding: '0.48rem 0.58rem' }}>
+                        <div style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.6rem', color: '#4a250b', marginBottom: '0.28rem' }}>
+                          ✨ TỔNG BUFF SƯU TẬP ĐANG KÍCH HOẠT
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.24rem', fontSize: '0.82rem' }}>
+                          <span style={{ color: colBonuses.extraSec ? '#15803d' : '#785a3b' }}>
+                            {colBonuses.extraSec ? '✅' : '⬜'} +{colBonuses.extraSec || 6}s lượt Hang
+                          </span>
+                          <span style={{ color: colBonuses.goldPct ? '#15803d' : '#785a3b' }}>
+                            {colBonuses.goldPct ? '✅' : '⬜'} +20% Vàng Hang
+                          </span>
+                          <span style={{ color: colBonuses.startShield ? '#15803d' : '#785a3b' }}>
+                            {colBonuses.startShield ? '✅' : '⬜'} +1 Khiên đầu trận
+                          </span>
+                          <span style={{ color: colBonuses.firstCropHp ? '#15803d' : '#785a3b' }}>
+                            {colBonuses.firstCropHp ? '✅' : '⬜'} +1 HP Quả #1
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
 
               {/* ================================================================= */}
               {/* TAB 6: CÀI ĐẶT & HỒ SƠ — TRÁI: HỒ SƠ NHÂN VẬT | PHẢI: PHÍM TẮT   */}

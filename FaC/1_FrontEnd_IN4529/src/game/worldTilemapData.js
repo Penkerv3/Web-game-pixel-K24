@@ -377,10 +377,10 @@ function buildWorldData() {
   addProp('picket_h', 7.4, 16.0, { footY: 16.5 });
   addProp('picket_h', 9.6, 16.0, { footY: 16.5 });
 
-  // Rừng cây viền Làng dày dặn, nhiều màu (xanh, vàng thu, cam thu)
+  // Rừng cây viền Làng dày dặn, nhiều màu (xanh, vàng thu, cam thu — chừa lối Tây hàng 11..14 sang Làng Cổ!)
   [
-    ['oak_green', 0.8, 2.2], ['oak_yellow', 0.9, 6.0], ['oak_green', 0.8, 11.2],
-    ['oak_autumn', 0.9, 14.5], ['oak_green', 7.6, 1.8], ['oak_autumn', 14.8, 2.4],
+    ['oak_green', 0.8, 2.2], ['oak_yellow', 0.9, 6.0], ['oak_green', 0.8, 9.5],
+    ['oak_autumn', 0.9, 14.8], ['oak_green', 7.6, 1.8], ['oak_autumn', 14.8, 2.4],
     ['pine_emerald', 14.6, 17.8], ['oak_green', 8.2, 19.8], ['oak_yellow', 11.6, 20.2],
     ['oak_autumn', 6.5, 21.8], ['oak_green', 1.2, 22.2], ['bush_md', 1.6, 9.2],
     ['bush_md', 13.2, 19.2],
@@ -469,6 +469,7 @@ function buildWorldData() {
   // Bảo đảm chắc chắn mọi khu vực đi lại, cầu, vườn 4x4 và vùng tương tác không bị chặn
   const clearWalkable = (c0, r0, c1, r1) => setSolidRect(c0, r0, c1, r1, 0);
   clearWalkable(PLOT_ORIGIN_X, PLOT_ORIGIN_Y, PLOT_ORIGIN_X + 3, PLOT_ORIGIN_Y + 3);
+  clearWalkable(0, 11, 5, 14); // Lối đi phía Tây từ Nông Trại sang Làng Cổ Bên Sông!
   clearWalkable(10, 8, 13, 11);
   clearWalkable(3, 8, 6, 10);
   clearWalkable(14, 8, 15, 9);

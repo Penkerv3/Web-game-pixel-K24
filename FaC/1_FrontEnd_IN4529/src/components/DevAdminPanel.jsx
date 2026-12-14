@@ -13,6 +13,33 @@ import { WEATHERS, formatGameClock, getDayPhase, getWeatherMeta } from '../game/
 const ROLE_LIST = Object.values(ROLES);
 const MONSTER_LIST = Object.values(MONSTER_DEFS);
 
+const SCENE_LABELS = {
+  farm: 'Nông Trại',
+  house: 'Nhà Chính',
+  magic: 'Đền Cổ Gacha',
+  village: 'Làng Cổ',
+};
+
+const TELEPORT_PRESETS = {
+  world: [
+    { id: 'farm_spawn', label: '🏠 Trước Nhà Chính', scene: 'farm', x: 11.5, y: 9.2, facing: 'south' },
+    { id: 'farm_chest', label: '📦 Nhà Kho (Rương)', scene: 'farm', x: 4.5, y: 8.3, facing: 'north' },
+    { id: 'farm_plots', label: '🌱 Vườn 16 Ô Đất', scene: 'farm', x: 8.5, y: 11.4, facing: 'south' },
+    { id: 'farm_village_path', label: '⬅️ Lối Sang Làng Cổ', scene: 'farm', x: 2.6, y: 12.6, facing: 'west' },
+    { id: 'farm_shop', label: '🛒 Xe Bán Vật Phẩm', scene: 'farm', x: 25.0, y: 10.4, facing: 'north' },
+    { id: 'farm_forest', label: '🌲 Khu Rừng Nguyên Sinh', scene: 'farm', x: 22.5, y: 14.0, facing: 'south' },
+    { id: 'farm_cave', label: '🕳️ Cổng Hang (25 Màn)', scene: 'farm', x: 41.5, y: 9.5, facing: 'north' },
+    { id: 'farm_south', label: '🌉 Lối Xuống Đền Cổ', scene: 'farm', x: 35.0, y: 20.4, facing: 'south' },
+  ],
+  scenes: [
+    { id: 'in_house', label: '🏡 Trong Nhà Chính', scene: 'house', x: 4.5, y: 9.6, facing: 'north' },
+    { id: 'village_east', label: '🏘️ Làng Cổ (Cầu Đông)', scene: 'village', x: 33.8, y: 7.2, facing: 'west' },
+    { id: 'village_center', label: '🏛️ Làng Cổ (Quảng Trường)', scene: 'village', x: 23.5, y: 7.2, facing: 'south' },
+    { id: 'magic_stairs', label: '🔥 Đền Cổ (Cầu Thang)', scene: 'magic', x: 13.0, y: 2.8, facing: 'south' },
+    { id: 'magic_center', label: '✨ Bệ Đá Gacha (Giữa Đền)', scene: 'magic', x: 13.0, y: 9.2, facing: 'south' },
+  ],
+};
+
 export default function DevAdminPanel({
   open,
   onToggle,
@@ -25,12 +52,18 @@ export default function DevAdminPanel({
   onSafeExitBattle,
   onDevRoleChange,
   onDevFarmAction,
+  currentScene = 'farm',
+  playerPosRef,
+  onDevTeleport,
   worldEnv,
   onDevWorldEnv,
 }) {
-  const [tab, setTab] = useState(inBattle ? 'battle' : 'farm');
+  const [tab, setTab] = useState(inBattle ? 'battle' : 'teleport');
   const [selectedStage, setSelectedStage] = useState(battleStageNumber || 1);
   const [selectedMonster, setSelectedMonster] = useState('stone_dragon_boss');
+  const [tpScene, setTpScene] = useState(currentScene || 'farm');
+  const [tpX, setTpX] = useState('11.5');
+  const [tpY, setTpY] = useState('9.2');
   const [, setTick] = useState(0);
 
   // Popup nổi kéo-thả, thu gọn & chế độ Pop-out thành cửa sổ riêng (không che màn hình game!)
@@ -47,12 +80,13 @@ export default function DevAdminPanel({
     if (battleStageNumber) setSelectedStage(battleStageNumber);
   }, [inBattle, battleStageNumber]);
 
-  // Cập nhật live state trận đấu mỗi 220ms khi panel (hoặc cửa sổ pop-out) đang mở
+  // Cập nhật live state trận đấu hoặc tọa độ nhân vật mỗi 220ms khi panel đang mở
   useEffect(() => {
-    if ((!open && !popoutWin) || !inBattle) return;
+    if (!open && !popoutWin) return;
+    if (!inBattle && tab !== 'teleport') return;
     const id = setInterval(() => setTick(t => t + 1), 220);
     return () => clearInterval(id);
-  }, [open, popoutWin, inBattle]);
+  }, [open, popoutWin, inBattle, tab]);
 
   // Đóng cửa sổ pop-out khi đăng xuất / unmount
   useEffect(() => {
@@ -178,7 +212,9 @@ export default function DevAdminPanel({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', minWidth: 0 }}>
           <span className="dev-badge">DEV</span>
           <span style={{ fontSize: '0.76rem', color: '#cbd5e1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {inBattle ? `Màn ${st?.stageId || battleStageNumber} • W${(st?.waveIdx ?? 0) + 1}/${st?.totalWaves || '?'}` : 'Nông Trại'}
+            {inBattle
+              ? `Màn ${st?.stageId || battleStageNumber} • W${(st?.waveIdx ?? 0) + 1}/${st?.totalWaves || '?'}`
+              : `${SCENE_LABELS[currentScene] || 'Nông Trại'}${playerPosRef?.current ? ` (${playerPosRef.current.x.toFixed(1)}, ${playerPosRef.current.y.toFixed(1)})` : ''}`}
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.26rem', flexShrink: 0 }}>
@@ -223,14 +259,14 @@ export default function DevAdminPanel({
 
       {(!minimized || isPopout) && (
         <>
-          {/* 3 Tab điều khiển */}
+          {/* 4 Tab điều khiển */}
           <div className="dev-admin-tabs">
             <button
               type="button"
               className={`dev-tab ${tab === 'battle' ? 'active' : ''}`}
               onClick={() => setTab('battle')}
             >
-              ⚔️ TRẬN ĐẤU
+              ⚔️ TRẬN
             </button>
             <button
               type="button"
@@ -239,6 +275,13 @@ export default function DevAdminPanel({
               disabled={!inBattle}
             >
               👹 QUÁI ({st?.monsters?.filter(m => m.alive).length || 0})
+            </button>
+            <button
+              type="button"
+              className={`dev-tab ${tab === 'teleport' ? 'active' : ''}`}
+              onClick={() => setTab('teleport')}
+            >
+              🧭 DỊCH CHUYỂN
             </button>
             <button
               type="button"
@@ -508,7 +551,122 @@ export default function DevAdminPanel({
               </>
             )}
 
-            {/* ==================== TAB 3: TÀI KHOẢN, NÔNG TRẠI & RESET ==================== */}
+            {/* ==================== TAB 3: DỊCH CHUYỂN NHANH (TELEPORT) ==================== */}
+            {tab === 'teleport' && onDevTeleport && (
+              <>
+                <section className="dev-card">
+                  <div className="dev-card-title">📍 VỊ TRÍ HIỆN TẠI</div>
+                  <div className="dev-answer-box" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                    <div>
+                      <div style={{ fontSize: '0.84rem', color: '#fde047', fontWeight: 700 }}>
+                        🗺️ {inBattle ? `Đang trong trận (Màn ${battleStageNumber})` : (SCENE_LABELS[currentScene] || currentScene)}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#bae6fd' }}>
+                        Tọa độ: <strong>X = {playerPosRef?.current ? playerPosRef.current.x.toFixed(1) : '--'}</strong> • <strong>Y = {playerPosRef?.current ? playerPosRef.current.y.toFixed(1) : '--'}</strong>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="dev-btn dev-btn--mini"
+                      onClick={() => {
+                        setTpScene(currentScene || 'farm');
+                        if (playerPosRef?.current) {
+                          setTpX(playerPosRef.current.x.toFixed(1));
+                          setTpY(playerPosRef.current.y.toFixed(1));
+                        }
+                      }}
+                      title="Điền tọa độ hiện tại vào ô dịch chuyển bên dưới"
+                    >
+                      📋 Chép X,Y
+                    </button>
+                  </div>
+                </section>
+
+                <section className="dev-card">
+                  <div className="dev-card-title">🌾 DỊCH CHUYỂN — THẾ GIỚI NÔNG TRẠI</div>
+                  <div className="dev-btn-grid">
+                    {TELEPORT_PRESETS.world.map((loc) => (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        className="dev-btn"
+                        onClick={() => onDevTeleport(loc)}
+                      >
+                        {loc.label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="dev-card">
+                  <div className="dev-card-title">🚪 DỊCH CHUYỂN — KHU VỰC RIÊNG</div>
+                  <div className="dev-btn-grid">
+                    {TELEPORT_PRESETS.scenes.map((loc) => (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        className="dev-btn dev-btn--blue"
+                        onClick={() => onDevTeleport(loc)}
+                      >
+                        {loc.label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="dev-card">
+                  <div className="dev-card-title">🎯 DỊCH CHUYỂN THEO TỌA ĐỘ TÙY CHỌN</div>
+                  <select
+                    className="dev-select"
+                    style={{ width: '100%', marginBottom: '0.4rem' }}
+                    value={tpScene}
+                    onChange={(e) => setTpScene(e.target.value)}
+                  >
+                    <option value="farm">🌾 Nông Trại (X: 0..48, Y: 0..24)</option>
+                    <option value="house">🏡 Nhà Chính (X: 0..16, Y: 0..12)</option>
+                    <option value="village">🏘️ Làng Cổ (X: 0..36, Y: 0..20)</option>
+                    <option value="magic">🔥 Đền Cổ Gacha (X: 0..26, Y: 0..18)</option>
+                  </select>
+                  <div className="dev-inline-row">
+                    <input
+                      type="number"
+                      step="0.5"
+                      className="dev-select"
+                      style={{ width: '4.5rem' }}
+                      value={tpX}
+                      onChange={(e) => setTpX(e.target.value)}
+                      placeholder="X"
+                      aria-label="Tọa độ X"
+                    />
+                    <input
+                      type="number"
+                      step="0.5"
+                      className="dev-select"
+                      style={{ width: '4.5rem' }}
+                      value={tpY}
+                      onChange={(e) => setTpY(e.target.value)}
+                      placeholder="Y"
+                      aria-label="Tọa độ Y"
+                    />
+                    <button
+                      type="button"
+                      className="dev-btn dev-btn--green"
+                      style={{ flex: 1 }}
+                      onClick={() => onDevTeleport({
+                        scene: tpScene,
+                        x: parseFloat(tpX),
+                        y: parseFloat(tpY),
+                        label: `${SCENE_LABELS[tpScene] || tpScene} (${tpX}, ${tpY})`,
+                      })}
+                    >
+                      ⚡ Dịch Chuyển
+                    </button>
+                  </div>
+                </section>
+              </>
+            )}
+
+            {/* ==================== TAB 4: TÀI KHOẢN, NÔNG TRẠI & RESET ==================== */}
             {tab === 'farm' && (
               <>
                 {worldEnv && onDevWorldEnv && (
@@ -639,6 +797,18 @@ export default function DevAdminPanel({
                         {r.nameVi}
                       </button>
                     ))}
+                  </div>
+                </section>
+
+                <section className="dev-card">
+                  <div className="dev-card-title">🏠 TRANG TRÍ NHÀ CHÍNH ({snapshot.houseDecor?.length || 0} món đã đặt)</div>
+                  <div className="dev-btn-grid">
+                    <button type="button" className="dev-btn dev-btn--gold" onClick={() => onDevFarmAction('giveAllDecor')}>
+                      🪑 Bơm Full Nội Thất & Búa
+                    </button>
+                    <button type="button" className="dev-btn dev-btn--warn" onClick={() => onDevFarmAction('clearHouseDecor')}>
+                      🧹 Thu Hồi Hết Nội Thất
+                    </button>
                   </div>
                 </section>
 

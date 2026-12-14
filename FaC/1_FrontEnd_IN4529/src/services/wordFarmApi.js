@@ -9,14 +9,116 @@
 // ============================================================================
 import { apiClient } from './apiClient';
 import vocab100 from '../data/vocab_100.json';
-import { CROPS, ROLES, COMBAT_ITEMS, STAGES, MONSTER_DEFS, EFFECT_GUIDE, validateRoleLoadout } from '../data/gameCatalog';
+import { CROPS, ROLES, COMBAT_ITEMS, STAGES, MONSTER_DEFS, EFFECT_GUIDE, validateRoleLoadout, HOUSE_DECOR_ITEMS, HOUSE_DECOR_MAP, PETS, PET_MAP, COLLECTIBLES, COLLECTIBLE_MAP, COLLECTIBLE_RARITIES } from '../data/gameCatalog';
+import { NPC_TRADE_PROFILES, computeNpcHearts, getNpcBuyCatalog, getNpcBuybackOffers } from '../data/npcTradeCatalog';
 
 const LOCAL_DB_KEY = 'wf_pixel2dst_local_accounts_v1';
 export const MAX_STACK = 64;
 export const MAX_WATER_CHARGES = 8;
 let isServerOnline = false;
+let cloudStateVersion = 1;
+let cloudSaveTimer = null;
+let suppressCloudSave = false;
 
 export const getConnectionMode = () => (isServerOnline ? 'PostgreSQL API' : 'Local Mirror');
+
+function buildCloudPayload(p) {
+  const cloudObj = {
+    hotbarSlots: p.hotbarSlots || [],
+    chestItems: p.chestItems || [],
+    combatBagSlots: p.combatBagSlots || [],
+    loadoutCrops: p.loadoutCrops || [null, null, null],
+    waterCharges: p.waterCharges ?? MAX_WATER_CHARGES,
+    unlockedRoles: p.unlockedRoles || ['Farmer'],
+    unlockedPets: p.unlockedPets || ['cat_orange'],
+    activePet: p.activePet === null ? null : (p.activePet || 'cat_orange'),
+    petBuffed: Boolean(p.petBuffed),
+    collectibles: p.collectibles || {},
+    gachaPity: p.gachaPity || 0,
+    houseDecor: p.houseDecor || [],
+    decorInventory: p.decorInventory || {},
+    houseCollectibles: p.houseCollectibles || [],
+    seenMonsters: p.seenMonsters || [],
+    seenEffects: p.seenEffects || [],
+    plots: p.plots || [],
+    vocabProgress: p.vocabProgress || {},
+    scarecrowHp: p.scarecrowHp ?? 2,
+    npcRelations: p.npcRelations || {},
+  };
+  return {
+    expectedVersion: cloudStateVersion,
+    stateJson: JSON.stringify(cloudObj),
+    level: p.level ?? 1,
+    exp: p.exp ?? 0,
+    gold: p.gold ?? 320,
+    unlockedStage: p.unlockedStage ?? 1,
+    role: p.role || 'Farmer',
+    unlockedRoles: p.unlockedRoles || ['Farmer'],
+    loadoutCrops: p.loadoutCrops || [null, null, null],
+    activeBagItems: (p.combatBagSlots || []).filter(Boolean).map(s => s.code),
+    posX: p.posX ?? 12.0,
+    posY: p.posY ?? 8.0,
+    facing: p.facing || 'south',
+  };
+}
+
+async function pushCloudStateNow(profile) {
+  if (!isServerOnline || !profile || !localStorage.getItem('wf_access_token')) return;
+  try {
+    const { data } = await apiClient.put('/api/player/cloud-state', buildCloudPayload(profile));
+    if (data?.stateVersion) cloudStateVersion = data.stateVersion;
+  } catch (err) {
+    // Nếu bị lệch version do tab mới hơn -> chấp nhận bản mới từ server, không spam lỗi
+    if (err?.response?.status === 409) {
+      try {
+        const { data } = await apiClient.get('/api/player/snapshot');
+        if (data?.stateVersion) cloudStateVersion = data.stateVersion;
+      } catch {}
+    }
+  }
+}
+
+function scheduleCloudSave(db) {
+  if (!isServerOnline || suppressCloudSave || !localStorage.getItem('wf_access_token')) return;
+  const uname = localStorage.getItem('wf_local_user');
+  const profile = uname && db?.[uname]?.profile;
+  if (!profile) return;
+  if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = setTimeout(() => {
+    cloudSaveTimer = null;
+    const latest = currentLocalUser()?.acc?.profile;
+    if (latest) pushCloudStateNow(latest);
+  }, 850);
+}
+
+function mergeServerCloudSnapshot(serverSnap) {
+  let merged = { ...serverSnap };
+  cloudStateVersion = serverSnap?.stateVersion || 1;
+  if (serverSnap?.cloudStateJson && serverSnap.cloudStateJson !== '{}') {
+    try {
+      const ext = JSON.parse(serverSnap.cloudStateJson);
+      if (ext && typeof ext === 'object') {
+        merged = {
+          ...merged,
+          ...ext,
+          // Giữ các trường định danh & lõi mới nhất từ bảng quan hệ server
+          userId: serverSnap.userId ?? merged.userId,
+          username: serverSnap.username ?? merged.username,
+          displayName: serverSnap.displayName ?? merged.displayName,
+          level: serverSnap.level ?? merged.level,
+          exp: serverSnap.exp ?? merged.exp,
+          gold: serverSnap.gold ?? merged.gold,
+          unlockedStage: serverSnap.unlockedStage ?? merged.unlockedStage,
+          role: serverSnap.role ?? merged.role,
+          posX: serverSnap.posX ?? merged.posX,
+          posY: serverSnap.posY ?? merged.posY,
+          facing: serverSnap.facing ?? merged.facing,
+        };
+      }
+    } catch {}
+  }
+  return merged;
+}
 
 function readLocalDb() {
   let db = {};
@@ -41,7 +143,10 @@ function readLocalDb() {
   }
   return db;
 }
-function writeLocalDb(db) { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db)); }
+function writeLocalDb(db) {
+  localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db));
+  scheduleCloudSave(db);
+}
 
 /** Đảm bảo 4 kho vật lý hợp lệ, tự migrate an toàn từ bản lưu cũ (không nhân đôi đồ!) */
 function ensureStorageLayout(p) {
@@ -51,6 +156,29 @@ function ensureStorageLayout(p) {
   if (!ROLES[p.role] || !p.unlockedRoles.includes(p.role)) p.role = 'Farmer';
   if (!Array.isArray(p.seenMonsters)) p.seenMonsters = [];
   if (!Array.isArray(p.seenEffects)) p.seenEffects = [];
+  if (!Array.isArray(p.houseDecor)) p.houseDecor = [];
+  p.houseDecor = p.houseDecor.filter(d => d && HOUSE_DECOR_MAP[d.decorKey] && Number.isFinite(d.col) && Number.isFinite(d.row));
+
+  // Thú cưng đồng hành: tặng sẵn Mèo Cam Mochi (cat_orange) miễn phí cho mọi tài khoản!
+  if (!Array.isArray(p.unlockedPets) || p.unlockedPets.length === 0) {
+    p.unlockedPets = (p.username || '').toLowerCase() === 'thaihiep' ? PETS.map(x => x.id) : ['cat_orange'];
+  }
+  p.unlockedPets = p.unlockedPets.filter(id => Boolean(PET_MAP[id]));
+  if (!p.unlockedPets.includes('cat_orange')) p.unlockedPets.unshift('cat_orange');
+  if (p.activePet === undefined) p.activePet = 'cat_orange';
+  if (p.activePet !== null && (!PET_MAP[p.activePet] || !p.unlockedPets.includes(p.activePet))) {
+    p.activePet = 'cat_orange';
+  }
+
+  // Kho Cổ Vật Sưu Tập (20 món) + Bảo hiểm Gacha + Cổ vật đang trưng bày trong Nhà Chính
+  if (!p.collectibles || typeof p.collectibles !== 'object') p.collectibles = {};
+  for (const k of Object.keys(p.collectibles)) {
+    if (!COLLECTIBLE_MAP[k] || (p.collectibles[k] || 0) <= 0) delete p.collectibles[k];
+  }
+  if (typeof p.gachaPity !== 'number' || p.gachaPity < 0) p.gachaPity = 0;
+  if (!Array.isArray(p.houseCollectibles)) p.houseCollectibles = [];
+  p.houseCollectibles = p.houseCollectibles.filter(d => d && COLLECTIBLE_MAP[d.itemId] && Number.isFinite(d.col) && Number.isFinite(d.row));
+  if (!p.npcRelations || typeof p.npcRelations !== 'object') p.npcRelations = {};
 
   if (typeof p.waterCharges !== 'number') p.waterCharges = MAX_WATER_CHARGES;
   p.waterCharges = Math.max(0, Math.min(MAX_WATER_CHARGES, p.waterCharges));
@@ -103,12 +231,12 @@ function ensureStorageLayout(p) {
     }
   }
 
-  // Cho phép tháo/lắp tự do Cuốc, Bình Tưới, Xẻng giữa Túi 8 Ô và Rương Gỗ (chuẩn Stardew Valley)!
+  // Cho phép tháo/lắp tự do Cuốc, Bình Tưới, Xẻng, Búa giữa Túi 8 Ô và Rương Gỗ (chuẩn Stardew Valley)!
   const overflowToChest = [];
   const hasItemAnywhere = (id) =>
     p.hotbarSlots.some(s => s && s.id === id && s.qty > 0) ||
     p.chestItems.some(c => c && c.id === id && c.qty > 0);
-  for (const toolId of ['tool:hoe', 'tool:water', 'tool:shovel']) {
+  for (const toolId of ['tool:hoe', 'tool:water', 'tool:shovel', 'tool:hammer']) {
     if (!hasItemAnywhere(toolId)) {
       const emptyIdx = p.hotbarSlots.findIndex(s => !s);
       if (emptyIdx >= 0) p.hotbarSlots[emptyIdx] = { id: toolId, qty: 1 };
@@ -201,7 +329,7 @@ function addToChestRaw(p, itemId, qty) {
 function syncTotalsFromStorage(p) {
   ensureStorageLayout(p);
   const freeTotals = {};
-  for (let i = 2; i < 8; i++) {
+  for (let i = 0; i < 8; i++) {
     const s = p.hotbarSlots[i];
     if (s && s.qty > 0) freeTotals[s.id] = (freeTotals[s.id] || 0) + s.qty;
   }
@@ -221,6 +349,12 @@ function syncTotalsFromStorage(p) {
     .filter(([id, qty]) => id.startsWith('item:') && qty > 0)
     .map(([id, qty]) => ({ itemCode: id.slice(5), quantity: qty }));
 
+  // decorInventory = map số lượng từng món nội thất đang có trong Rương + Túi 8 Ô
+  p.decorInventory = {};
+  for (const [id, qty] of Object.entries(freeTotals)) {
+    if (id.startsWith('decor:') && qty > 0) p.decorInventory[id.slice(6)] = qty;
+  }
+
   // activeBagItems = danh sách mã vật phẩm thực sự đang nằm trong 6 ô Túi Hang (>0)!
   p.activeBagItems = p.combatBagSlots.filter(Boolean).map(s => s.code);
 }
@@ -228,7 +362,7 @@ function syncTotalsFromStorage(p) {
 function getHotbarFreeSpaceFor(p, itemId) {
   ensureStorageLayout(p);
   let space = 0;
-  for (let i = 2; i < 8; i++) {
+  for (let i = 0; i < 8; i++) {
     const s = p.hotbarSlots[i];
     if (!s) space += MAX_STACK;
     else if (s.id === itemId && s.qty < MAX_STACK) space += (MAX_STACK - s.qty);
@@ -243,7 +377,7 @@ function canAddToHotbar(p, itemId, qty = 1) {
 function addToHotbar(p, itemId, qty) {
   ensureStorageLayout(p);
   let rem = qty;
-  for (let i = 2; i < 8 && rem > 0; i++) {
+  for (let i = 0; i < 8 && rem > 0; i++) {
     const s = p.hotbarSlots[i];
     if (s && s.id === itemId && s.qty < MAX_STACK) {
       const add = Math.min(MAX_STACK - s.qty, rem);
@@ -251,7 +385,7 @@ function addToHotbar(p, itemId, qty) {
       rem -= add;
     }
   }
-  for (let i = 2; i < 8 && rem > 0; i++) {
+  for (let i = 0; i < 8 && rem > 0; i++) {
     if (!p.hotbarSlots[i]) {
       const add = Math.min(MAX_STACK, rem);
       p.hotbarSlots[i] = { id: itemId, qty: add };
@@ -326,11 +460,23 @@ function makeDefaultLocalProfile(username) {
     ],
     // Rương gỗ cạnh Nhà Chính: vật phẩm & nông sản dự phòng (tách biệt hoàn toàn với Hành Trang Hang!)
     chestItems: [
+      { id: 'tool:hammer', qty: 1 },
+      { id: 'decor:bed_double_red', qty: 1 },
+      { id: 'decor:table_oak_red', qty: 1 },
+      { id: 'decor:chair_oak', qty: 2 },
+      { id: 'decor:rug_red', qty: 1 },
+      { id: 'decor:plant_fern', qty: 2 },
       { id: 'crop:carrot', qty: 2 },
       { id: 'crop:tomato', qty: 2 },
       { id: 'item:iron_bear_trap', qty: 1 },
       { id: 'item:frost_freeze_vial', qty: 1 },
     ],
+    houseDecor: [],
+    unlockedPets: ['cat_orange'],
+    activePet: 'cat_orange',
+    collectibles: {},
+    gachaPity: 0,
+    houseCollectibles: [],
     cropInventories: [],
     backpackItems: [],
     seenMonsters: [],
@@ -383,10 +529,18 @@ function makeTestFullProfile() {
       { id: 'crop:pumpkin', qty: 64 },
     ],
     chestItems: [
+      { id: 'tool:hammer', qty: 1 },
+      ...HOUSE_DECOR_ITEMS.map(d => ({ id: `decor:${d.key}`, qty: 4 })),
       ...CROPS.map(c => ({ id: `seed:${c.key}`, qty: 64 })),
       ...CROPS.map(c => ({ id: `crop:${c.key}`, qty: 64 })),
       ...COMBAT_ITEMS.map(it => ({ id: `item:${it.code}`, qty: 20 })),
     ],
+    houseDecor: [],
+    unlockedPets: PETS.map(x => x.id),
+    activePet: 'cat_orange',
+    collectibles: { shard_blue: 1, seashell: 1, key_brass: 1, boba_matcha: 1 },
+    gachaPity: 0,
+    houseCollectibles: [],
     cropInventories: [],
     backpackItems: [],
     seenMonsters: Object.keys(MONSTER_DEFS),
@@ -422,6 +576,17 @@ function hydrateLocalSnapshot(p) {
     combatBagSlots: p.combatBagSlots.map(s => (s ? { ...s } : null)),
     seenMonsters: [...(p.seenMonsters || [])],
     seenEffects: [...(p.seenEffects || [])],
+    houseDecor: (p.houseDecor || []).map(d => ({ ...d })),
+    decorInventory: { ...(p.decorInventory || {}) },
+    unlockedPets: [...(p.unlockedPets || ['cat_orange'])],
+    activePet: p.activePet === null ? null : (p.activePet || 'cat_orange'),
+    petBuffed: Boolean(p.petBuffed),
+    collectibles: { ...(p.collectibles || {}) },
+    gachaPity: p.gachaPity || 0,
+    houseCollectibles: (p.houseCollectibles || []).map(d => ({ ...d })),
+    npcRelations: Object.fromEntries(
+      Object.entries(p.npcRelations || {}).map(([k, v]) => [k, { talkCount: Number(v?.talkCount || 0), tradeCount: Number(v?.tradeCount || 0) }])
+    ),
     usedHotbarSlots,
     plots,
     masteredVocabCount: mastered,
@@ -436,16 +601,21 @@ function currentLocalUser() {
   return uname && db[uname] ? { db, uname, acc: db[uname] } : null;
 }
 
-/** Đồng bộ snapshot từ Backend API vào Local Mirror để các thao tác kho vật lý không bao giờ báo "Chưa đăng nhập." */
+/** Đồng bộ snapshot từ Backend API vào Local Mirror (không kích hoạt vòng lặp ghi ngược lên Server) */
 function syncRemoteUserToLocal(snapshot, password = '') {
   if (!snapshot?.username) return;
   const key = snapshot.username.trim().toLowerCase();
   if (!key) return;
   const db = readLocalDb();
   const prevPass = db[key]?.password || password || 'synced';
-  db[key] = { password: prevPass, profile: { ...snapshot } };
-  writeLocalDb(db);
-  localStorage.setItem('wf_local_user', key);
+  suppressCloudSave = true;
+  try {
+    db[key] = { password: prevPass, profile: { ...snapshot } };
+    writeLocalDb(db);
+    localStorage.setItem('wf_local_user', key);
+  } finally {
+    suppressCloudSave = false;
+  }
 }
 
 export const wordFarmApi = {
@@ -455,8 +625,10 @@ export const wordFarmApi = {
       isServerOnline = true;
       localStorage.setItem('wf_access_token', data.accessToken);
       localStorage.setItem('wf_refresh_token', data.refreshToken);
-      const snap = hydrateLocalSnapshot(data.snapshot);
+      const merged = mergeServerCloudSnapshot(data.snapshot);
+      const snap = hydrateLocalSnapshot(merged);
       syncRemoteUserToLocal(snap, password);
+      await pushCloudStateNow(snap);
       return snap;
     } catch (err) {
       if (err.response) throw new Error(err.response.data?.detail || 'Đăng ký thất bại.');
@@ -481,7 +653,8 @@ export const wordFarmApi = {
       isServerOnline = true;
       localStorage.setItem('wf_access_token', data.accessToken);
       localStorage.setItem('wf_refresh_token', data.refreshToken);
-      const snap = hydrateLocalSnapshot(data.snapshot);
+      const merged = mergeServerCloudSnapshot(data.snapshot);
+      const snap = hydrateLocalSnapshot(merged);
       syncRemoteUserToLocal(snap, password);
       return snap;
     } catch (err) {
@@ -495,7 +668,32 @@ export const wordFarmApi = {
     }
   },
 
-  logout() {
+  async flushCloudSave() {
+    if (cloudSaveTimer) { clearTimeout(cloudSaveTimer); cloudSaveTimer = null; }
+    const latest = currentLocalUser()?.acc?.profile;
+    if (isServerOnline && latest) await pushCloudStateNow(latest);
+  },
+
+  async sendHeartbeat() {
+    if (!isServerOnline || !localStorage.getItem('wf_access_token')) return true;
+    await apiClient.post('/api/auth/heartbeat');
+    return true;
+  },
+
+  cancelCloudTimers() {
+    if (cloudSaveTimer) { clearTimeout(cloudSaveTimer); cloudSaveTimer = null; }
+  },
+
+  async logout(skipRemote = false) {
+    if (cloudSaveTimer) { clearTimeout(cloudSaveTimer); cloudSaveTimer = null; }
+    const token = localStorage.getItem('wf_access_token');
+    if (!skipRemote && isServerOnline && token) {
+      try {
+        const latest = currentLocalUser()?.acc?.profile;
+        if (latest) await pushCloudStateNow(latest);
+        await apiClient.post('/api/auth/logout');
+      } catch {}
+    }
     localStorage.removeItem('wf_access_token');
     localStorage.removeItem('wf_refresh_token');
     localStorage.removeItem('wf_local_user');
@@ -507,10 +705,19 @@ export const wordFarmApi = {
       try {
         const { data } = await apiClient.get('/api/player/snapshot');
         isServerOnline = true;
-        const snap = hydrateLocalSnapshot(data);
+        const merged = mergeServerCloudSnapshot(data);
+        const snap = hydrateLocalSnapshot(merged);
         syncRemoteUserToLocal(snap);
         return snap;
-      } catch { /* fallback local */ }
+      } catch (err) {
+        // Nếu bị đá phiên bởi thiết bị khác -> không fallback vào bản local cũ!
+        if (err?.response?.status === 401) {
+          localStorage.removeItem('wf_access_token');
+          localStorage.removeItem('wf_refresh_token');
+          localStorage.removeItem('wf_local_user');
+          return null;
+        }
+      }
     }
     const loc = currentLocalUser();
     if (loc) { isServerOnline = false; return hydrateLocalSnapshot(loc.acc.profile); }
@@ -772,6 +979,295 @@ export const wordFarmApi = {
     return hydrateLocalSnapshot(p);
   },
 
+  async buyDecor(decorKey, quantity = 1) {
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    const spec = HOUSE_DECOR_MAP[decorKey];
+    if (!spec) throw new Error('Món nội thất không tồn tại!');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    const cost = spec.price * quantity;
+    if (p.gold < cost) throw new Error(`Không đủ Vàng! Cần ${cost}G.`);
+    p.gold -= cost;
+    const itemId = `decor:${spec.key}`;
+    const addedHotbar = addToHotbar(p, itemId, quantity);
+    if (addedHotbar < quantity) addToChest(p, itemId, quantity - addedHotbar);
+    syncTotalsFromStorage(p);
+    writeLocalDb(loc.db);
+    return { snapshot: hydrateLocalSnapshot(p), toChest: addedHotbar < quantity };
+  },
+
+  /** Đặt 1 món nội thất vào bên trong Nhà Chính (trừ thật từ Hotbar và lưu bền vững kèm hướng xoay rot) */
+  placeHouseDecor(decorKey, col, row, preferredSlotIdx = null, rot = 0) {
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    const spec = HOUSE_DECOR_MAP[decorKey];
+    if (!spec) throw new Error('Món nội thất không hợp lệ!');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    const itemId = `decor:${decorKey}`;
+
+    let idx = -1;
+    if (preferredSlotIdx !== null && p.hotbarSlots[preferredSlotIdx]?.id === itemId && p.hotbarSlots[preferredSlotIdx].qty > 0) {
+      idx = preferredSlotIdx;
+    } else {
+      idx = p.hotbarSlots.findIndex(s => s && s.id === itemId && s.qty > 0);
+    }
+    if (idx < 0) throw new Error(`Bạn không cầm ${spec.nameVi} trên thanh đồ 8 ô!`);
+
+    p.hotbarSlots[idx].qty -= 1;
+    if (p.hotbarSlots[idx].qty <= 0) p.hotbarSlots[idx] = null;
+
+    const uid = `dec-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    p.houseDecor.push({ uid, decorKey, col, row, rot: Number(rot) || 0 });
+    syncTotalsFromStorage(p);
+    writeLocalDb(loc.db);
+    return { snapshot: hydrateLocalSnapshot(p), uid, spec };
+  },
+
+  /** Dùng Búa gỡ 1 món nội thất đã đặt trong Nhà Chính -> trả lại vào Túi 8 Ô (hoặc Rương nếu túi đầy) */
+  removeHouseDecor(uid) {
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    const dIdx = p.houseDecor.findIndex(d => d.uid === uid);
+    if (dIdx < 0) throw new Error('Không tìm thấy món nội thất này!');
+    const [removed] = p.houseDecor.splice(dIdx, 1);
+    const spec = HOUSE_DECOR_MAP[removed.decorKey];
+    const itemId = `decor:${removed.decorKey}`;
+    const addedHotbar = addToHotbar(p, itemId, 1);
+    if (addedHotbar < 1) addToChest(p, itemId, 1);
+    syncTotalsFromStorage(p);
+    writeLocalDb(loc.db);
+    return { snapshot: hydrateLocalSnapshot(p), spec, toChest: addedHotbar < 1 };
+  },
+
+  /** Nhận nuôi 1 thú cưng mới từ Cửa Hàng & tự động dẫn đi theo */
+  async buyPet(petId) {
+    const spec = PET_MAP[petId];
+    if (!spec) throw new Error('Không tìm thấy thú cưng này!');
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    if (p.unlockedPets.includes(petId)) {
+      p.activePet = petId;
+      writeLocalDb(loc.db);
+      return hydrateLocalSnapshot(p);
+    }
+    if ((p.gold || 0) < spec.price) throw new Error(`Cần ${spec.price}G để nhận nuôi ${spec.nameVi}!`);
+    p.gold -= spec.price;
+    p.unlockedPets.push(petId);
+    p.activePet = petId;
+    writeLocalDb(loc.db);
+    return hydrateLocalSnapshot(p);
+  },
+
+  /** Chọn thú cưng đi theo chủ (hoặc null để cho thú cưng nghỉ ngơi) */
+  async equipPet(petId) {
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    if (petId === null) {
+      p.activePet = null;
+    } else {
+      if (!PET_MAP[petId]) throw new Error('Thú cưng không hợp lệ!');
+      if (!p.unlockedPets.includes(petId)) throw new Error('Bạn chưa nhận nuôi thú cưng này!');
+      p.activePet = petId;
+    }
+    writeLocalDb(loc.db);
+    return hydrateLocalSnapshot(p);
+  },
+
+  /** #6b Cho Thú Cưng ăn 1 quả nông sản tự do trong kho -> bật trạng thái HƯNG PHẤN (-1L hồi chiêu cả trận tới!) */
+  async feedActivePet(cropKey = null) {
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    if (!p.activePet || !PET_MAP[p.activePet]) throw new Error('Hãy chọn 1 Thú Cưng đồng hành trước khi cho ăn!');
+    if (p.petBuffed) throw new Error(`${PET_MAP[p.activePet].nameVi} đã no căng & đang HƯNG PHẤN cho trận tới rồi!`);
+    syncTotalsFromStorage(p);
+    let chosen = cropKey;
+    if (!chosen) {
+      // Tự ưu tiên quả rẻ nhất đang còn trong kho tự do (Rương / Túi 8 Ô)
+      const avail = CROPS
+        .map(spec => ({ spec, qty: p.cropInventories.find(c => c.cropKey === spec.key)?.produceQty || 0 }))
+        .filter(x => x.qty > 0)
+        .sort((a, b) => a.spec.sellPrice - b.spec.sellPrice);
+      if (avail.length === 0) throw new Error('Trong kho tự do (Rương/Túi) không còn quả nông sản nào để cho thú cưng ăn!');
+      chosen = avail[0].spec.key;
+    }
+    const ok = consumeFromFreeStorage(p, `crop:${chosen}`, 1, false);
+    if (!ok) throw new Error('Không đủ quả nông sản trong kho tự do để cho thú cưng ăn!');
+    p.petBuffed = true;
+    syncTotalsFromStorage(p);
+    writeLocalDb(loc.db);
+    return {
+      snapshot: hydrateLocalSnapshot(p),
+      cropSpec: CROPS.find(c => c.key === chosen),
+      petSpec: PET_MAP[p.activePet],
+    };
+  },
+
+  /** Quay Gacha Cổ Vật tại Đền Cổ Ma Thuật (times = 1 giá 60G | times = 5 giá 270G, bảo hiểm Epic/Legendary mỗi 5 lượt!) */
+  async pullMagicGacha(times = 1) {
+    const count = times === 5 ? 5 : 1;
+    const cost = count === 5 ? 270 : 60;
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    if ((p.gold || 0) < cost) throw new Error(`Cần ${cost}G để quay Gacha x${count}!`);
+    p.gold -= cost;
+
+    const pickByRarity = (minRarity = null) => {
+      const rarities = minRarity === 'epic'
+        ? ['epic', 'legendary']
+        : (minRarity === 'rare' ? ['rare', 'epic', 'legendary'] : ['common', 'rare', 'epic', 'legendary']);
+      const totalW = rarities.reduce((s, r) => s + COLLECTIBLE_RARITIES[r].weight, 0);
+      let roll = Math.random() * totalW;
+      let chosenR = rarities[0];
+      for (const r of rarities) {
+        roll -= COLLECTIBLE_RARITIES[r].weight;
+        if (roll <= 0) { chosenR = r; break; }
+      }
+      const pool = COLLECTIBLES.filter(c => c.rarity === chosenR);
+      // Ưu tiên nhẹ 65% ra món chưa sở hữu để trải nghiệm sưu tập hào hứng!
+      const unowned = pool.filter(c => !(p.collectibles[c.id] > 0));
+      const list = (unowned.length > 0 && Math.random() < 0.65) ? unowned : pool;
+      return list[Math.floor(Math.random() * list.length)];
+    };
+
+    const results = [];
+    let totalRefund = 0;
+    for (let i = 0; i < count; i++) {
+      p.gachaPity = (p.gachaPity || 0) + 1;
+      const forceHigh = p.gachaPity >= 5;
+      const forceRareLast = (count === 5 && i === 4 && !results.some(r => r.item.rarity !== 'common'));
+      const item = pickByRarity(forceHigh ? 'epic' : (forceRareLast ? 'rare' : null));
+      if (item.rarity === 'epic' || item.rarity === 'legendary') {
+        p.gachaPity = 0;
+      }
+      const isNew = !(p.collectibles[item.id] > 0);
+      p.collectibles[item.id] = (p.collectibles[item.id] || 0) + 1;
+      let refund = 0;
+      if (!isNew) {
+        refund = COLLECTIBLE_RARITIES[item.rarity]?.dupGold || 25;
+        p.gold += refund;
+        totalRefund += refund;
+      }
+      results.push({ item, isNew, refund });
+    }
+
+    writeLocalDb(loc.db);
+    return { snapshot: hydrateLocalSnapshot(p), results, cost, totalRefund };
+  },
+
+  /** Trao thưởng 1 cổ vật (từ thắng Hang Động hoặc Câu Cá Làng Cổ); nếu trùng hoàn lại Vàng! */
+  awardCollectible(preferredIds = null) {
+    const loc = currentLocalUser();
+    if (!loc) return null;
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    const pool = (Array.isArray(preferredIds) && preferredIds.length > 0)
+      ? COLLECTIBLES.filter(c => preferredIds.includes(c.id))
+      : COLLECTIBLES;
+    if (pool.length === 0) return null;
+    const unowned = pool.filter(c => !(p.collectibles[c.id] > 0));
+    const list = (unowned.length > 0 && Math.random() < 0.72) ? unowned : pool;
+    const item = list[Math.floor(Math.random() * list.length)];
+    const isNew = !(p.collectibles[item.id] > 0);
+    p.collectibles[item.id] = (p.collectibles[item.id] || 0) + 1;
+    let refund = 0;
+    if (!isNew) {
+      refund = COLLECTIBLE_RARITIES[item.rarity]?.dupGold || 25;
+      p.gold = (p.gold || 0) + refund;
+    }
+    writeLocalDb(loc.db);
+    return { snapshot: hydrateLocalSnapshot(p), item, isNew, refund };
+  },
+
+  /** Đặt 1 cổ vật đã sưu tập lên Bệ Trưng Bày bên trong Nhà Chính */
+  placeHouseCollectible(itemId, col, row) {
+    const spec = COLLECTIBLE_MAP[itemId];
+    if (!spec) throw new Error('Cổ vật không hợp lệ!');
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    if (!(p.collectibles[itemId] > 0)) throw new Error(`Bạn chưa sở hữu ${spec.nameVi}!`);
+    // Mỗi loại cổ vật trưng bày tối đa bằng số lượng đang sở hữu (hoặc di chuyển nếu đã đặt hết)
+    const alreadyPlaced = p.houseCollectibles.filter(x => x.itemId === itemId);
+    if (alreadyPlaced.length >= p.collectibles[itemId]) {
+      // Di chuyển bản đặt đầu tiên sang vị trí mới cực tiện!
+      alreadyPlaced[0].col = col;
+      alreadyPlaced[0].row = row;
+    } else {
+      const uid = `col_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      p.houseCollectibles.push({ uid, itemId, col, row });
+    }
+    writeLocalDb(loc.db);
+    return { snapshot: hydrateLocalSnapshot(p), spec };
+  },
+
+  /** Gỡ 1 cổ vật đang trưng bày trong Nhà Chính (bằng Búa Gỡ Đồ hoặc nút gỡ nhanh) */
+  removeHouseCollectible(uid) {
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    const idx = p.houseCollectibles.findIndex(x => x.uid === uid);
+    if (idx < 0) throw new Error('Không tìm thấy cổ vật trưng bày!');
+    const [removed] = p.houseCollectibles.splice(idx, 1);
+    const spec = COLLECTIBLE_MAP[removed.itemId];
+    writeLocalDb(loc.db);
+    return { snapshot: hydrateLocalSnapshot(p), spec };
+  },
+
+  /** Dev Tool: mở khóa đủ cả 20 cổ vật */
+  devGiveAllCollectibles() {
+    return this.devMutateProfile(p => {
+      for (const c of COLLECTIBLES) {
+        p.collectibles[c.id] = Math.max(1, p.collectibles[c.id] || 0);
+      }
+    });
+  },
+
+  /** Thu hồi toàn bộ nội thất trong nhà về Rương (dùng cho Dev Tool / dọn nhanh phòng) */
+  clearAllHouseDecor() {
+    return this.devMutateProfile(p => {
+      for (const d of (p.houseDecor || [])) {
+        addToChestRaw(p, `decor:${d.decorKey}`, 1);
+      }
+      p.houseDecor = [];
+    });
+  },
+
+  /** Bơm đủ Búa + 5 cái mỗi món nội thất vào Rương (và gắn sẵn Búa vào Hotbar nếu chưa cầm) */
+  devGiveAllDecor() {
+    return this.devMutateProfile(p => {
+      for (const d of HOUSE_DECOR_ITEMS) {
+        addToChestRaw(p, `decor:${d.key}`, 5);
+      }
+      const hasHammerHotbar = p.hotbarSlots.some(s => s && s.id === 'tool:hammer');
+      if (!hasHammerHotbar) {
+        const cIdx = p.chestItems.findIndex(c => c && c.id === 'tool:hammer');
+        if (cIdx >= 0) {
+          p.chestItems.splice(cIdx, 1);
+          const emptyIdx = p.hotbarSlots.findIndex(s => !s);
+          if (emptyIdx >= 0) p.hotbarSlots[emptyIdx] = { id: 'tool:hammer', qty: 1 };
+          else {
+            addToChestRaw(p, p.hotbarSlots[7].id, p.hotbarSlots[7].qty);
+            p.hotbarSlots[7] = { id: 'tool:hammer', qty: 1 };
+          }
+        }
+      }
+    });
+  },
+
   async sellProduce(itemKey, quantity = 1) {
     if (isServerOnline) return hydrateLocalSnapshot((await apiClient.post('/api/shop/sell-produce', { itemKey, quantity })).data);
     const loc = currentLocalUser(); const p = loc.acc.profile;
@@ -786,6 +1282,147 @@ export const wordFarmApi = {
   },
 
   // =========================================================================
+  // HỆ THỐNG GIAO DỊCH & ĐỘ THÂN THIẾT 8 NPC LÀNG CỔ (LƯU SERVER CLOUD SAVE!)
+  // =========================================================================
+
+  /** Ghi nhận 1 lần trò chuyện với NPC Làng Cổ -> tăng Tim ♥ & tự đồng bộ Server */
+  recordNpcTalk(npcId) {
+    const loc = currentLocalUser();
+    if (!loc || !npcId) return null;
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    const cur = p.npcRelations[npcId] || { talkCount: 0, tradeCount: 0 };
+    cur.talkCount = (cur.talkCount || 0) + 1;
+    p.npcRelations[npcId] = cur;
+    writeLocalDb(loc.db);
+    return { snapshot: hydrateLocalSnapshot(p), hearts: computeNpcHearts(cur), relation: cur };
+  },
+
+  /** Mua vật phẩm chuyên biệt từ 1 NPC Làng Cổ (áp dụng giảm giá theo Tim ♥, tuân thủ 4 kho) */
+  async buyFromNpc(npcId, offerUid, quantity = 1) {
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    if (!NPC_TRADE_PROFILES[npcId]) throw new Error('Thương nhân không tồn tại!');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+
+    const rel = p.npcRelations[npcId] || { talkCount: 0, tradeCount: 0 };
+    const hearts = computeNpcHearts(rel);
+    const catalog = getNpcBuyCatalog(npcId, hearts);
+    const offer = catalog.find(o => o.uid === offerUid);
+    if (!offer) throw new Error('NPC này không bán vật phẩm này!');
+
+    const qty = (offer.kind === 'pet' || offer.kind === 'role')
+      ? 1
+      : Math.max(1, Math.min(64, Math.floor(Number(quantity) || 1)));
+    const totalCost = offer.price * qty;
+
+    if (offer.kind === 'pet') {
+      if (p.unlockedPets.includes(offer.targetKey)) {
+        p.activePet = offer.targetKey;
+        writeLocalDb(loc.db);
+        return { snapshot: hydrateLocalSnapshot(p), spentGold: 0, hearts, offer, alreadyOwned: true };
+      }
+      if ((p.gold || 0) < totalCost) throw new Error(`Không đủ Vàng! Cần ${totalCost}G.`);
+      p.gold -= totalCost;
+      p.unlockedPets.push(offer.targetKey);
+      p.activePet = offer.targetKey;
+    } else if (offer.kind === 'role') {
+      if (p.unlockedRoles.includes(offer.targetKey)) {
+        throw new Error(`${offer.name} đã được mở khóa rồi!`);
+      }
+      if ((p.gold || 0) < totalCost) throw new Error(`Không đủ Vàng! Cần ${totalCost}G.`);
+      p.gold -= totalCost;
+      p.unlockedRoles.push(offer.targetKey);
+    } else if (offer.kind === 'decor') {
+      if ((p.gold || 0) < totalCost) throw new Error(`Không đủ Vàng! Cần ${totalCost}G.`);
+      p.gold -= totalCost;
+      const itemId = `decor:${offer.targetKey}`;
+      const addedHotbar = addToHotbar(p, itemId, qty);
+      const toChest = addedHotbar < qty;
+      if (toChest) addToChest(p, itemId, qty - addedHotbar);
+      rel.tradeCount = (rel.tradeCount || 0) + 1;
+      p.npcRelations[npcId] = rel;
+      syncTotalsFromStorage(p);
+      writeLocalDb(loc.db);
+      return {
+        snapshot: hydrateLocalSnapshot(p),
+        spentGold: totalCost,
+        hearts: computeNpcHearts(rel),
+        offer,
+        toChest,
+      };
+    } else {
+      // 'seed' | 'crop' | 'item' -> kiểm tra sức chứa Hotbar 8 ô
+      const itemId = offer.kind === 'seed'
+        ? `seed:${offer.targetKey}`
+        : (offer.kind === 'crop' ? `crop:${offer.targetKey}` : `item:${offer.targetKey}`);
+      if ((p.gold || 0) < totalCost) throw new Error(`Không đủ Vàng! Cần ${totalCost}G.`);
+      if (!canAddToHotbar(p, itemId, qty)) {
+        throw new Error('Túi đồ 8 ô trên người đã ĐẦY (tối đa 64/ô)! Hãy cất bớt đồ vào Rương gỗ trước khi mua thêm.');
+      }
+      p.gold -= totalCost;
+      addToHotbar(p, itemId, qty);
+    }
+
+    rel.tradeCount = (rel.tradeCount || 0) + 1;
+    p.npcRelations[npcId] = rel;
+    syncTotalsFromStorage(p);
+    writeLocalDb(loc.db);
+    return {
+      snapshot: hydrateLocalSnapshot(p),
+      spentGold: totalCost,
+      hearts: computeNpcHearts(rel),
+      offer,
+      toChest: false,
+    };
+  },
+
+  /** Bán / Thu mua đồ cho 1 NPC Làng Cổ (hưởng thưởng chuyên môn + Nhu Cầu Nóng + Tim ♥!) */
+  async sellToNpc(npcId, sellUid, quantity = 1, day = 1) {
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    if (!NPC_TRADE_PROFILES[npcId]) throw new Error('Thương nhân không tồn tại!');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+
+    const rel = p.npcRelations[npcId] || { talkCount: 0, tradeCount: 0 };
+    const hearts = computeNpcHearts(rel);
+    const offers = getNpcBuybackOffers(npcId, p, hearts, day);
+    const offer = offers.find(o => o.uid === sellUid);
+    if (!offer || offer.qty <= 0) {
+      throw new Error('Không tìm thấy vật phẩm phù hợp trong Túi/Rương để bán cho NPC này!');
+    }
+
+    const qty = Math.max(1, Math.min(offer.qty, Math.floor(Number(quantity) || 1)));
+
+    if (offer.kind === 'collectible') {
+      const owned = p.collectibles?.[offer.targetKey] || 0;
+      if (owned - qty < 1) {
+        throw new Error('Luôn giữ lại ít nhất 1 bản trong Bộ Sưu Tập để không mất Buff!');
+      }
+      p.collectibles[offer.targetKey] = owned - qty;
+    } else {
+      const ok = consumeFromFreeStorage(p, offer.itemId, qty, false);
+      if (!ok) throw new Error('Không đủ số lượng vật phẩm trong Túi 8 Ô / Rương gỗ!');
+    }
+
+    const earnedGold = offer.unitPrice * qty;
+    p.gold = (p.gold || 0) + earnedGold;
+    rel.tradeCount = (rel.tradeCount || 0) + 1;
+    p.npcRelations[npcId] = rel;
+    syncTotalsFromStorage(p);
+    writeLocalDb(loc.db);
+    return {
+      snapshot: hydrateLocalSnapshot(p),
+      earnedGold,
+      soldQty: qty,
+      hearts: computeNpcHearts(rel),
+      offer,
+    };
+  },
+
+  // =========================================================================
   // CHUYỂN ĐỒ VẬT LÝ GIỮA 4 KHO: RƯƠNG ↔ TÚI 8 Ô ↔ 3 Ô HP ↔ 6 Ô TÚI HANG!
   // (TRỪ THẬT Ở BÊN NGUỒN, KHÔNG BAO GIỜ SAO CHÉP!)
   // =========================================================================
@@ -793,7 +1430,7 @@ export const wordFarmApi = {
   async moveHotbarToChest(slotIdx, qty = null) {
     const loc = currentLocalUser(); if (!loc) throw new Error('Chưa đăng nhập.');
     const p = loc.acc.profile; ensureStorageLayout(p);
-    if (slotIdx < 3 || slotIdx > 7) throw new Error('Không thể cất Cuốc [1], Bình Tưới [2] hoặc Xẻng [3]!');
+    if (slotIdx < 0 || slotIdx > 7) throw new Error('Ô túi đồ không hợp lệ!');
     const slot = p.hotbarSlots[slotIdx];
     if (!slot || slot.qty <= 0) return hydrateLocalSnapshot(p);
     const amt = qty === null ? slot.qty : Math.max(1, Math.min(slot.qty, Math.floor(qty)));
@@ -813,7 +1450,7 @@ export const wordFarmApi = {
     const reqAmt = qty === null ? row.qty : Math.max(1, Math.min(row.qty, Math.floor(qty)));
     let moved = 0;
 
-    if (targetSlotIdx !== null && targetSlotIdx >= 2 && targetSlotIdx <= 7) {
+    if (targetSlotIdx !== null && targetSlotIdx >= 0 && targetSlotIdx <= 7) {
       const target = p.hotbarSlots[targetSlotIdx];
       if (!target) {
         moved = Math.min(MAX_STACK, reqAmt);
@@ -877,6 +1514,34 @@ export const wordFarmApi = {
       syncTotalsFromStorage(p); writeLocalDb(loc.db);
       return { snapshot: hydrateLocalSnapshot(p), moved };
     }
+  },
+
+  async reorderChestItems(fromIdx, toIdx) {
+    const loc = currentLocalUser();
+    if (!loc) throw new Error('Chưa đăng nhập.');
+    const p = loc.acc.profile;
+    ensureStorageLayout(p);
+    if (fromIdx < 0 || fromIdx >= p.chestItems.length || fromIdx === toIdx) return hydrateLocalSnapshot(p);
+    if (toIdx >= 0 && toIdx < p.chestItems.length) {
+      const a = p.chestItems[fromIdx];
+      const b = p.chestItems[toIdx];
+      // Nếu cùng loại và chưa đầy 64 -> gộp stack tự động!
+      if (a && b && a.id === b.id && !a.id.startsWith('tool:') && b.qty < MAX_STACK) {
+        const take = Math.min(a.qty, MAX_STACK - b.qty);
+        b.qty += take;
+        a.qty -= take;
+        if (a.qty <= 0) p.chestItems.splice(fromIdx, 1);
+      } else {
+        p.chestItems[fromIdx] = b;
+        p.chestItems[toIdx] = a;
+      }
+    } else {
+      const [moved] = p.chestItems.splice(fromIdx, 1);
+      p.chestItems.push(moved);
+    }
+    syncTotalsFromStorage(p);
+    writeLocalDb(loc.db);
+    return hydrateLocalSnapshot(p);
   },
 
   async swapHotbarSlots(fromIdx, toIdx, qty = null) {
@@ -1189,6 +1854,7 @@ export const wordFarmApi = {
     for (const pw of payload.practicedWords || []) {
       p.vocabProgress[pw.vocabId] = pw.isCorrect ? 'Mastered' : 'NeedReview';
     }
+    p.petBuffed = false;
     syncTotalsFromStorage(p);
     writeLocalDb(loc.db);
     return hydrateLocalSnapshot(p);
@@ -1235,6 +1901,7 @@ export const wordFarmApi = {
     return this.devMutateProfile(p => {
       p.unlockedStage = STAGES.length;
       p.unlockedRoles = Object.keys(ROLES);
+      p.unlockedPets = PETS.map(x => x.id);
       p.seenMonsters = Object.keys(MONSTER_DEFS);
       p.seenEffects = EFFECT_GUIDE.map(e => e.key);
     });

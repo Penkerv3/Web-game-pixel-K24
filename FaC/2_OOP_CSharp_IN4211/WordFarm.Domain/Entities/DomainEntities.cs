@@ -49,10 +49,11 @@ public class RefreshToken
     public string Token { get; private set; } = "";  // Chuỗi token ngẫu nhiên mật mã học
     public DateTime ExpiresAtUtc { get; private set; } // Thời điểm hết hạn
     public bool IsRevoked { get; private set; }      // Cờ đã thu hồi (đăng xuất / đã xoay vòng)
+    public Guid? SessionId { get; private set; }     // Gắn chặt với phiên đăng nhập duy nhất (Single Session)
 
     protected RefreshToken() { }
 
-    public static RefreshToken Create(Guid userId, string token, TimeSpan lifetime)
+    public static RefreshToken Create(Guid userId, string token, TimeSpan lifetime, Guid? sessionId = null)
     {
         if (userId == Guid.Empty) throw new ArgumentException("UserId không hợp lệ.");
         if (string.IsNullOrWhiteSpace(token)) throw new ArgumentException("Token không được trống.");
@@ -62,7 +63,8 @@ public class RefreshToken
             UserId = userId,                          // Gắn chủ sở hữu
             Token = token,                            // Gắn giá trị token
             ExpiresAtUtc = DateTime.UtcNow.Add(lifetime), // Thiết lập hạn sử dụng
-            IsRevoked = false                         // Mặc định đang hoạt động
+            IsRevoked = false,                        // Mặc định đang hoạt động
+            SessionId = sessionId                     // Gắn mã phiên đăng nhập hiện tại
         };
     }
 
@@ -186,6 +188,95 @@ public class HeroProfile
         PosY = Math.Clamp(y, 0, 30);
         Facing = string.IsNullOrWhiteSpace(facing) ? "south" : facing;
         UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    /// <summary>Đồng bộ các chỉ số lõi từ gói Cloud Save đã xác thực của phiên hiện hành.</summary>
+    public void SyncCoreStats(int level, int exp, int gold, int unlockedStage, HeroRole role, string unlockedRolesJson, string loadoutJson, string activeBagJson, double posX, double posY, string facing)
+    {
+        Level = Math.Max(1, level);
+        Exp = Math.Max(0, exp);
+        Gold = Math.Max(0, gold);
+        UnlockedStage = Math.Clamp(unlockedStage, 1, 25);
+        Role = role;
+        if (!string.IsNullOrWhiteSpace(unlockedRolesJson)) UnlockedRolesJson = unlockedRolesJson;
+        if (!string.IsNullOrWhiteSpace(loadoutJson)) LoadoutJson = loadoutJson;
+        if (!string.IsNullOrWhiteSpace(activeBagJson)) ActiveBagJson = activeBagJson;
+        PosX = Math.Clamp(posX, 0, 40);
+        PosY = Math.Clamp(posY, 0, 30);
+        Facing = string.IsNullOrWhiteSpace(facing) ? "south" : facing;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+}
+
+/// <summary>Thực thể Lưu Tiến Trình Đầy Đủ trên Server (Full Cloud State + Optimistic Concurrency).</summary>
+public class PlayerCloudState
+{
+    public Guid UserId { get; private set; }
+    public long StateVersion { get; private set; } = 1;
+    public string StateJson { get; private set; } = "{}";
+    public DateTime UpdatedAtUtc { get; private set; } = DateTime.UtcNow;
+
+    protected PlayerCloudState() { }
+
+    public static PlayerCloudState Create(Guid userId, string stateJson)
+        => new() { UserId = userId, StateVersion = 1, StateJson = string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson, UpdatedAtUtc = DateTime.UtcNow };
+
+    public void Update(string stateJson, long? expectedVersion)
+    {
+        if (expectedVersion.HasValue && expectedVersion.Value > 0 && expectedVersion.Value != StateVersion)
+            throw new DomainException("Dữ liệu tài khoản đã được cập nhật từ phiên mới hơn. Vui lòng tải lại!", "STATE_VERSION_CONFLICT", 409);
+        StateJson = string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson;
+        StateVersion += 1;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+}
+
+/// <summary>Thực thể Phiên Đăng Nhập Duy Nhất (Single Active Session per Account / Server).</summary>
+public class ActiveSession
+{
+    public Guid UserId { get; private set; }
+    public Guid SessionId { get; private set; }
+    public string Username { get; private set; } = "";
+    public string DeviceLabel { get; private set; } = "Web Browser";
+    public string IpAddress { get; private set; } = "";
+    public DateTime CreatedAtUtc { get; private set; }
+    public DateTime LastHeartbeatUtc { get; private set; }
+    public DateTime ExpiresAtUtc { get; private set; }
+
+    protected ActiveSession() { }
+
+    public static ActiveSession Create(Guid userId, Guid sessionId, string username, string deviceLabel, string ipAddress, TimeSpan lifetime)
+    {
+        var now = DateTime.UtcNow;
+        return new ActiveSession
+        {
+            UserId = userId,
+            SessionId = sessionId,
+            Username = username,
+            DeviceLabel = string.IsNullOrWhiteSpace(deviceLabel) ? "Web Browser" : deviceLabel[..Math.Min(120, deviceLabel.Length)],
+            IpAddress = ipAddress ?? "",
+            CreatedAtUtc = now,
+            LastHeartbeatUtc = now,
+            ExpiresAtUtc = now.Add(lifetime)
+        };
+    }
+
+    public void Replace(Guid newSessionId, string deviceLabel, string ipAddress, TimeSpan lifetime)
+    {
+        var now = DateTime.UtcNow;
+        SessionId = newSessionId;
+        DeviceLabel = string.IsNullOrWhiteSpace(deviceLabel) ? "Web Browser" : deviceLabel[..Math.Min(120, deviceLabel.Length)];
+        IpAddress = ipAddress ?? "";
+        CreatedAtUtc = now;
+        LastHeartbeatUtc = now;
+        ExpiresAtUtc = now.Add(lifetime);
+    }
+
+    public void Touch(TimeSpan lifetime)
+    {
+        var now = DateTime.UtcNow;
+        LastHeartbeatUtc = now;
+        ExpiresAtUtc = now.Add(lifetime);
     }
 }
 

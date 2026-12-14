@@ -7,7 +7,7 @@
 //   tia laser nối liền mục tiêu -> hiệu ứng nổ tác động khi chạm đích!
 // - Rung màn hình nhẹ (Screen Shake) + hạt tia lửa/bụi pixel 60fps!
 // ============================================================================
-import { ROLES, heroSpritePath, heroWalkFramePath, EFFECT_GUIDE } from '../data/gameCatalog';
+import { ROLES, PET_MAP, heroSpritePath, heroWalkFramePath, EFFECT_GUIDE } from '../data/gameCatalog';
 
 // Bảng ánh xạ đầy đủ thư viện PixelFX trong public/assets/Effect/Combat/
 // mode: 'travel' (bay xoay hướng từ nguồn -> đích) | 'beam' (tia nối liền nguồn -> đích) | 'impact' (nổ tại đích)
@@ -78,6 +78,26 @@ export const VFX_FILES = {
   shatter_wipe:         { img: '/assets/Effect/Combat/Defeat/shatter-wipe.png',                             json: '/assets/Effect/Combat/Defeat/shatter-wipe.json', mode: 'fullscreen' },
   soul_rise:            { img: '/assets/Effect/Combat/Defeat/soul-rise.png',                                json: '/assets/Effect/Combat/Defeat/soul-rise.json', usePivot: true, anchor: 'feet', mode: 'impact' },
   itch_fire_burst:      { img: '/assets/Effect/Combat/Itch/itch-fire-burst.png',                            json: '/assets/Effect/Combat/Itch/itch-fire-burst.json', mode: 'impact' },
+  // --- SPELLSPARK CC0 PIXEL COMBAT VFX (PackMoi -> public/assets/Effect/Spellspark/) ---
+  ss_hit_spark:         { img: '/assets/Effect/Spellspark/hit_spark_strip8.png',                            grid: [8, 1], mode: 'impact' },
+  ss_hit_star:          { img: '/assets/Effect/Spellspark/hit_star_strip8.png',                             grid: [8, 1], mode: 'impact' },
+  ss_slash_arc:         { img: '/assets/Effect/Spellspark/slash_arc_strip8.png',                            grid: [8, 1], mode: 'impact' },
+  ss_explosion:         { img: '/assets/Effect/Spellspark/explosion_small_strip10.png',                     grid: [10, 1], mode: 'impact' },
+  ss_fireball:          { img: '/assets/Effect/Spellspark/fireball_strip6.png',                             grid: [6, 1], autoRotate: true, mode: 'travel', trailColor: '#fb923c' },
+  ss_lightning:         { img: '/assets/Effect/Spellspark/lightning_bolt_strip8.png',                       grid: [8, 1], mode: 'impact' },
+  ss_magic_circle:      { img: '/assets/Effect/Spellspark/magic_circle_strip12.png',                        grid: [12, 1], anchor: 'feet', mode: 'impact' },
+  ss_heal_plus:         { img: '/assets/Effect/Spellspark/heal_plus_strip12.png',                           grid: [12, 1], mode: 'impact' },
+  ss_poof:              { img: '/assets/Effect/Spellspark/poof_strip10.png',                                grid: [10, 1], mode: 'impact' },
+  ss_pickup_burst:      { img: '/assets/Effect/Spellspark/pickup_burst_strip8.png',                         grid: [8, 1], mode: 'impact' },
+  ss_smoke_rise:        { img: '/assets/Effect/Spellspark/smoke_rise_strip12.png',                          grid: [12, 1], mode: 'impact' },
+  ss_sparkle:           { img: '/assets/Effect/Spellspark/sparkle_strip8.png',                              grid: [8, 1], mode: 'impact' },
+  // --- OGA COMBAT PIXEL EXPLOSION (12 frames) ---
+  oga_explosion:        { img: '/assets/Effect/OGA_CombatVFX/pixel_explosion/Explosion_2.png',              grid: [12, 1], mode: 'impact' },
+  // --- KENNEY PARTICLES ADDITIVE OVERLAYS (Sóng xung kích, lóe sáng Crit, Pháp trận!) ---
+  kp_shockwave:         { img: '/assets/Effect/KenneyParticles/circle_05.png',                              additive: true, growFade: true, mode: 'impact' },
+  kp_flare:             { img: '/assets/Effect/KenneyParticles/flare_01.png',                               additive: true, growFade: true, mode: 'impact' },
+  kp_magic:             { img: '/assets/Effect/KenneyParticles/magic_05.png',                               additive: true, spinFade: true, mode: 'impact' },
+  kp_slash:             { img: '/assets/Effect/KenneyParticles/slash_02.png',                               additive: true, growFade: true, mode: 'impact' },
 };
 
 const imgPool = new Map();
@@ -144,61 +164,121 @@ export function preloadBattleVfx() {
   EFFECT_GUIDE.forEach(ef => loadImg(ef.icon));
 }
 
-/** Tính toán vị trí động (dx, dy), góc nghiêng & bóng mờ 60fps cho đòn lao cận chiến / giật lùi tầm xa / tụ phép */
+/** Tính toán vị trí động (dx, dy), giãn-nén (scaleX, scaleY), góc nghiêng (rot) & bóng mờ 60fps */
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeOutExpo(t) { return t >= 1 ? 1 : 1 - Math.pow(2, -9 * t); }
 function easeInOutQuad(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
+const IDLE_MOTION = { dx: 0, dy: 0, scaleX: 1, scaleY: 1, rot: 0, phase: 'idle', afterimages: [], auraColor: null };
+
 export function evalActorAnim(anim, nowMs) {
-  if (!anim) return { dx: 0, dy: 0, phase: 'idle', afterimages: [], auraColor: null };
+  if (!anim) return IDLE_MOTION;
   const elapsed = nowMs - anim.startMs;
-  if (elapsed < 0) return { dx: 0, dy: 0, phase: 'idle', afterimages: [], auraColor: null };
+  if (elapsed < 0) return IDLE_MOTION;
 
   if (anim.type === 'dash') {
     const dashMs = anim.dashMs || 220;
     const holdMs = anim.holdMs || 220;
     const retMs = anim.returnMs || 230;
     const total = dashMs + holdMs + retMs;
-    if (elapsed >= total) return { dx: 0, dy: 0, phase: 'idle', afterimages: [], auraColor: null };
+    if (elapsed >= total) return IDLE_MOTION;
 
-    const arc = anim.arcHeight || 16;
+    const dirSign = anim.toDx >= 0 ? 1 : -1;
+    const arc = anim.arcHeight || 18;
+    const windupMs = Math.min(48, dashMs * 0.22);
+
+    // Pha 0: Nhún người lấy đà (Anticipation crouch)
+    if (elapsed < windupMs) {
+      const wt = elapsed / windupMs;
+      const pull = Math.sin(wt * Math.PI) * -11 * dirSign;
+      return {
+        dx: pull,
+        dy: Math.sin(wt * Math.PI) * 3,
+        scaleX: 1 + 0.14 * wt,
+        scaleY: 1 - 0.15 * wt,
+        rot: -0.11 * dirSign * wt,
+        phase: 'windup',
+        afterimages: [],
+        auraColor: null,
+      };
+    }
+
+    // Pha 1: Lao bùng nổ theo cung parabol + giãn thân + 3 bóng mờ tốc biến!
     if (elapsed < dashMs) {
-      const t = elapsed / dashMs;
-      const e = easeOutCubic(t);
+      const t = (elapsed - windupMs) / Math.max(1, dashMs - windupMs);
+      const e = easeOutExpo(t);
       const dx = anim.toDx * e;
       const dy = anim.toDy * e - Math.sin(t * Math.PI) * arc;
+      const stretch = Math.sin(t * Math.PI);
       const afterimages = anim.trailColor
-        ? [0.16, 0.32].map((lag, i) => {
+        ? [0.11, 0.22, 0.34].map((lag, i) => {
             const lt = Math.max(0, t - lag);
-            const le = easeOutCubic(lt);
+            const le = easeOutExpo(lt);
             return {
               dx: anim.toDx * le,
               dy: anim.toDy * le - Math.sin(lt * Math.PI) * arc,
-              alpha: 0.38 - i * 0.14,
+              alpha: 0.42 - i * 0.12,
             };
           })
         : [];
-      return { dx, dy, phase: 'dash', afterimages, auraColor: null };
+      return {
+        dx, dy,
+        scaleX: 1 + 0.18 * stretch,
+        scaleY: 1 - 0.12 * stretch,
+        rot: 0.18 * dirSign * stretch,
+        phase: 'dash',
+        afterimages,
+        auraColor: null,
+      };
     }
+
+    // Pha 2: Chém / đánh dứt khoát (Strike impact & follow-through)
     if (elapsed < dashMs + holdMs) {
       const ht = (elapsed - dashMs) / holdMs;
-      const strikeKick = Math.sin(ht * Math.PI) * (anim.toDx >= 0 ? 12 : -12);
-      return { dx: anim.toDx + strikeKick, dy: anim.toDy, phase: 'hold', afterimages: [], auraColor: null };
+      const strikeKick = Math.sin(ht * Math.PI) * 14 * dirSign;
+      const slashSwing = Math.sin(ht * Math.PI) * 0.24 * dirSign;
+      const impactSquash = Math.sin(ht * Math.PI);
+      return {
+        dx: anim.toDx + strikeKick,
+        dy: anim.toDy,
+        scaleX: 1 + 0.10 * impactSquash,
+        scaleY: 1 - 0.08 * impactSquash,
+        rot: slashSwing,
+        phase: 'hold',
+        afterimages: [],
+        auraColor: null,
+      };
     }
+
+    // Pha 3: Bật nhảy lộn về chỗ cũ + nhún tiếp đất êm ái!
     const rt = (elapsed - dashMs - holdMs) / retMs;
     const re = 1 - easeInOutQuad(rt);
     const dx = anim.toDx * re;
-    const dy = anim.toDy * re - Math.sin(rt * Math.PI) * (arc * 0.65);
-    return { dx, dy, phase: 'return', afterimages: [], auraColor: null };
+    const dy = anim.toDy * re - Math.sin(rt * Math.PI) * (arc * 0.78);
+    const land = rt > 0.80 ? Math.sin(((rt - 0.80) / 0.20) * Math.PI) : 0;
+    return {
+      dx, dy,
+      scaleX: 1 + 0.12 * land,
+      scaleY: 1 - 0.12 * land,
+      rot: -0.14 * dirSign * Math.sin(rt * Math.PI),
+      phase: 'return',
+      afterimages: [],
+      auraColor: null,
+    };
   }
 
   if (anim.type === 'recoil') {
     const dur = anim.durationMs || 320;
-    if (elapsed >= dur) return { dx: 0, dy: 0, phase: 'idle', afterimages: [], auraColor: null };
+    if (elapsed >= dur) return IDLE_MOTION;
     const t = elapsed / dur;
     const k = Math.sin(t * Math.PI);
+    const dirSign = (anim.toDx || -18) <= 0 ? 1 : -1;
     return {
       dx: (anim.toDx || -18) * k,
       dy: (anim.toDy || -4) * k,
+      scaleX: 1 - 0.11 * k,
+      scaleY: 1 + 0.12 * k,
+      rot: -0.14 * dirSign * k,
       phase: 'recoil',
       afterimages: [],
       auraColor: anim.auraColor || null,
@@ -206,20 +286,47 @@ export function evalActorAnim(anim, nowMs) {
   }
 
   if (anim.type === 'cast') {
-    const dur = anim.durationMs || 420;
-    if (elapsed >= dur) return { dx: 0, dy: 0, phase: 'idle', afterimages: [], auraColor: null };
+    const dur = anim.durationMs || 460;
+    if (elapsed >= dur) return IDLE_MOTION;
     const t = elapsed / dur;
-    const lift = Math.sin(t * Math.PI) * 10;
+    const env = Math.sin(t * Math.PI);
+    const lift = env * 13;
+    const hover = Math.sin(t * Math.PI * 3) * 2.5 * env;
     return {
-      dx: 0,
+      dx: hover,
       dy: -lift,
+      scaleX: 1 - 0.06 * env,
+      scaleY: 1 + 0.09 * env,
+      rot: Math.sin(t * Math.PI * 2) * 0.05 * env,
       phase: 'cast',
       afterimages: [],
       auraColor: anim.auraColor || '#a855f7',
     };
   }
 
-  return { dx: 0, dy: 0, phase: 'idle', afterimages: [], auraColor: null };
+  // MỚI: Giật lùi & chao đảo khi trúng đòn đánh (Knockback & Hit Stagger!)
+  if (anim.type === 'knockback') {
+    const dur = anim.durationMs || 320;
+    if (elapsed >= dur) return IDLE_MOTION;
+    const t = elapsed / dur;
+    const dirSign = anim.dirSign ?? 1; // +1 đẩy sang phải (Quái trúng đòn), -1 đẩy sang trái (Hero trúng đòn)
+    const power = anim.power || 20;
+    const decay = Math.pow(1 - t, 1.75);
+    const kick = Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5) * decay;
+    const jitter = Math.sin(t * Math.PI * 7) * 3.5 * decay;
+    return {
+      dx: dirSign * power * kick + jitter,
+      dy: -Math.sin(t * Math.PI) * 6 * decay,
+      scaleX: 1 - 0.14 * decay,
+      scaleY: 1 + 0.14 * decay,
+      rot: dirSign * 0.22 * decay,
+      phase: 'knockback',
+      afterimages: [],
+      auraColor: null,
+    };
+  }
+
+  return IDLE_MOTION;
 }
 
 /** Trả về danh sách mã hiệu ứng đang hoạt động dưới chân 1 con quái */
@@ -315,7 +422,13 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
   ctx.save();
   ctx.translate(shakeX, shakeY);
 
-  // 1. Nền hang HD riêng của từng màn (phóng phủ tỉ lệ chuẩn cover — tuyệt đối không bóp méo ảnh!)
+  // 1. Nền hang HD riêng của từng màn (hoặc biến đổi sang LÃNH ĐỊA TUYỆT KỸ khi kích hoạt!)
+  const baseHx = w * 0.28;
+  const baseHy = h * 0.62;
+  const heroSize = Math.min(78, h * 0.28);
+  const floorY = baseHy + heroSize * 0.48;
+  const domainActive = state.domainFx && nowMs >= state.domainFx.startMs && nowMs <= state.domainFx.startMs + state.domainFx.durationMs;
+
   const bg = loadImg(state.bgSrc);
   if (bg) {
     const scale = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
@@ -331,14 +444,16 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
     ctx.fillRect(0, 0, w, h);
   }
 
+  // 1b. KHAI TRIỂN LÃNH ĐỊA (DOMAIN EXPANSION — phong cách Họa Quyển Thủy Mặc / Vực Cổ!)
+  if (domainActive) {
+    renderDomainBackdrop(ctx, w, h, floorY, state.domainFx, nowMs);
+  }
+
   // 2. HERO (Bên trái — lao sát mục tiêu nếu cận chiến, tụ phép/giật lùi nếu tầm xa!)
-  const baseHx = w * 0.28;
-  const baseHy = h * 0.62;
   const heroMotion = evalActorAnim(state.heroAnim, nowMs);
   const hx = baseHx + heroMotion.dx + (state.heroLungePx || 0);
   const hy = baseHy + heroMotion.dy;
   const heroBob = heroMotion.phase === 'idle' ? Math.sin(nowMs / 260) * 2.5 : 0;
-  const heroSize = Math.min(78, h * 0.28);
 
   // Vòng sáng tụ phép tầm xa dưới chân Hero
   if (heroMotion.auraColor) {
@@ -361,6 +476,92 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
   // Nếu là Nông Dân & Bù Nhìn Rơm còn HP -> vẽ Bù Nhìn Rơm Pixel 16-bit đứng che ngay vị trí gốc!
   if (state.role === 'Farmer' && state.scarecrowHp > 0) {
     drawPixelScarecrow(ctx, baseHx + heroSize * 0.56, baseHy + heroSize * 0.44, state.scarecrowHp, nowMs);
+  }
+
+  // 2b. THÚ CƯNG ĐỒNG HÀNH TRONG HANG (đứng ngay bên cạnh Hero, biết lao lên cào/phóng phép hỗ trợ!)
+  const petDef = state.activePet ? PET_MAP[state.activePet] : null;
+  if (petDef) {
+    const petBaseX = baseHx - heroSize * 0.88;
+    const petBaseY = baseHy + heroSize * 0.24;
+    const petMotion = evalActorAnim(state.petAnim, nowMs);
+    const px = petBaseX + petMotion.dx;
+    const py = petBaseY + petMotion.dy;
+    const petBob = petMotion.phase === 'idle' ? Math.sin(nowMs / 210 + 1.1) * 2.2 : 0;
+    const petSize = Math.round(heroSize * 0.62);
+
+    // Vòng sáng khi thú cưng đang tung chiêu hỗ trợ chủ
+    if (petMotion.auraColor) {
+      ctx.save();
+      ctx.strokeStyle = petMotion.auraColor;
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.ellipse(px, py + petSize * 0.36, petSize * 0.58, petSize * 0.2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Bóng đổ mềm dưới chân thú cưng
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath();
+    ctx.ellipse(px, petBaseY + petSize * 0.36, petSize * 0.36, petSize * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const petSheet = loadImg(petDef.sheet);
+    if (petSheet) {
+      // row 2 = walk_right (lao tới quái / đối mặt quái), row 3 = walk_left (bật về), row 4 = idle
+      const isDash = petMotion.phase === 'dash' || petMotion.phase === 'hold';
+      const isRet = petMotion.phase === 'return';
+      const pRow = isRet ? 3 : (isDash ? 2 : 2);
+      const pCol = (isDash || isRet)
+        ? (Math.floor(nowMs / 85) % 4)
+        : (Math.floor(nowMs / 320) % 2) * 2; // đứng nhịp nhún hướng phải nhìn về phía quái
+      const petBreathe = petMotion.phase === 'idle' ? Math.sin(nowMs / 300 + 0.8) * 0.04 : 0;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(px, py + petSize * 0.36 + petBob);
+      ctx.rotate(petMotion.rot || 0);
+      ctx.scale((petMotion.scaleX || 1) - petBreathe * 0.6, (petMotion.scaleY || 1) + petBreathe);
+      ctx.drawImage(
+        petSheet,
+        pCol * 16, pRow * 16, 16, 16,
+        Math.round(-petSize / 2), Math.round(-petSize * 0.86),
+        petSize, petSize,
+      );
+      ctx.restore();
+    }
+
+    // Nhãn nhỏ tên thú cưng dưới chân
+    ctx.save();
+    ctx.font = 'bold 9.5px monospace';
+    ctx.textAlign = 'center';
+    const label = `🐾 ${petDef.nameVi}`;
+    const lw = Math.ceil(ctx.measureText(label).width) + 10;
+    const lx = Math.round(petBaseX - lw / 2);
+    const ly = Math.round(petBaseY + petSize * 0.48);
+    if (state.petBuffed) {
+      const auraPulse = 0.62 + 0.32 * Math.sin(nowMs / 170);
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = auraPulse;
+      ctx.beginPath();
+      ctx.ellipse(petBaseX, petBaseY + petSize * 0.34, petSize * 0.56, petSize * 0.22, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 9px Silkscreen, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('✨ HƯNG PHẤN', petBaseX, petBaseY - petSize * 0.52);
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(24, 14, 8, 0.84)';
+    ctx.fillRect(lx, ly, lw, 14);
+    ctx.strokeStyle = state.petBuffed ? '#fde047' : (petDef.accent || '#f59e0b');
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(lx, ly, lw, 14);
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillText(label, petBaseX, ly + 10);
+    ctx.restore();
   }
 
   // Đổi hướng sprite sang east.png & phát animation Walking thật khi đang lao cận chiến về phía phải!
@@ -395,10 +596,19 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
   }
 
   if (heroImg) {
+    const heroBreathe = heroMotion.phase === 'idle' ? Math.sin(nowMs / 340) * 0.032 : 0;
     ctx.save();
     if (state.heroFlashUntil > nowMs) ctx.filter = 'brightness(2.5) saturate(2)';
-    ctx.drawImage(heroImg, hx - heroDrawSize / 2, hy - heroDrawSize / 2 + heroBob, heroDrawSize, heroDrawSize);
+    ctx.translate(hx, hy + heroDrawSize * 0.45 + heroBob);
+    ctx.rotate(heroMotion.rot || 0);
+    ctx.scale((heroMotion.scaleX || 1) - heroBreathe * 0.65, (heroMotion.scaleY || 1) + heroBreathe);
+    ctx.drawImage(heroImg, -heroDrawSize / 2, -heroDrawSize * 0.95, heroDrawSize, heroDrawSize);
     ctx.restore();
+  }
+
+  // KHIÊN NĂNG LƯỢNG HÌNH VÒNG CUNG (LINH THUẪN) TRƯỚC MẶT HERO KHI CÓ KHIÊN THÁNH / KHIÊN MAI RÙA!
+  if ((state.holyShield || 0) > 0) {
+    drawCurvedEnergyShield(ctx, hx + heroSize * 0.42, hy + 2, heroSize * 0.56, 1, '#fde047', '#f59e0b', state.holyShield, nowMs);
   }
 
   // Nếu Hero đang bị Thiêu Đốt (Burning) -> vẽ ngọn lửa bám khớp chân & thân model Hero!
@@ -434,7 +644,10 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
     const mx = pos.x + mobMotion.dx - (m.lungePx || 0);
     const my = pos.y + mobMotion.dy;
     const mSize = m.boss ? Math.min(126, h * 0.44) : Math.min(76, h * 0.27);
-    const bob = mobMotion.phase === 'idle' ? Math.sin(nowMs / 240 + idx * 1.4) * (m.flying ? 7 : 2.5) : 0;
+    const flyDriftX = (mobMotion.phase === 'idle' && m.flying) ? Math.sin(nowMs / 520 + idx * 1.9) * 5.5 : 0;
+    const bob = mobMotion.phase === 'idle' ? Math.sin(nowMs / 240 + idx * 1.4) * (m.flying ? 8.5 : 2.2) : 0;
+    const mobBreathe = (mobMotion.phase === 'idle' && !m.flying) ? Math.sin(nowMs / 310 + idx * 1.5) * 0.036 : 0;
+    const drawMx = mx + flyDriftX;
 
     // Vòng tụ lực tầm xa dưới chân quái
     if (mobMotion.auraColor) {
@@ -448,25 +661,31 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
       ctx.restore();
     }
 
-    // Bóng đổ dưới chân Quái
+    // Bóng đổ dưới chân Quái (tự thu nhỏ khi quái bay cao hoặc bật nhảy!)
+    const heightScale = Math.max(0.55, 1 - Math.max(0, -(mobMotion.dy + bob)) / 95);
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();
-    ctx.ellipse(mx, pos.y + mSize * 0.45, mSize * 0.42, mSize * 0.13, 0, 0, Math.PI * 2);
+    ctx.ellipse(drawMx, pos.y + mSize * 0.45, mSize * 0.42 * heightScale, mSize * 0.13 * heightScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Tâm ngắm chọn mục tiêu 100% PIXEL (khung góc vàng nhấp nháy)
     if (idx === state.targetIdx) {
-      drawPixelTargetBrackets(ctx, mx, my + bob, mSize * 0.56, mSize * 0.56, nowMs);
+      drawPixelTargetBrackets(ctx, drawMx, my + bob, mSize * 0.56, mSize * 0.56, nowMs);
     }
 
-    // Vẽ sprite Quái (kèm bóng mờ khi Bóng Ma / Quái tốc độ lao tới!)
+    // Vẽ sprite Quái (có giãn-nén, nghiêng góc lao/knockback & bóng mờ tốc biến!)
     const mImg = loadImg(m.img);
     const frames = m.json ? loadJsonFrames(m.json) : null;
     if (mImg) {
-      const drawMobSprite = (drawX, drawY, alphaMul = 1, tint = false) => {
+      const drawMobSprite = (drawX, drawY, alphaMul = 1, tint = false, useTransform = true) => {
         ctx.save();
-        ctx.translate(drawX, drawY);
-        ctx.scale(-1, 1); // Lật ngang nhìn sang trái đối mặt Hero!
+        ctx.translate(drawX, drawY + mSize * 0.44);
+        if (useTransform) {
+          ctx.rotate(mobMotion.rot || 0);
+          ctx.scale(-((mobMotion.scaleX || 1) - mobBreathe * 0.6), (mobMotion.scaleY || 1) + mobBreathe);
+        } else {
+          ctx.scale(-1, 1);
+        }
         ctx.globalAlpha = (m.stealth ? 0.28 : 1) * alphaMul;
         if (m.flashUntil > nowMs && !tint) ctx.filter = 'brightness(3)';
         else if (tint) ctx.filter = 'brightness(1.5) saturate(1.8)';
@@ -474,19 +693,34 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
         if (frames && frames.length > 0) {
           const fi = Math.floor(nowMs / 45) % frames.length;
           const fr = frames[fi].frame;
-          ctx.drawImage(mImg, fr.x, fr.y, fr.w, fr.h, -mSize * 0.65, -mSize * 0.6, mSize * 1.3, mSize * 1.2);
+          ctx.drawImage(mImg, fr.x, fr.y, fr.w, fr.h, -mSize * 0.65, -mSize * 1.04, mSize * 1.3, mSize * 1.2);
         } else {
-          ctx.drawImage(mImg, -mSize / 2, -mSize / 2, mSize, mSize);
+          ctx.drawImage(mImg, -mSize / 2, -mSize * 0.94, mSize, mSize);
         }
         ctx.restore();
       };
 
       if (mobMotion.afterimages.length > 0) {
         mobMotion.afterimages.forEach((ai) => {
-          drawMobSprite(pos.x + ai.dx, pos.y + ai.dy, ai.alpha, true);
+          drawMobSprite(pos.x + ai.dx, pos.y + ai.dy, ai.alpha, true, false);
         });
       }
-      drawMobSprite(mx, my + bob, 1, false);
+      drawMobSprite(drawMx, my + bob, 1, false, true);
+    }
+
+    // KHIÊN NĂNG LƯỢNG HÌNH VÒNG CUNG TRƯỚC QUÁI CÓ GIÁP (Linh Thuẫn bảo hộ!)
+    if ((m.armor || 0) > 0) {
+      drawCurvedEnergyShield(
+        ctx,
+        mx - mSize * 0.46,
+        my + bob,
+        mSize * 0.52,
+        -1,
+        m.boss ? '#fb923c' : '#38bdf8',
+        m.boss ? '#f59e0b' : '#0284c7',
+        m.armor,
+        nowMs,
+      );
     }
 
     // Nếu Quái đang bị Thiêu Đốt (Burning) -> vẽ ngọn lửa bám khớp chân & kích thước model Quái!
@@ -506,6 +740,53 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
     ctx.fillText(`${m.hp}/${m.maxHp}  [${m.timer}t]`, pos.x, barY - 6);
+
+    // #1 DỰ BÁO Ý ĐỊNH QUÁI (ENEMY INTENT TELEGRAPH) — nhấp nháy cảnh báo đỏ khi timer === 1!
+    let intentText = `⚔️ ${m.dmg} DMG`;
+    let intentColor = '#fde047';
+    let intentDanger = false;
+    if (m.healer) {
+      intentText = '💚 HỒI +1';
+      intentColor = '#4ade80';
+    } else if (m.bomb) {
+      intentText = '💣 NỔ 2 AoE';
+      intentColor = '#f87171';
+      intentDanger = true;
+    } else if ((m.code === 'stone_dragon_boss' && m.hp <= 10) || (m.code === 'fire_worm_miniboss' && m.hp <= 6)) {
+      intentText = '🔥 BÃO LỬA AoE';
+      intentColor = '#fb923c';
+      intentDanger = true;
+    } else if (m.poison) {
+      intentText = `☠️ ${m.dmg}+ĐỘC`;
+      intentColor = '#a3e635';
+    } else if (m.burn) {
+      intentText = `🔥 ${m.dmg}+CHÁY`;
+      intentColor = '#fb923c';
+    } else if (m.cutSec > 0) {
+      intentText = `❄️ ${m.dmg} -${m.cutSec}s`;
+      intentColor = '#38bdf8';
+    } else if (m.blind || m.hideChar || m.shuffleTiles) {
+      intentText = `🌀 ${m.dmg}+BÙA`;
+      intentColor = '#c084fc';
+    }
+    const isImminent = m.timer <= 1;
+    const pulseAlert = isImminent ? (0.55 + 0.45 * Math.sin(nowMs / 130)) : 0.86;
+    const intentHop = isImminent ? Math.sin(nowMs / 140) * 1.8 : 0;
+    ctx.save();
+    ctx.font = 'bold 10px monospace';
+    const iw = Math.max(58, Math.ceil(ctx.measureText(intentText).width + 12));
+    const ix = Math.round(pos.x - iw / 2);
+    const iy = Math.round(barY - 35 + intentHop);
+    ctx.globalAlpha = pulseAlert;
+    ctx.fillStyle = isImminent && (intentDanger || m.dmg >= 2) ? 'rgba(127, 29, 29, 0.94)' : 'rgba(20, 12, 10, 0.88)';
+    ctx.fillRect(ix, iy, iw, 16);
+    ctx.strokeStyle = isImminent ? '#ef4444' : intentColor;
+    ctx.lineWidth = isImminent ? 1.8 : 1.2;
+    ctx.strokeRect(ix, iy, iw, 16);
+    ctx.fillStyle = intentColor;
+    ctx.textAlign = 'center';
+    ctx.fillText(intentText, pos.x, iy + 12);
+    ctx.restore();
 
     // ICON HIỆU ỨNG DƯỚI CHÂN QUÁI
     drawStatusRow(ctx, pos.x, pos.y + mSize * 0.58, getMonsterEffectKeys(m));
@@ -621,7 +902,20 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
     }
 
     // Giữ đúng tỉ lệ khung hình pixel & căn chuẩn pivot PixelFX (đặc biệt hiệu ứng lửa/nổ/thiên thạch!)
-    if (def.json) {
+    if (def.additive) {
+      ctx.globalCompositeOperation = 'lighter';
+      if (def.growFade) {
+        const sc = 0.45 + easeOutCubic(progress) * 1.15;
+        ctx.scale(sc, sc);
+        ctx.globalAlpha = Math.max(0, 1 - progress * progress) * 0.88;
+      } else if (def.spinFade) {
+        ctx.rotate(progress * Math.PI * 1.4);
+        const sc = 0.7 + Math.sin(progress * Math.PI) * 0.45;
+        ctx.scale(sc, sc);
+        ctx.globalAlpha = Math.sin(progress * Math.PI) * 0.85;
+      }
+      drawFrame(size, size);
+    } else if (def.json) {
       const data = loadJsonData(def.json);
       const frames = data?.frames;
       if (frames && frames.length > 0) {
@@ -634,26 +928,142 @@ export function renderBattleCanvas(ctx, w, h, state, nowMs) {
         const pyNorm = (def.usePivot && data.pivot && data.frameSize) ? (data.pivot[1] / data.frameSize[1]) : 0.5;
         ctx.drawImage(im, fr.x, fr.y, fr.w, fr.h, -dw * pxNorm, -dh * pyNorm, dw, dh);
       }
+    } else if (def.grid) {
+      const [cols, rows] = def.grid;
+      const fw = im.naturalWidth / cols;
+      const fh = im.naturalHeight / rows;
+      const aspect = fw / Math.max(1, fh);
+      const dw = aspect >= 1 ? size : size * aspect;
+      const dh = aspect >= 1 ? size / aspect : size;
+      drawFrame(dw, dh);
     } else {
       drawFrame(size, size);
     }
     ctx.restore();
   });
 
-  // 6. SỐ SÁT THƯƠNG / CHỮ NỔI BAY LÊN
+  // 6. SỐ SÁT THƯƠNG / CHỮ CRIT KIỂU « 4! » BAY LÊN
   (state.popTexts || []).forEach((pt) => {
-    const p = (nowMs - pt.startMs) / 950;
+    const dur = pt.style === 'crit' ? 1050 : 950;
+    const p = (nowMs - pt.startMs) / dur;
     if (p < 0 || p > 1) return;
     ctx.save();
-    ctx.globalAlpha = 1 - p;
-    ctx.font = 'bold 18px Silkscreen, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#1b0e06';
-    ctx.fillText(pt.text, pt.x + 2, pt.y - p * 38 + 2);
-    ctx.fillStyle = pt.color || '#ffe066';
-    ctx.fillText(pt.text, pt.x, pt.y - p * 38);
+    if (pt.style === 'crit') {
+      const popScale = p < 0.15 ? (0.65 + (p / 0.15) * 0.62) : (p < 0.30 ? (1.27 - ((p - 0.15) / 0.15) * 0.27) : 1.0);
+      ctx.globalAlpha = p > 0.72 ? Math.max(0, (1 - p) / 0.28) : 1;
+      ctx.translate(pt.x, pt.y - p * 44);
+      ctx.scale(popScale, popScale);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 24px Silkscreen, monospace';
+      const critLabel = `« ${pt.text} »`;
+      ctx.fillStyle = '#1b0a04';
+      ctx.fillText(critLabel, 2, 2);
+      ctx.fillText(critLabel, -1, 1);
+      ctx.fillStyle = pt.color || '#fde047';
+      ctx.fillText(critLabel, 0, 0);
+    } else {
+      ctx.globalAlpha = 1 - p;
+      ctx.font = 'bold 18px Silkscreen, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#1b0e06';
+      ctx.fillText(pt.text, pt.x + 2, pt.y - p * 38 + 2);
+      ctx.fillStyle = pt.color || '#ffe066';
+      ctx.fillText(pt.text, pt.x, pt.y - p * 38);
+    }
     ctx.restore();
   });
+
+  // 6b. BONG BÓNG THOẠI KHIÊU CHIẾN ĐẦU TRẬN (Hero ↔ Boss / Quái dẫn đầu)
+  if (state.banter && nowMs >= state.banter.startMs && nowMs <= state.banter.startMs + state.banter.durationMs) {
+    const b = state.banter;
+    const elapsed = nowMs - b.startMs;
+    const p = elapsed / b.durationMs;
+    const alpha = p < 0.08 ? p / 0.08 : (p > 0.85 ? (1 - p) / 0.15 : 1);
+    const leadIdx = state.monsters.findIndex(m => m.alive && m.boss);
+    const mobIdx = leadIdx >= 0 ? leadIdx : state.monsters.findIndex(m => m.alive);
+    const mobPos = mobIdx >= 0 ? (positions[mobIdx] || { x: w * 0.72, y: baseHy }) : null;
+    if (b.heroText && elapsed >= 0) {
+      const chars = Math.min(b.heroText.length, Math.floor(elapsed / 26) + 1);
+      drawBattleSpeechBubble(ctx, baseHx, baseHy - heroSize * 0.92, b.heroText.slice(0, chars), alpha);
+    }
+    if (b.mobText && mobPos && elapsed >= 680) {
+      const mChars = Math.min(b.mobText.length, Math.floor((elapsed - 680) / 26) + 1);
+      drawBattleSpeechBubble(ctx, mobPos.x, mobPos.y - (state.monsters[mobIdx]?.boss ? 98 : 74), b.mobText.slice(0, mChars), alpha);
+    }
+  }
+
+  // 6c. BẢNG ĐẾM HIT COMBO • TỔNG DMG GÓC PHẢI SÂN ĐẤU (phong cách @goldenzeroz!)
+  if (state.comboHud && state.comboHud.hits > 0 && nowMs - state.comboHud.updatedMs < 6500) {
+    const ch = state.comboHud;
+    const age = nowMs - ch.updatedMs;
+    const alpha = age > 5500 ? Math.max(0, 1 - (age - 5500) / 1000) : 1;
+    const punch = age < 140 ? (1 + (1 - age / 140) * 0.22) : 1;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const rx = w - 26;
+    const ry = h * 0.34;
+    ctx.translate(rx, ry);
+    ctx.scale(punch, punch);
+    ctx.textAlign = 'right';
+    ctx.font = 'italic bold 26px Silkscreen, monospace';
+    ctx.fillStyle = '#0f0a06';
+    ctx.fillText(`${ch.hits}`, -46 + 2, 2);
+    ctx.fillStyle = ch.isCrit ? '#fde047' : '#f8fafc';
+    ctx.fillText(`${ch.hits}`, -46, 0);
+    ctx.font = 'italic bold 12px Silkscreen, monospace';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('HITS', 0, -2);
+    // Đường kẻ sáng ngăn cách
+    const gradL = ctx.createLinearGradient(-150, 0, 0, 0);
+    gradL.addColorStop(0, 'rgba(253, 224, 71, 0)');
+    gradL.addColorStop(1, ch.isCrit ? '#facc15' : '#94a3b8');
+    ctx.fillStyle = gradL;
+    ctx.fillRect(-150, 6, 150, 2);
+    ctx.font = 'bold 11px Silkscreen, monospace';
+    ctx.fillStyle = ch.isCrit ? '#fbbf24' : '#cbd5e1';
+    ctx.fillText(ch.isCrit ? 'HIT COMBO • CRIT!' : (ch.hits >= 4 ? 'LIÊN KÍCH!' : 'HIT COMBO'), 0, 22);
+    ctx.font = 'bold 10px monospace';
+    ctx.fillStyle = '#fde68a';
+    ctx.fillText(`${ch.totalDmg} TOTAL DMG`, 0, 36);
+    ctx.restore();
+  }
+
+  // 6d. BANNER TÊN CHIÊU THỨC GÓC DƯỚI-TRÁI (hiện mượt khi tung kỹ năng / thú cưng / tuyệt kỹ!)
+  if (state.skillBanner && nowMs >= state.skillBanner.startMs && nowMs <= state.skillBanner.startMs + state.skillBanner.durationMs) {
+    const sb = state.skillBanner;
+    const elapsed = nowMs - sb.startMs;
+    const p = elapsed / sb.durationMs;
+    const alpha = p < 0.14 ? p / 0.14 : (p > 0.80 ? (1 - p) / 0.20 : 1);
+    const slideX = p < 0.14 ? (1 - p / 0.14) * -28 : 0;
+    const bx = 14 + slideX;
+    const by = h - 122;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.font = 'bold 11px Silkscreen, monospace';
+    const w1 = ctx.measureText(sb.category || '').width;
+    ctx.font = 'bold 12px monospace';
+    const w2 = ctx.measureText(sb.title || '').width;
+    const bw = Math.max(175, Math.ceil(Math.max(w1, w2)) + 28);
+    ctx.fillStyle = 'rgba(14, 12, 18, 0.86)';
+    ctx.fillRect(bx, by, bw, 42);
+    ctx.fillStyle = sb.accent || '#facc15';
+    ctx.fillRect(bx, by, 4, 42);
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 10px Silkscreen, monospace';
+    ctx.fillStyle = sb.accent || '#fde047';
+    ctx.fillText(sb.category || 'KỸ NĂNG', bx + 12, by + 16);
+    ctx.font = 'bold 12px monospace';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(sb.title || '', bx + 12, by + 33);
+    ctx.restore();
+  }
+
+  // 6e. CHỚP SÁNG HIT-STOP KHI ĐÁNH CHÍ MẠNG / PHÁ GIÁP / TUYỆT KỸ
+  if (state.hitStopFlashUntil && state.hitStopFlashUntil > nowMs) {
+    const a = Math.min(0.28, ((state.hitStopFlashUntil - nowMs) / 90) * 0.28);
+    ctx.fillStyle = `rgba(255, 250, 220, ${a.toFixed(3)})`;
+    ctx.fillRect(0, 0, w, h);
+  }
 
   // 7. BANNER PIXEL CHUYỂN ĐỢT / CHIẾN THẮNG GIỮA SÂN KHẤU
   if (state.stageBanner) {
@@ -791,4 +1201,221 @@ function drawPixelTargetBrackets(ctx, cx, cy, hw, hh, nowMs) {
   ctx.fillRect(cx + hw - L, cy - hh, L, T); ctx.fillRect(cx + hw - T, cy - hh, T, L);
   ctx.fillRect(cx - hw, cy + hh - T, L, T); ctx.fillRect(cx - hw, cy + hh - L, T, L);
   ctx.fillRect(cx + hw - L, cy + hh - T, L, T); ctx.fillRect(cx + hw - T, cy + hh - L, T, L);
+}
+
+/** 1. Vẽ nền KHAI TRIỂN LÃNH ĐỊA (Domain Expansion — có bản Họa Quyển Thủy Mặc & 9 Lãnh Địa khác!) */
+function renderDomainBackdrop(ctx, w, h, floorY, domainFx, nowMs) {
+  const def = domainFx.def;
+  if (!def) return;
+  const elapsed = nowMs - domainFx.startMs;
+  const p = Math.max(0, Math.min(1, elapsed / domainFx.durationMs));
+  const alpha = p < 0.12 ? (p / 0.12) : (p > 0.85 ? (1 - p) / 0.15 : 1);
+
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.94;
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, def.bgTop || '#120d1d');
+  grad.addColorStop(1, def.bgBot || '#241438');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  if (def.style === 'ink_scroll') {
+    // HỌA QUYỂN THỦY MẶC (lấy cảm hứng trực tiếp từ video @goldenzeroz!): Mặt trời đỏ + Núi mực + Viền cuộn giấy!
+    ctx.fillStyle = '#c82828';
+    ctx.beginPath();
+    ctx.arc(w * 0.42, floorY - h * 0.28, Math.min(w, h) * 0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Núi thủy mặc 2 lớp
+    ctx.fillStyle = 'rgba(28, 25, 23, 0.28)';
+    ctx.beginPath();
+    ctx.moveTo(0, floorY);
+    ctx.lineTo(w * 0.18, floorY - h * 0.34);
+    ctx.lineTo(w * 0.36, floorY - h * 0.14);
+    ctx.lineTo(w * 0.56, floorY - h * 0.40);
+    ctx.lineTo(w * 0.78, floorY - h * 0.18);
+    ctx.lineTo(w, floorY - h * 0.28);
+    ctx.lineTo(w, floorY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(20, 18, 16, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(0, floorY);
+    ctx.lineTo(w * 0.14, floorY - h * 0.22);
+    ctx.lineTo(w * 0.30, floorY - h * 0.08);
+    ctx.lineTo(w * 0.45, floorY - h * 0.25);
+    ctx.lineTo(w * 0.64, floorY - h * 0.09);
+    ctx.lineTo(w * 0.86, floorY - h * 0.22);
+    ctx.lineTo(w, floorY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Viền trục cuộn giấy hai bên
+    ctx.fillStyle = 'rgba(72, 46, 26, 0.55)';
+    ctx.fillRect(0, 0, 10, h);
+    ctx.fillRect(w - 10, 0, 10, h);
+  } else {
+    // Pháp trận quay lớn giữa sân đấu (kết hợp texture KenneyParticles/magic_05.png!) & các vệt chém ánh sáng
+    ctx.save();
+    ctx.translate(w * 0.5, floorY - h * 0.22);
+    ctx.rotate(nowMs / 900);
+    const kpMagicImg = loadImg(VFX_FILES.kp_magic.img);
+    const rad = Math.min(w, h) * 0.28;
+    if (kpMagicImg) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha * 0.42;
+      const msz = rad * 2.5;
+      ctx.drawImage(kpMagicImg, -msz / 2, -msz / 2, msz, msz);
+      ctx.restore();
+    }
+    ctx.strokeStyle = def.accent || '#fde047';
+    ctx.globalAlpha = alpha * 0.36;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, rad, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, rad * 0.76, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const ang = (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * rad * 0.76, Math.sin(ang) * rad * 0.76);
+      ctx.lineTo(Math.cos(ang + Math.PI / 3) * rad, Math.sin(ang + Math.PI / 3) * rad);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Các tia năng lượng chạy xéo
+    ctx.strokeStyle = def.accent || '#fde047';
+    ctx.globalAlpha = alpha * 0.25;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const lx = ((i * 157 + nowMs * 0.28) % (w + 180)) - 90;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx - 70, floorY);
+      ctx.stroke();
+    }
+  }
+
+  // Ấn triện khổng lồ đóng mạnh xuống sân khấu (p = 0.25 -> 0.85)
+  if (p >= 0.20 && p <= 0.86) {
+    const sp = Math.min(1, (p - 0.20) / 0.16);
+    const stampScale = 1.9 - sp * 0.9;
+    const sx = w * 0.68;
+    const sy = floorY - h * 0.20;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(stampScale, stampScale);
+    ctx.globalAlpha = alpha * (p > 0.74 ? (0.86 - p) / 0.12 : 0.88);
+    ctx.strokeStyle = def.style === 'ink_scroll' ? '#b91c1c' : (def.accent || '#ef4444');
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-42, -42, 84, 84);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-36, -36, 72, 72);
+    ctx.fillStyle = def.style === 'ink_scroll' ? 'rgba(185, 28, 28, 0.18)' : 'rgba(20, 12, 24, 0.45)';
+    ctx.fillRect(-36, -36, 72, 72);
+    ctx.font = 'bold 46px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = def.style === 'ink_scroll' ? '#b91c1c' : (def.accent || '#fde047');
+    ctx.fillText(def.sealChar || '封', 0, 2);
+    const kpFlareImg = loadImg(VFX_FILES.kp_flare.img);
+    if (kpFlareImg && sp < 0.95) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha * (1 - sp) * 0.85;
+      const fsz = 210 * (0.6 + sp * 0.8);
+      ctx.drawImage(kpFlareImg, -fsz / 2, -fsz / 2, fsz, fsz);
+    }
+    ctx.restore();
+  }
+
+  // Tiêu đề Lãnh Địa trang trọng phía trên trung tâm
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = 'center';
+  const titleText = `« LÃNH ĐỊA: ${def.domainTitle} »`;
+  ctx.font = 'bold 17px Silkscreen, monospace';
+  const tw = ctx.measureText(titleText).width + 36;
+  ctx.fillStyle = def.style === 'ink_scroll' ? 'rgba(28, 25, 23, 0.82)' : 'rgba(10, 8, 16, 0.78)';
+  ctx.fillRect(w / 2 - tw / 2, 46, tw, 32);
+  ctx.strokeStyle = def.accent || '#fde047';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(w / 2 - tw / 2, 46, tw, 32);
+  ctx.fillStyle = def.style === 'ink_scroll' ? '#fef2f2' : (def.inkColor || '#fde047');
+  ctx.fillText(titleText, w / 2, 67);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+/** 2. Vẽ KHIÊN NĂNG LƯỢNG HÌNH VÒNG CUNG (Linh Thuẫn bảo hộ Hero & Quái có Giáp!) */
+function drawCurvedEnergyShield(ctx, cx, cy, radius, facingSign, outerColor, coreColor, stacks, nowMs) {
+  const pulse = 0.84 + 0.16 * Math.sin(nowMs / 180);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(facingSign, 1);
+  // Hào quang ngoài
+  ctx.strokeStyle = outerColor;
+  ctx.lineWidth = 7;
+  ctx.globalAlpha = 0.32 * pulse;
+  ctx.beginPath();
+  ctx.arc(-radius * 0.45, 0, radius, -Math.PI * 0.38, Math.PI * 0.38);
+  ctx.stroke();
+  // Lõi vòng cung sắc nét
+  ctx.strokeStyle = coreColor;
+  ctx.lineWidth = 3.5;
+  ctx.globalAlpha = 0.92;
+  ctx.beginPath();
+  ctx.arc(-radius * 0.45, 0, radius, -Math.PI * 0.36, Math.PI * 0.36);
+  ctx.stroke();
+  // Đường sáng trắng bên trong
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.4;
+  ctx.globalAlpha = 0.85 * pulse;
+  ctx.beginPath();
+  ctx.arc(-radius * 0.48, 0, radius - 2, -Math.PI * 0.30, Math.PI * 0.30);
+  ctx.stroke();
+  ctx.restore();
+
+  // Số tầng Khiên / Giáp nhỏ gọn
+  if (stacks > 0) {
+    ctx.save();
+    ctx.font = 'bold 9.5px monospace';
+    ctx.textAlign = 'center';
+    const sx = cx + facingSign * (radius * 0.56);
+    const sy = cy - radius * 0.45;
+    ctx.fillStyle = 'rgba(18, 12, 8, 0.88)';
+    ctx.fillRect(sx - 13, sy - 9, 26, 13);
+    ctx.strokeStyle = outerColor;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(sx - 13, sy - 9, 26, 13);
+    ctx.fillStyle = outerColor;
+    ctx.fillText(`🛡${stacks}`, sx, sy + 1);
+    ctx.restore();
+  }
+}
+
+/** 3. Vẽ BONG BÓNG THOẠI KHIÊU CHIẾN ĐẦU TRẬN */
+function drawBattleSpeechBubble(ctx, cx, cy, text, alpha) {
+  if (!text) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = 'bold 11px monospace';
+  const maxW = 240;
+  const tw = Math.min(maxW, Math.ceil(ctx.measureText(text).width) + 20);
+  const bx = Math.round(cx - tw / 2);
+  const by = Math.round(cy - 26);
+  ctx.fillStyle = 'rgba(255, 248, 230, 0.94)';
+  ctx.fillRect(bx, by, tw, 24);
+  ctx.strokeStyle = '#5c3a21';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(bx, by, tw, 24);
+  ctx.fillStyle = '#241105';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, cx, by + 16, maxW - 12);
+  ctx.restore();
 }

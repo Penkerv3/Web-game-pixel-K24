@@ -28,6 +28,24 @@ public sealed class EfUserRepository : IUserRepository
     public Task AddRefreshTokenAsync(RefreshToken token, CancellationToken ct = default) => _db.RefreshTokens.AddAsync(token, ct).AsTask();
     public Task<RefreshToken?> FindRefreshTokenAsync(string token, CancellationToken ct = default)
         => _db.RefreshTokens.FirstOrDefaultAsync(r => r.Token == token, ct);
+
+    public async Task RevokeAllRefreshTokensAsync(Guid userId, CancellationToken ct = default)
+    {
+        var active = await _db.RefreshTokens.Where(r => r.UserId == userId && !r.IsRevoked).ToListAsync(ct);
+        foreach (var rt in active) rt.Revoke();
+    }
+}
+
+public sealed class EfCloudStateRepository : ICloudStateRepository
+{
+    private readonly WordFarmDbContext _db;
+    public EfCloudStateRepository(WordFarmDbContext db) => _db = db;
+
+    public Task<PlayerCloudState?> GetByUserIdAsync(Guid userId, CancellationToken ct = default)
+        => _db.PlayerCloudStates.FirstOrDefaultAsync(x => x.UserId == userId, ct);
+
+    public Task AddAsync(PlayerCloudState state, CancellationToken ct = default)
+        => _db.PlayerCloudStates.AddAsync(state, ct).AsTask();
 }
 
 public sealed class EfHeroRepository : IHeroRepository

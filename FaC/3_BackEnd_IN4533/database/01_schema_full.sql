@@ -30,14 +30,15 @@ CREATE TABLE IF NOT EXISTS hero_profiles (
     user_id         UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     display_name    VARCHAR(32) NOT NULL DEFAULT 'Trình',
     role            VARCHAR(16) NOT NULL DEFAULT 'Farmer'
-                    CHECK (role IN ('Farmer', 'Ranger', 'Assassin', 'Paladin', 'Mage', 'Trapper', 'Alchemist', 'Cleric', 'Blacksmith', 'Bard')),
+                    CHECK (role IN ('Farmer', 'Ranger', 'Assassin', 'Paladin', 'Mage', 'Trapper', 'Alchemist', 'Cleric', 'Blacksmith', 'Bard', 'Gundam')),
     level           INT NOT NULL DEFAULT 1 CHECK (level >= 1),
     exp             INT NOT NULL DEFAULT 0 CHECK (exp >= 0),
     gold            INT NOT NULL DEFAULT 320 CHECK (gold >= 0),          -- Chặn âm tiền ở cấp DB
     unlocked_stage  INT NOT NULL DEFAULT 1 CHECK (unlocked_stage BETWEEN 1 AND 25),
     scarecrow_hp    SMALLINT NOT NULL DEFAULT 2 CHECK (scarecrow_hp BETWEEN 0 AND 2),
-    loadout_json    JSONB NOT NULL DEFAULT '["carrot","tomato","potato"]'::jsonb,
-    active_bag_json JSONB NOT NULL DEFAULT '["small_health_potion","green_antidote","iron_bear_trap","ancient_hint_scroll","espresso_shot","frost_freeze_vial"]'::jsonb,
+    unlocked_roles_json TEXT NOT NULL DEFAULT '["Farmer"]',
+    loadout_json    TEXT NOT NULL DEFAULT '["carrot","tomato","potato"]',
+    active_bag_json TEXT NOT NULL DEFAULT '["small_health_potion","green_antidote","iron_bear_trap","ancient_hint_scroll","espresso_shot","frost_freeze_vial"]',
     pos_x           DOUBLE PRECISION NOT NULL DEFAULT 12.0,
     pos_y           DOUBLE PRECISION NOT NULL DEFAULT 8.0,
     facing          VARCHAR(16) NOT NULL DEFAULT 'south',

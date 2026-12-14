@@ -8,7 +8,7 @@ import {
   MAP_COLS, MAP_ROWS, TILE_SIZE, TILE, WORLD_DATA,
   INTERACT_ZONES, hash2D, getZoneAt, GROUND_IMAGE, GROUND_MASK, WORLD_W, WORLD_H,
 } from './worldTilemapData';
-import { getAmbientLighting } from './worldTimeWeather';
+import { getAmbientLighting, getWeatherMix } from './worldTimeWeather';
 
 const ASSET_BASE = '/assets/PixelCrawler';
 
@@ -97,9 +97,63 @@ export function renderTerrainLayer(ctx, camX, camY, viewW, viewH, timeMs) {
   if (groundImg) {
     ctx.drawImage(groundImg, 0, 0, WORLD_W, WORLD_H);
     renderAnimatedWaterFlow(ctx, camX, camY, viewW, viewH, timeMs);
+    renderVillageWestPathway(ctx, timeMs);
     return;
   }
   renderTerrainTiles(ctx, camX, camY, viewW, viewH, timeMs);
+  renderVillageWestPathway(ctx, timeMs);
+}
+
+/** Vẽ con đường đá cuội & biển gỗ chỉ dẫn ở mép Tây Nông Trại dẫn thẳng sang Làng Cổ Bên Sông */
+function renderVillageWestPathway(ctx, timeMs) {
+  ctx.save();
+  // Lối đá cuội pixel nối từ sân vườn ra mép Tây (cols 0..4.2, rows 11.8..13.4)
+  const stones = [
+    [0.15, 12.0, 0.72, 0.52], [0.95, 11.95, 0.82, 0.56], [1.85, 12.02, 0.78, 0.52], [2.72, 12.08, 0.74, 0.50], [3.52, 12.22, 0.58, 0.44],
+    [0.25, 12.62, 0.78, 0.54], [1.12, 12.58, 0.80, 0.56], [2.02, 12.64, 0.76, 0.54], [2.88, 12.70, 0.70, 0.50], [3.62, 12.78, 0.54, 0.42],
+    [0.10, 13.18, 0.68, 0.46], [0.88, 13.20, 0.74, 0.46], [1.74, 13.22, 0.70, 0.44], [2.56, 13.24, 0.62, 0.42],
+  ];
+  for (const [sc, sr, sw, sh] of stones) {
+    const x = Math.round(sc * TILE_SIZE);
+    const y = Math.round(sr * TILE_SIZE);
+    const w = Math.round(sw * TILE_SIZE);
+    const h = Math.round(sh * TILE_SIZE);
+    ctx.fillStyle = 'rgba(72, 56, 40, 0.42)';
+    ctx.fillRect(x - 2, y - 1, w + 4, h + 4);
+    ctx.fillStyle = '#a89f91';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#c4bbb0';
+    ctx.fillRect(x + 2, y + 2, w - 5, Math.max(4, h - 7));
+  }
+
+  // Biển gỗ chỉ đường nhỏ ngay mép trên lối đi (col 1.8, row 11.15)
+  const sx = Math.round(1.85 * TILE_SIZE);
+  const sy = Math.round(11.35 * TILE_SIZE);
+  ctx.fillStyle = 'rgba(20, 12, 6, 0.35)';
+  ctx.fillRect(sx - 6, sy + 16, 14, 5);
+  ctx.fillStyle = '#5c3818';
+  ctx.fillRect(sx - 3, sy - 6, 6, 24);
+  ctx.fillStyle = '#9c6332';
+  ctx.fillRect(sx - 20, sy - 16, 40, 14);
+  ctx.strokeStyle = '#3b210d';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(sx - 20, sy - 16, 40, 14);
+  ctx.fillStyle = '#fef3c7';
+  ctx.fillRect(sx - 14, sy - 10, 10, 2);
+  ctx.fillRect(sx - 12, sy - 12, 3, 6);
+
+  // Nhãn nổi nhẹ phía trên biển gỗ báo lối sang Làng Cổ
+  const pulse = 0.68 + 0.32 * Math.sin(timeMs / 340);
+  ctx.fillStyle = 'rgba(22, 28, 20, 0.86)';
+  ctx.fillRect(sx - 46, sy - 42, 92, 20);
+  ctx.strokeStyle = `rgba(132, 204, 22, ${pulse.toFixed(2)})`;
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(sx - 46, sy - 42, 92, 20);
+  ctx.fillStyle = '#ecfccb';
+  ctx.font = 'bold 10px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('⬅ LÀNG CỔ', sx, sy - 29);
+  ctx.restore();
 }
 
 /** Hiệu ứng dòng chảy nối tiếp liền mạch từng frame (cuối ô trên là đầu ô dưới, bảng màu Poisson 23, lưới 3px) */
@@ -720,8 +774,18 @@ function drawMerchantCartAndNpc(ctx, bx, by, bw, bh, footY, timeMs) {
   }
 }
 
+// Cache làm mờ mượt khi nhân vật đi ra sau công trình / cây / đồ vật trên Map Chính Nông Trại
+const worldFadeMap = new Map();
+function stepWorldAlpha(key, occluded, minAlpha = 0.38) {
+  const prev = worldFadeMap.get(key) ?? 1;
+  const target = occluded ? minAlpha : 1;
+  const next = Math.abs(target - prev) < 0.015 ? target : prev + (target - prev) * 0.22;
+  worldFadeMap.set(key, next);
+  return next;
+}
+
 /** Vẽ vật thể tĩnh từ PROP_DEFS hoặc Rương Đồ pixel */
-function drawProp(ctx, p, timeMs, playerX = null, playerFootY = null) {
+function drawProp(ctx, p, timeMs, playerX = null, playerFootY = null, propKey = '') {
   const cx = p.col * TILE_SIZE;
   const cy = p.row * TILE_SIZE;
 
@@ -764,19 +828,18 @@ function drawProp(ctx, p, timeMs, playerX = null, playerFootY = null) {
 
   const dx = Math.round(cx - def.dw / 2);
   const dy = Math.round((p.footY * TILE_SIZE) - def.dh * def.anchorY);
-  const isTallFoliage = p.type.startsWith('oak_') || p.type.startsWith('pine_')
-    || p.type.startsWith('bush_') || p.type.startsWith('flower_') || p.type === 'cattail';
   let heroBehind = false;
-  if (isTallFoliage && playerX !== null && playerFootY !== null && playerFootY < p.footY) {
+  if (playerX !== null && playerFootY !== null && playerFootY < p.footY) {
     const hx = playerX * TILE_SIZE;
     const hy = playerFootY * TILE_SIZE;
-    // Chỉ làm mờ khi thân nhân vật THỰC SỰ bị tán cây/bụi che khuất (overlap đúng khung ảnh!)
-    heroBehind = (hx + 12 > dx + 8) && (hx - 12 < dx + def.dw - 8)
-      && (hy > dy + 10) && (hy - 36 < dy + def.dh - 6);
+    // Làm mờ mượt khi thân nhân vật bị cây, bụi, đá lớn, bù nhìn hoặc đồ vật che khuất!
+    heroBehind = (hx + 16 > dx + 6) && (hx - 16 < dx + def.dw - 6)
+      && (hy + 8 > dy + 6) && (hy - 40 < dy + def.dh - 4);
   }
-  if (heroBehind) {
+  const alpha = stepWorldAlpha(propKey || `prop:${p.type}:${p.col}:${p.row}`, heroBehind, 0.38);
+  if (alpha < 0.99) {
     ctx.save();
-    ctx.globalAlpha = 0.42;
+    ctx.globalAlpha = alpha;
     ctx.drawImage(sheet, def.sx, def.sy, def.sw, def.sh, dx, dy, def.dw, def.dh);
     ctx.restore();
   } else {
@@ -848,8 +911,8 @@ function drawUpright(ctx, ax, ay, tiltInfo, fn) {
   ctx.restore();
 }
 
-/** Vẽ Layer 2: Toàn bộ Công trình + Cây + Props + Vật thể động + Hero theo chuẩn Y-Sorting */
-export function renderDepthSortedLayer(ctx, camX, camY, viewW, viewH, playerFootY, drawHeroFn, timeMs, tiltInfo = null, playerX = null) {
+/** Vẽ Layer 2: Toàn bộ Công trình + Cây + Props + Vật thể động + Hero (+ Thú Cưng) theo chuẩn Y-Sorting */
+export function renderDepthSortedLayer(ctx, camX, camY, viewW, viewH, playerFootY, drawHeroFn, timeMs, tiltInfo = null, playerX = null, extraDrawables = null) {
   const margin = TILE_SIZE * 5;
   const minX = camX - margin;
   const maxX = camX + viewW + margin;
@@ -860,20 +923,45 @@ export function renderDepthSortedLayer(ctx, camX, camY, viewW, viewH, playerFoot
     const px = (b.col + b.wCols / 2) * TILE_SIZE;
     const py = b.footY * TILE_SIZE;
     if (px >= minX && px <= maxX) {
-      list.push({ y: b.footY, draw: () => drawUpright(ctx, px, py, tiltInfo, () => drawBuilding(ctx, b, timeMs)) });
+      let heroBehindBuilding = false;
+      if (playerX !== null && playerFootY !== null && playerFootY < b.footY) {
+        const hx = playerX * TILE_SIZE;
+        const hy = playerFootY * TILE_SIZE;
+        const bx1 = (b.col - 0.35) * TILE_SIZE;
+        const bx2 = (b.col + b.wCols + 0.35) * TILE_SIZE;
+        const by1 = (b.footY - (b.hRows || 4.2)) * TILE_SIZE;
+        const by2 = b.footY * TILE_SIZE;
+        heroBehindBuilding = (hx + 18 > bx1) && (hx - 18 < bx2) && (hy + 10 > by1) && (hy - 42 < by2);
+      }
+      const bAlpha = stepWorldAlpha(`bld:${b.id || b.col}`, heroBehindBuilding, 0.36);
+      list.push({
+        y: b.footY,
+        draw: () => drawUpright(ctx, px, py, tiltInfo, () => {
+          if (bAlpha < 0.99) {
+            ctx.save();
+            ctx.globalAlpha = bAlpha;
+            drawBuilding(ctx, b, timeMs);
+            ctx.restore();
+          } else {
+            drawBuilding(ctx, b, timeMs);
+          }
+        }),
+      });
     }
   }
-  for (const p of WORLD_DATA.props) {
+  for (let pi = 0; pi < WORLD_DATA.props.length; pi++) {
+    const p = WORLD_DATA.props[pi];
     const px = p.col * TILE_SIZE;
     const py = p.footY * TILE_SIZE;
     if (px >= minX && px <= maxX) {
       // Hàng rào nằm dọc theo mặt đất thì giữ nguyên độ nghiêng; cây, đá, bù nhìn, rương đứng thẳng!
       const keepTilted = p.type === 'fence_h';
+      const pKey = `prop:${pi}`;
       list.push({
         y: p.footY,
         draw: () => keepTilted
-          ? drawProp(ctx, p, timeMs, playerX, playerFootY)
-          : drawUpright(ctx, px, py, tiltInfo, () => drawProp(ctx, p, timeMs, playerX, playerFootY)),
+          ? drawProp(ctx, p, timeMs, playerX, playerFootY, pKey)
+          : drawUpright(ctx, px, py, tiltInfo, () => drawProp(ctx, p, timeMs, playerX, playerFootY, pKey)),
       });
     }
   }
@@ -885,8 +973,11 @@ export function renderDepthSortedLayer(ctx, camX, camY, viewW, viewH, playerFoot
     }
   }
 
-  // Đưa Hero vào cùng danh sách sắp xếp theo độ sâu Y!
+  // Đưa Hero (và Thú Cưng nếu có) vào cùng danh sách sắp xếp theo độ sâu Y!
   list.push({ y: playerFootY, draw: drawHeroFn });
+  if (Array.isArray(extraDrawables)) {
+    for (const ex of extraDrawables) list.push(ex);
+  }
 
   list.sort((a, b) => a.y - b.y);
   for (const item of list) item.draw();
@@ -996,15 +1087,22 @@ function getLightCanvas(w, h) {
  * Vẽ toàn bộ hiệu ứng Khí Quyển: Chu kỳ Ngày/Đêm + Đèn lồng & Lửa trại phát sáng ban đêm
  * + Đom đóm bay + Bóng mây + Mưa rào / Giông bão + Tia chớp!
  */
-export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, worldEnv, timeMs) {
+export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, worldEnv, timeMs, opts = null) {
   if (!worldEnv) return;
-  const { minutes, weather, lightningAlpha } = worldEnv;
+  const minutes = worldEnv.visualMinutes ?? worldEnv.minutes;
+  const { weather, lightningAlpha } = worldEnv;
+  const mix = getWeatherMix(worldEnv);
   const { scale, cx, cy } = cam;
-  const ambient = getAmbientLighting(minutes, weather);
+  const ambient = getAmbientLighting(minutes, weather, mix);
+  const wW = opts?.worldW ?? WORLD_W;
+  const wH = opts?.worldH ?? WORLD_H;
+  const mCols = opts?.mapCols ?? MAP_COLS;
+  const mRows = opts?.mapRows ?? MAP_ROWS;
+  const tileSz = opts?.tileSize ?? TILE_SIZE;
 
   const worldToScreen = (wxTile, wyTile) => ({
-    sx: width / 2 + (wxTile * TILE_SIZE - cx) * scale,
-    sy: height / 2 + (wyTile * TILE_SIZE - cy) * scale,
+    sx: width / 2 + (wxTile * tileSz - cx) * scale,
+    sy: height / 2 + (wyTile * tileSz - cy) * scale,
   });
 
   // 1. HIỆU ỨNG NẮNG ĐẸP & CÓ MÂY TRONG KHÔNG GIAN THẾ GIỚI (WORLD-SPACE — KHÔNG ĐI THEO CAMERA!)
@@ -1018,16 +1116,19 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
   const minY = cam.camY - 180;
   const maxY = cam.camY + cam.viewH + 180;
 
-  if (weather === 'sunny' && ambient.nightFactor < 0.45) {
+  const sunnyWeight = (mix.sunny || 0) * Math.max(0, 1 - ambient.nightFactor * 2.2);
+  if (sunnyWeight > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = sunnyWeight;
     // Tia nắng chiếu xiên (God-rays) cố định trên bản đồ — nhân vật đi xuyên qua vùng nắng vàng rực rỡ!
-    const rayAlpha = (1 - ambient.nightFactor * 2) * 0.16;
+    const rayAlpha = 0.16;
     const isWarm = (minutes / 60 >= 16.0 || minutes / 60 <= 7.5);
     const rayCol = isWarm ? `rgba(255, 190, 92, ${(rayAlpha * 1.35).toFixed(3)})` : `rgba(254, 249, 195, ${rayAlpha.toFixed(3)})`;
     for (let i = 0; i < 8; i++) {
       const rx = 140 + i * 295 + Math.sin(timeMs / 4500 + i) * 28;
       const rw = 85 + (i % 3) * 35;
       if (rx + rw + 260 < minX || rx - 120 > maxX) continue;
-      const grad = ctx.createLinearGradient(rx, 0, rx + 220, WORLD_H);
+      const grad = ctx.createLinearGradient(rx, 0, rx + 220, wH);
       grad.addColorStop(0, rayCol);
       grad.addColorStop(0.55, rayCol);
       grad.addColorStop(1, 'rgba(255, 245, 200, 0)');
@@ -1035,16 +1136,16 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
       ctx.beginPath();
       ctx.moveTo(rx, 0);
       ctx.lineTo(rx + rw, 0);
-      ctx.lineTo(rx + rw + 260, WORLD_H);
-      ctx.lineTo(rx + 260, WORLD_H);
+      ctx.lineTo(rx + rw + 260, wH);
+      ctx.lineTo(rx + 260, wH);
       ctx.closePath();
       ctx.fill();
     }
 
     // Bướm nhiều màu & cánh hoa bay lơ lửng tự nhiên trong thế giới
     for (let i = 0; i < 36; i++) {
-      const wx = ((i * 151.3 + timeMs * 0.016 * (0.6 + (i % 4) * 0.22)) % WORLD_W);
-      const wy = ((i * 89.7 + Math.sin(timeMs / 750 + i * 1.3) * 34) % (WORLD_H - 100)) + 50;
+      const wx = ((i * 151.3 + timeMs * 0.016 * (0.6 + (i % 4) * 0.22)) % wW);
+      const wy = ((i * 89.7 + Math.sin(timeMs / 750 + i * 1.3) * 34) % (wH - 100)) + 50;
       if (wx < minX || wx > maxX || wy < minY || wy > maxY) continue;
       const flap = Math.sin(timeMs / 115 + i * 2.1) > 0;
       if (i % 3 === 0) {
@@ -1060,13 +1161,18 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
         ctx.fillRect(Math.round(wx), Math.round(wy), 4, 4);
       }
     }
-  } else if (weather === 'cloudy') {
+    ctx.restore();
+  }
+  const cloudyWeight = mix.cloudy || 0;
+  if (cloudyWeight > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = cloudyWeight;
     // 1. Mảng bóng mây nhiều tầng cuộn trôi độc lập trên toàn bản đồ
     for (let i = 0; i < 12; i++) {
       const cw = 340 + (i % 3) * 160;
       const ch = 160 + (i % 2) * 80;
-      const wx = ((timeMs * 0.036 + i * 290) % (WORLD_W + cw * 2)) - cw;
-      const wy = ((i * 173 + 80) % (WORLD_H - 120)) + 60;
+      const wx = ((timeMs * 0.036 + i * 290) % (wW + cw * 2)) - cw;
+      const wy = ((i * 173 + 80) % (wH - 120)) + 60;
       if (wx + cw < minX || wx - cw > maxX || wy + ch < minY || wy - ch > maxY) continue;
       ctx.fillStyle = 'rgba(15, 28, 48, 0.20)';
       ctx.beginPath();
@@ -1079,8 +1185,8 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
     ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
     ctx.lineWidth = 2.5;
     for (let i = 0; i < 10; i++) {
-      const gx = ((timeMs * 0.16 + i * 330) % (WORLD_W + 240)) - 120;
-      const gy = ((i * 131 + 70) % (WORLD_H - 100)) + 50;
+      const gx = ((timeMs * 0.16 + i * 330) % (wW + 240)) - 120;
+      const gy = ((i * 131 + 70) % (wH - 100)) + 50;
       if (gx + 140 < minX || gx - 40 > maxX || gy < minY || gy > maxY) continue;
       ctx.beginPath();
       ctx.moveTo(gx, gy);
@@ -1089,13 +1195,14 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
       ctx.stroke();
     }
     for (let i = 0; i < 28; i++) {
-      const lx = ((timeMs * 0.075 * (0.7 + (i % 3) * 0.25) + i * 187) % WORLD_W);
-      const ly = ((i * 97 + Math.sin(timeMs / 420 + i) * 32 + timeMs * 0.015) % WORLD_H);
+      const lx = ((timeMs * 0.075 * (0.7 + (i % 3) * 0.25) + i * 187) % wW);
+      const ly = ((i * 97 + Math.sin(timeMs / 420 + i) * 32 + timeMs * 0.015) % wH);
       if (lx < minX || lx > maxX || ly < minY || ly > maxY) continue;
       ctx.fillStyle = i % 3 === 0 ? '#d97706' : (i % 3 === 1 ? '#65a30d' : '#f59e0b');
       ctx.fillRect(Math.round(lx), Math.round(ly), 5, 3);
       ctx.fillRect(Math.round(lx) + 2, Math.round(ly) + 2, 3, 2);
     }
+    ctx.restore();
   }
   ctx.restore();
 
@@ -1103,8 +1210,8 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
   if (ambient.nightFactor > 0.35 && weather !== 'storm') {
     ctx.save();
     for (let i = 0; i < 26; i++) {
-      const baseWx = 1.5 + ((i * 7.31) % (MAP_COLS - 3));
-      const baseWy = 3.0 + ((i * 4.77) % (MAP_ROWS - 5));
+      const baseWx = 1.5 + ((i * 7.31) % Math.max(4, mCols - 3));
+      const baseWy = 3.0 + ((i * 4.77) % Math.max(4, mRows - 5));
       const wx = baseWx + Math.sin(timeMs / 1300 + i * 1.7) * 0.9;
       const wy = baseWy + Math.cos(timeMs / 1100 + i * 2.3) * 0.6;
       const { sx, sy } = worldToScreen(wx, wy);
@@ -1135,14 +1242,18 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
       const flicker = Math.sin(timeMs / 110) * 6;
       // Ánh sáng đèn lồng mang theo người Hero
       lights.push({ wx: player.x, wy: player.y - 0.3, r: 130 + flicker * 0.5 });
-      // Cửa sổ sáng đèn Nhà Chính & Nhà Kho
-      lights.push({ wx: 11.5, wy: 6.2, r: 175 });
-      lights.push({ wx: 4.5,  wy: 6.5, r: 120 });
-      // Quầy Bán Hàng trong Rừng (đèn lồng treo)
-      lights.push({ wx: 25.1, wy: 8.6, r: 170 + flicker * 0.4 });
-      // Lò rèn & các đống lửa trại
-      for (const a of WORLD_DATA.animatedObjects) {
-        lights.push({ wx: a.col, wy: a.row, r: 155 + flicker });
+      if (Array.isArray(opts?.lights)) {
+        for (const pt of opts.lights) lights.push(pt);
+      } else {
+        // Cửa sổ sáng đèn Nhà Chính & Nhà Kho
+        lights.push({ wx: 11.5, wy: 6.2, r: 175 });
+        lights.push({ wx: 4.5,  wy: 6.5, r: 120 });
+        // Quầy Bán Hàng trong Rừng (đèn lồng treo)
+        lights.push({ wx: 25.1, wy: 8.6, r: 170 + flicker * 0.4 });
+        // Lò rèn & các đống lửa trại
+        for (const a of WORLD_DATA.animatedObjects) {
+          lights.push({ wx: a.col, wy: a.row, r: 155 + flicker });
+        }
       }
 
       lctx.globalCompositeOperation = 'destination-out';
@@ -1182,15 +1293,17 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
     ctx.restore();
   }
 
-  // 4. MƯA RÀO & GIÔNG BÃO — 2 TẦNG MƯA HIGH-TOP + SƯƠNG MÙ + VÒNG SÓNG KÉP + SÉT PHÂN NHÁNH (WORLD-SPACE 100%!)
-  if (weather === 'rain' || weather === 'storm') {
-    const isStorm = weather === 'storm';
+  // 4. MƯA RÀO & GIÔNG BÃO — FADE MƯỢT THEO weatherMix.rain + weatherMix.storm!
+  const rainWeight = Math.min(1, (mix.rain || 0) + (mix.storm || 0));
+  if (rainWeight > 0.02) {
+    const isStorm = (mix.storm || 0) > (mix.rain || 0);
     const rMinX = cam.camX - 90;
     const rMaxX = cam.camX + cam.viewW + 90;
     const rMinY = cam.camY - 120;
     const rMaxY = cam.camY + cam.viewH + 90;
 
     ctx.save();
+    ctx.globalAlpha = rainWeight;
     ctx.translate(width / 2, height / 2);
     ctx.scale(scale, scale);
     ctx.translate(-cx, -cy);
@@ -1199,8 +1312,8 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
     for (let i = 0; i < 8; i++) {
       const mw = 380 + (i % 3) * 140;
       const mh = 110 + (i % 2) * 45;
-      const mx = ((timeMs * (isStorm ? 0.065 : 0.028) + i * 370) % (WORLD_W + mw * 2)) - mw;
-      const my = ((i * 181 + 110) % (WORLD_H - 140)) + 70;
+      const mx = ((timeMs * (isStorm ? 0.065 : 0.028) + i * 370) % (wW + mw * 2)) - mw;
+      const my = ((i * 181 + 110) % (wH - 140)) + 70;
       if (mx + mw < rMinX || mx - mw > rMaxX || my + mh < rMinY || my - mh > rMaxY) continue;
       const grad = ctx.createRadialGradient(mx, my, 12, mx, my, mw * 0.5);
       grad.addColorStop(0, isStorm ? 'rgba(148, 197, 235, 0.16)' : 'rgba(186, 230, 253, 0.11)');
@@ -1225,9 +1338,9 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
     for (let li = 0; li < layers.length; li++) {
       const L = layers[li];
       const gx0 = Math.max(0, Math.floor(rMinX / L.cellSz) - 1);
-      const gx1 = Math.min(Math.ceil(WORLD_W / L.cellSz), Math.ceil(rMaxX / L.cellSz) + 1);
+      const gx1 = Math.min(Math.ceil(wW / L.cellSz), Math.ceil(rMaxX / L.cellSz) + 1);
       const gy0 = Math.max(0, Math.floor(rMinY / L.cellSz) - 1);
-      const gy1 = Math.min(Math.ceil(WORLD_H / L.cellSz), Math.ceil(rMaxY / L.cellSz) + 1);
+      const gy1 = Math.min(Math.ceil(wH / L.cellSz), Math.ceil(rMaxY / L.cellSz) + 1);
 
       for (let gy = gy0; gy <= gy1; gy++) {
         for (let gx = gx0; gx <= gx1; gx++) {
@@ -1298,8 +1411,8 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
       ctx.strokeStyle = 'rgba(224, 242, 254, 0.26)';
       ctx.lineWidth = 2;
       for (let i = 0; i < 12; i++) {
-        const gx = ((WORLD_W + 200) - ((timeMs * 0.42 + i * 260) % (WORLD_W + 240)));
-        const gy = ((i * 113 + 60) % (WORLD_H - 80)) + 40;
+        const gx = ((wW + 200) - ((timeMs * 0.42 + i * 260) % (wW + 240)));
+        const gy = ((i * 113 + 60) % (wH - 80)) + 40;
         if (gx + 160 < rMinX || gx - 60 > rMaxX || gy < rMinY || gy > rMaxY) continue;
         ctx.beginPath();
         ctx.moveTo(gx, gy);
@@ -1314,8 +1427,8 @@ export function renderTimeAndWeatherOverlay(ctx, width, height, cam, player, wor
       if (boltElapsed >= 0 && boltElapsed < 420) {
         // Nháy 2 nhịp đặc trưng của sét thật!
         const flicker = boltElapsed < 90 ? 1.0 : (boltElapsed < 150 ? 0.35 : (1 - (boltElapsed - 150) / 270));
-        const tx = worldEnv.lightningWorldX ?? 1100;
-        const ty = worldEnv.lightningWorldY ?? 520;
+        const tx = Math.max(140, Math.min(wW - 140, (worldEnv.lightningWorldX ?? 1100) * (wW / WORLD_W)));
+        const ty = Math.max(180, Math.min(wH - 120, (worldEnv.lightningWorldY ?? 520) * (wH / WORLD_H)));
         const topY = ty - 480;
 
         const pts = [

@@ -15,6 +15,7 @@ import {
   renderTerrainLayer, renderDepthSortedLayer, renderWorldHudAndMinimap,
   renderTimeAndWeatherOverlay, getSprite,
 } from './worldTilemapRenderer';
+import { getCompanionPetState, renderCompanionPet } from './petCompanion';
 
 export {
   MAP_COLS, MAP_ROWS, TILE_SIZE, WORLD_W, WORLD_H,
@@ -109,7 +110,7 @@ export function isFarmBlocked(nx, ny) {
 export function renderFarmCanvas(ctx, width, height, state, timeMs) {
   ctx.imageSmoothingEnabled = false; // Giữ nét Pixel Art tuyệt đối!
 
-  const { player, plots, role, nearZone, worldEnv } = state;
+  const { player, plots, role, nearZone, worldEnv, activePet } = state;
   const cam = getFarmCamera(width, height, player);
   const { scale, camX, camY, cx, cy, viewW, viewH, skewPadX } = cam;
 
@@ -138,7 +139,15 @@ export function renderFarmCanvas(ctx, width, height, state, timeMs) {
     renderHero(ctx, player, role, timeMs);
     ctx.restore();
   };
-  renderDepthSortedLayer(ctx, camX - skewPadX, camY, viewW + skewPadX * 2, viewH, player.y, drawHero, timeMs, tiltInfo, player.x);
+  const extraDrawables = [];
+  if (activePet) {
+    const petSt = getCompanionPetState();
+    extraDrawables.push({
+      y: petSt.y,
+      draw: () => renderCompanionPet(ctx, TILE_SIZE, timeMs, activePet),
+    });
+  }
+  renderDepthSortedLayer(ctx, camX - skewPadX, camY, viewW + skewPadX * 2, viewH, player.y, drawHero, timeMs, tiltInfo, player.x, extraDrawables);
 
   ctx.restore();
 

@@ -14,23 +14,27 @@ import PixelFxSprite from './PixelFxSprite';
 
 export default function ChestStorageModal({
   snapshot,
-  onMoveToChest, onMoveToHotbar, onQuickTransferAll, onSwapHotbar,
+  onMoveToChest, onMoveToHotbar, onQuickTransferAll, onSwapHotbar, onReorderChest,
   onMoveFruitToHp, onRemoveFruitFromHp, onMoveItemToBag, onRemoveItemFromBag,
   onClose
 }) {
   // Vật đang chọn: null | { source: 'chest' | 'hotbar' | 'hp' | 'bag', itemId, chestIdx?, slotIdx?, hpIdx?, bagIdx?, maxQty, pickedAt }
   const [selected, setSelected] = useState(null);
+  const [dragItem, setDragItem] = useState(null);
+  const [dragOverKey, setDragOverKey] = useState(null);
   const [transferQty, setTransferQty] = useState(1);
   const [chestPage, setChestPage] = useState(1);
-  const [chestFilter, setChestFilter] = useState('all'); // 'all' | 'seed' | 'crop' | 'combat'
-  const [msg, setMsg] = useState('Chọn vật phẩm (chỉnh số lượng ở trên) rồi bấm nơi muốn đặt — Đồ được chuyển THẬT, không sao chép!');
+  const [chestFilter, setChestFilter] = useState('all'); // 'all' | 'tool' | 'decor' | 'seed' | 'crop' | 'combat'
+  const [msg, setMsg] = useState('Kéo thả trực tiếp giữa Rương ↔ Túi 8 Ô ↔ Hành Trang Hang (giữ Shift để kéo 1 cái) hoặc click chọn SL!');
 
   const role = ROLES[snapshot.role] || ROLES.Farmer;
   const chestItems = snapshot.chestItems || [];
   const hotbarSlots = snapshot.hotbarSlots || [];
   const loadoutSlots = snapshot.loadoutCrops || [null, null, null];
   const combatBagSlots = snapshot.combatBagSlots || [null, null, null, null, null, null];
+  const activeItem = dragItem || selected;
   const selectedMeta = selected ? getInventoryItemMeta(selected.itemId) : null;
+  const activeMeta = activeItem ? getInventoryItemMeta(activeItem.itemId) : null;
 
   const indexedChest = chestItems.map((entry, globalIdx) => ({ entry, globalIdx, meta: getInventoryItemMeta(entry.id) }));
   const filteredChest = chestFilter === 'all' ? indexedChest : indexedChest.filter(x => x.meta?.kind === chestFilter);
@@ -54,11 +58,11 @@ export default function ChestStorageModal({
         if (selected.source === 'hotbar') await onMoveToChest(selected.slotIdx, qty);
         else if (selected.source === 'hp') await onRemoveFruitFromHp(selected.hpIdx, 'chest', null);
         else if (selected.source === 'bag') await onRemoveItemFromBag(selected.bagIdx, qty, 'chest', null);
-        soundFx.keyClick();
+        soundFx.bagRustle();
         setMsg(`Đã cất ${selected.source === 'hp' ? 1 : qty} ${selectedMeta?.label} vào Rương gỗ!`);
         setSelected(null);
       } catch (e) {
-        soundFx.hurt();
+        soundFx.uiDenied();
         setMsg(e.message);
       }
       return;
@@ -69,12 +73,12 @@ export default function ChestStorageModal({
       if (Date.now() - selected.pickedAt < 380) {
         try {
           const moved = await onQuickTransferAll('chest', entry.id);
-          soundFx.harvest();
+          soundFx.equip();
           const meta = getInventoryItemMeta(entry.id);
           setMsg(`Nhấn đúp: Đã chuyển toàn bộ ${moved} ${meta?.label} sang Túi 8 Ô!`);
           setSelected(null);
         } catch (e) {
-          soundFx.hurt();
+          soundFx.uiDenied();
           setMsg(e.message);
           setSelected(null);
         }
@@ -105,11 +109,11 @@ export default function ChestStorageModal({
         if (selected.source === 'chest') await onMoveToHotbar(selected.chestIdx, qty, slotIdx);
         else if (selected.source === 'hp') await onRemoveFruitFromHp(selected.hpIdx, 'hotbar', slotIdx);
         else if (selected.source === 'bag') await onRemoveItemFromBag(selected.bagIdx, qty, 'hotbar', slotIdx);
-        soundFx.keyClick();
+        soundFx.bagRustle();
         setMsg(`Đã chuyển ${selected.source === 'hp' ? 1 : qty} ${selectedMeta?.label} vào Ô số [${slotIdx + 1}]!`);
         setSelected(null);
       } catch (e) {
-        soundFx.hurt();
+        soundFx.uiDenied();
         setMsg(e.message);
       }
       return;
@@ -249,10 +253,164 @@ export default function ChestStorageModal({
     }
   };
 
-  const canDropToChest = Boolean(selected && selected.source !== 'chest');
-  const canDropToHotbar = Boolean(selected);
-  const canDropToHp = Boolean(selected && (selected.source === 'chest' || selected.source === 'hotbar') && selectedMeta?.battleFruit);
-  const canDropToCombat = Boolean(selected && (selected.source === 'chest' || selected.source === 'hotbar') && selectedMeta?.kind === 'combat');
+  // ============================================================================
+  // HỆ THỐNG KÉO THẢ TRỰC TIẾP (DRAG & DROP) GIỮA RƯƠNG ↔ TÚI 8 Ô ↔ HP ↔ TÚI HANG
+  // - Mặc định kéo cả stack (hoặc đúng SL đã chọn ở thanh trên); giữ Shift khi kéo = 1 cái!
+  // ============================================================================
+  const resolveDragQty = (drag, shiftKey) => {
+    if (shiftKey) return 1;
+    if (
+      selected
+      && selected.source === drag.source
+      && selected.chestIdx === drag.chestIdx
+      && selected.slotIdx === drag.slotIdx
+      && selected.hpIdx === drag.hpIdx
+      && selected.bagIdx === drag.bagIdx
+    ) {
+      return clampQty(transferQty, drag.maxQty);
+    }
+    return drag.maxQty || 1;
+  };
+
+  const handleDragStart = (e, payload) => {
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', payload.itemId || 'slot'); } catch {}
+    setDragItem(payload);
+    setDragOverKey(null);
+  };
+
+  const handleDragEnd = () => {
+    setDragItem(null);
+    setDragOverKey(null);
+  };
+
+  const handleDropOnChest = async (e, targetGlobalIdx = null) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const drag = dragItem;
+    setDragItem(null);
+    setDragOverKey(null);
+    if (!drag) return;
+    const meta = getInventoryItemMeta(drag.itemId);
+    const qty = resolveDragQty(drag, e.shiftKey);
+    try {
+      if (drag.source === 'chest') {
+        if (targetGlobalIdx !== null && targetGlobalIdx !== drag.chestIdx && onReorderChest) {
+          await onReorderChest(drag.chestIdx, targetGlobalIdx);
+          soundFx.bagRustle();
+          setMsg(`Đã sắp xếp lại [${meta?.label}] trong Rương gỗ!`);
+        }
+      } else if (drag.source === 'hotbar') {
+        await onMoveToChest(drag.slotIdx, qty);
+        soundFx.bagRustle();
+        setMsg(`Đã kéo cất ${qty} ${meta?.label} vào Rương gỗ!`);
+      } else if (drag.source === 'hp') {
+        await onRemoveFruitFromHp(drag.hpIdx, 'chest', null);
+        soundFx.bagRustle();
+        setMsg(`Đã kéo trả 1 ${meta?.label} về Rương gỗ!`);
+      } else if (drag.source === 'bag') {
+        await onRemoveItemFromBag(drag.bagIdx, qty, 'chest', null);
+        soundFx.bagRustle();
+        setMsg(`Đã kéo cất ${qty} ${meta?.label} về Rương gỗ!`);
+      }
+      setSelected(null);
+    } catch (err) {
+      soundFx.uiDenied();
+      setMsg(err.message);
+    }
+  };
+
+  const handleDropOnHotbar = async (e, targetSlotIdx) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const drag = dragItem;
+    setDragItem(null);
+    setDragOverKey(null);
+    if (!drag) return;
+    const meta = getInventoryItemMeta(drag.itemId);
+    const qty = resolveDragQty(drag, e.shiftKey);
+    try {
+      if (drag.source === 'hotbar') {
+        if (drag.slotIdx === targetSlotIdx) return;
+        await onSwapHotbar(drag.slotIdx, targetSlotIdx, qty);
+        soundFx.bagRustle();
+        setMsg(`Đã kéo ${qty} ${meta?.label} sang Ô số [${targetSlotIdx + 1}]!`);
+      } else if (drag.source === 'chest') {
+        await onMoveToHotbar(drag.chestIdx, qty, targetSlotIdx);
+        soundFx.equip();
+        setMsg(`Đã kéo ${qty} ${meta?.label} từ Rương vào Ô số [${targetSlotIdx + 1}]!`);
+      } else if (drag.source === 'hp') {
+        await onRemoveFruitFromHp(drag.hpIdx, 'hotbar', targetSlotIdx);
+        soundFx.bagRustle();
+        setMsg(`Đã kéo 1 ${meta?.label} từ HP#${drag.hpIdx + 1} vào Ô số [${targetSlotIdx + 1}]!`);
+      } else if (drag.source === 'bag') {
+        await onRemoveItemFromBag(drag.bagIdx, qty, 'hotbar', targetSlotIdx);
+        soundFx.bagRustle();
+        setMsg(`Đã kéo ${qty} ${meta?.label} từ Túi Hang vào Ô số [${targetSlotIdx + 1}]!`);
+      }
+      setSelected(null);
+    } catch (err) {
+      soundFx.uiDenied();
+      setMsg(err.message);
+    }
+  };
+
+  const handleDropOnHp = async (e, hpIdx) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const drag = dragItem;
+    setDragItem(null);
+    setDragOverKey(null);
+    if (!drag) return;
+    const meta = getInventoryItemMeta(drag.itemId);
+    if (drag.source === 'hp') return;
+    if (!meta?.battleFruit) {
+      soundFx.hurt();
+      setMsg(`${meta?.label} không phải Quả/Củ làm máu! Hãy kéo Quả đã thu hoạch.`);
+      return;
+    }
+    try {
+      const srcIdx = drag.source === 'chest' ? drag.chestIdx : drag.slotIdx;
+      await onMoveFruitToHp(drag.source, srcIdx, meta.cropKey, hpIdx);
+      soundFx.harvest();
+      setMsg(`Đã kéo 1 ${meta.label} vào ô HP#${hpIdx + 1}!`);
+      setSelected(null);
+    } catch (err) {
+      soundFx.hurt();
+      setMsg(err.message);
+    }
+  };
+
+  const handleDropOnBag = async (e, bagIdx) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const drag = dragItem;
+    setDragItem(null);
+    setDragOverKey(null);
+    if (!drag || drag.source === 'bag') return;
+    const meta = getInventoryItemMeta(drag.itemId);
+    if (meta?.kind !== 'combat') {
+      soundFx.hurt();
+      setMsg(`${meta?.label} không phải Vật phẩm chiến đấu!`);
+      return;
+    }
+    try {
+      const srcIdx = drag.source === 'chest' ? drag.chestIdx : drag.slotIdx;
+      const qty = resolveDragQty(drag, e.shiftKey);
+      await onMoveItemToBag(drag.source, srcIdx, meta.itemCode, qty, bagIdx);
+      soundFx.harvest();
+      setMsg(`Đã kéo ${qty} ${meta.label} vào ô Chiến Đấu #${bagIdx + 1}!`);
+      setSelected(null);
+    } catch (err) {
+      soundFx.hurt();
+      setMsg(err.message);
+    }
+  };
+
+  const canDropToChest = Boolean(activeItem && activeItem.source !== 'chest');
+  const canDropToHotbar = Boolean(activeItem);
+  const canDropToHp = Boolean(activeItem && (activeItem.source === 'chest' || activeItem.source === 'hotbar') && activeMeta?.battleFruit);
+  const canDropToCombat = Boolean(activeItem && (activeItem.source === 'chest' || activeItem.source === 'hotbar') && activeMeta?.kind === 'combat');
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -301,7 +459,7 @@ export default function ChestStorageModal({
               </div>
             ) : (
               <span className="tier-badge tier-B" style={{ fontSize: '0.64rem', padding: '0.26rem 0.5rem' }}>
-                Đúp 2 lần để chuyển nhanh
+                Kéo thả tự do • Đúp chuyển nhanh
               </span>
             )}
             <button className="px-btn px-btn--red px-btn--sm" onClick={onClose}>ĐÓNG [ESC]</button>
@@ -311,15 +469,19 @@ export default function ChestStorageModal({
         {/* THÂN 2 CỘT */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: '0.9rem' }}>
           {/* CỘT TRÁI: RƯƠNG GỖ */}
-          <div style={{
-            background: '#e8cb99',
-            border: canDropToChest ? '0.22rem dashed #20803a' : '0.18rem solid #4b2d18',
-            padding: '0.6rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.45rem'
-          }}>
+          <div
+            onDragOver={(e) => { if (dragItem) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }}
+            onDrop={(e) => handleDropOnChest(e, null)}
+            style={{
+              background: '#e8cb99',
+              border: canDropToChest ? '0.22rem dashed #20803a' : '0.18rem solid #4b2d18',
+              padding: '0.6rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.45rem'
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <strong style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.74rem' }}>ĐỒ TRONG RƯƠNG ({filteredChest.length}/{chestItems.length} ô)</strong>
               <span style={{ fontSize: '0.86rem', color: canDropToChest ? '#1b7333' : '#5c3818', fontWeight: canDropToChest ? 700 : 400 }}>
-                {canDropToChest ? `▼ Bấm để CẤT ${selected?.source === 'hp' ? 1 : transferQty} cái vào Rương` : 'Click chọn • Đúp chuyển hết'}
+                {canDropToChest ? `▼ Thả hoặc bấm để CẤT vào Rương` : 'Kéo thả • Đúp chuyển hết'}
               </span>
             </div>
 
@@ -327,6 +489,7 @@ export default function ChestStorageModal({
               {[
                 { id: 'all', label: 'Tất cả' },
                 { id: 'tool', label: 'Dụng cụ' },
+                { id: 'decor', label: 'Nội thất' },
                 { id: 'seed', label: 'Hạt giống' },
                 { id: 'crop', label: 'Nông sản' },
                 { id: 'combat', label: 'Vật phẩm' },
@@ -349,18 +512,27 @@ export default function ChestStorageModal({
                 const globalIdx = item ? item.globalIdx : (chestItems.length + idx);
                 const meta = item?.meta || null;
                 const isPicked = selected?.source === 'chest' && entry && selected.chestIdx === globalIdx;
+                const isDragging = dragItem?.source === 'chest' && entry && dragItem.chestIdx === globalIdx;
+                const slotKey = `chest:${idx}`;
+                const isOver = dragOverKey === slotKey;
                 return (
                   <button
                     key={idx}
                     type="button"
-                    disabled={!entry && !canDropToChest}
+                    draggable={Boolean(entry)}
+                    disabled={!entry && !canDropToChest && !dragItem}
                     onClick={() => handleChestSlotClick(entry, globalIdx)}
-                    className={`chest-slot-btn ${entry ? 'has-item' : ''} ${isPicked ? 'picked' : ''} ${canDropToChest && !entry ? 'drop-target' : ''}`}
+                    onDragStart={(e) => entry && handleDragStart(e, { source: 'chest', itemId: entry.id, chestIdx: globalIdx, maxQty: entry.qty })}
+                    onDragEnd={handleDragEnd}
+                    onDragOver={(e) => { if (dragItem) { e.preventDefault(); setDragOverKey(slotKey); } }}
+                    onDragLeave={() => { if (dragOverKey === slotKey) setDragOverKey(null); }}
+                    onDrop={(e) => handleDropOnChest(e, entry ? globalIdx : chestItems.length)}
+                    className={`chest-slot-btn ${entry ? 'has-item' : ''} ${isPicked ? 'picked' : ''} ${isDragging ? 'is-dragging' : ''} ${isOver ? 'is-drag-over' : ''} ${canDropToChest && !entry ? 'drop-target' : ''}`}
                   >
                     {meta && (
                       <>
                         <span className={`slot-mini-tag slot-mini-tag--${meta.kind}`}>{meta.shortTag}</span>
-                        <img src={meta.icon} alt={meta.label} style={{ width: '2.1rem', height: '2.1rem' }} />
+                        <img src={meta.icon} alt={meta.label} draggable={false} style={{ width: '2.1rem', height: '2.1rem', pointerEvents: 'none' }} />
                         <span className="hotbar-qty">x{entry.qty}</span>
                       </>
                     )}
@@ -392,20 +564,29 @@ export default function ChestStorageModal({
                   const meta = slot ? getInventoryItemMeta(slot.id) : null;
                   const locked = false;
                   const isPicked = selected?.source === 'hotbar' && selected.slotIdx === idx;
+                  const isDragging = dragItem?.source === 'hotbar' && dragItem.slotIdx === idx;
+                  const slotKey = `hotbar:${idx}`;
+                  const isOver = dragOverKey === slotKey;
                   return (
                     <button
                       key={idx}
                       type="button"
-                      disabled={locked || (!slot && !selected)}
+                      draggable={Boolean(slot)}
+                      disabled={locked || (!slot && !activeItem)}
                       onClick={() => handleHotbarSlotClick(idx, slot)}
-                      className={`chest-slot-btn ${slot ? 'has-item' : ''} ${locked ? 'locked-tool' : ''} ${isPicked ? 'picked' : ''} ${!locked && selected && !isPicked ? 'drop-target' : ''}`}
+                      onDragStart={(e) => slot && handleDragStart(e, { source: 'hotbar', itemId: slot.id, slotIdx: idx, maxQty: slot.qty })}
+                      onDragEnd={handleDragEnd}
+                      onDragOver={(e) => { if (dragItem) { e.preventDefault(); setDragOverKey(slotKey); } }}
+                      onDragLeave={() => { if (dragOverKey === slotKey) setDragOverKey(null); }}
+                      onDrop={(e) => handleDropOnHotbar(e, idx)}
+                      className={`chest-slot-btn ${slot ? 'has-item' : ''} ${locked ? 'locked-tool' : ''} ${isPicked ? 'picked' : ''} ${isDragging ? 'is-dragging' : ''} ${isOver ? 'is-drag-over' : ''} ${!locked && activeItem && !isPicked && !isDragging ? 'drop-target' : ''}`}
                       style={{ height: '3.6rem' }}
                     >
                       <span className="hotbar-key">{idx + 1}</span>
                       {meta && (
                         <>
                           <span className={`slot-mini-tag slot-mini-tag--${meta.kind}`}>{meta.shortTag}</span>
-                          <img src={meta.icon} alt={meta.label} style={{ width: '1.95rem', height: '1.95rem' }} />
+                          <img src={meta.icon} alt={meta.label} draggable={false} style={{ width: '1.95rem', height: '1.95rem', pointerEvents: 'none' }} />
                           {!locked && <span className="hotbar-qty">x{slot.qty}</span>}
                         </>
                       )}
@@ -432,12 +613,21 @@ export default function ChestStorageModal({
                 {loadoutSlots.map((k, i) => {
                   const c = k ? CROPS.find(x => x.key === k) : null;
                   const isPicked = selected?.source === 'hp' && selected.hpIdx === i;
+                  const isDragging = dragItem?.source === 'hp' && dragItem.hpIdx === i;
+                  const slotKey = `hp:${i}`;
+                  const isOver = dragOverKey === slotKey;
                   return (
                     <button
                       key={i}
                       type="button"
+                      draggable={Boolean(k)}
                       onClick={() => handleHpSlotClick(i)}
-                      className={`${canDropToHp ? 'drop-target' : ''} ${isPicked ? 'picked' : ''}`}
+                      onDragStart={(e) => k && handleDragStart(e, { source: 'hp', hpIdx: i, itemId: `crop:${k}`, maxQty: 1 })}
+                      onDragEnd={handleDragEnd}
+                      onDragOver={(e) => { if (dragItem) { e.preventDefault(); setDragOverKey(slotKey); } }}
+                      onDragLeave={() => { if (dragOverKey === slotKey) setDragOverKey(null); }}
+                      onDrop={(e) => handleDropOnHp(e, i)}
+                      className={`${canDropToHp ? 'drop-target' : ''} ${isPicked ? 'picked' : ''} ${isDragging ? 'is-dragging' : ''} ${isOver ? 'is-drag-over' : ''}`}
                       style={{
                         flex: 1, height: '2.8rem', background: c ? '#ffeeb8' : '#e2c79a',
                         border: isPicked ? '0.22rem solid #d93829' : (canDropToHp ? '0.2rem solid #20803a' : '0.16rem solid #4b2d18'),
@@ -447,10 +637,10 @@ export default function ChestStorageModal({
                       <span style={{ position: 'absolute', top: '0.06rem', left: '0.2rem', fontFamily: 'var(--font-pixel-title)', fontSize: '0.52rem', color: '#7a441e' }}>HP#{i + 1}</span>
                       {c ? (
                         <>
-                          <img src={c.icon} alt={c.nameEn} style={{ width: '1.65rem', height: '1.65rem' }} />
+                          <img src={c.icon} alt={c.nameEn} draggable={false} style={{ width: '1.65rem', height: '1.65rem', pointerEvents: 'none' }} />
                           <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.66rem', color: '#c43232' }}>{getEffectiveCropHp(snapshot.role, k)}HP</span>
                         </>
-                      ) : <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.56rem', color: canDropToHp ? '#1b7333' : '#7a441e' }}>{canDropToHp ? '+ ĐẶT ĐÂY' : 'TRỐNG'}</span>}
+                      ) : <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.56rem', color: canDropToHp ? '#1b7333' : '#7a441e' }}>{canDropToHp ? '+ THẢ ĐÂY' : 'TRỐNG'}</span>}
                     </button>
                   );
                 })}
@@ -461,19 +651,28 @@ export default function ChestStorageModal({
                 {combatBagSlots.map((slot, i) => {
                   const spec = slot ? COMBAT_ITEMS.find(x => x.code === slot.code) : null;
                   const isPicked = selected?.source === 'bag' && selected.bagIdx === i;
+                  const isDragging = dragItem?.source === 'bag' && dragItem.bagIdx === i;
+                  const slotKey = `bag:${i}`;
+                  const isOver = dragOverKey === slotKey;
                   return (
                     <button
                       key={i}
                       type="button"
-                      disabled={!spec && !canDropToCombat}
+                      draggable={Boolean(spec && slot?.qty > 0)}
+                      disabled={!spec && !canDropToCombat && !dragItem}
                       onClick={() => handleDungeonBagSlotClick(i)}
-                      className={`chest-slot-btn ${spec ? 'has-item' : ''} ${isPicked ? 'picked' : ''} ${canDropToCombat ? 'drop-target' : ''}`}
+                      onDragStart={(e) => spec && slot?.qty > 0 && handleDragStart(e, { source: 'bag', bagIdx: i, itemId: `item:${slot.code}`, maxQty: slot.qty })}
+                      onDragEnd={handleDragEnd}
+                      onDragOver={(e) => { if (dragItem) { e.preventDefault(); setDragOverKey(slotKey); } }}
+                      onDragLeave={() => { if (dragOverKey === slotKey) setDragOverKey(null); }}
+                      onDrop={(e) => handleDropOnBag(e, i)}
+                      className={`chest-slot-btn ${spec ? 'has-item' : ''} ${isPicked ? 'picked' : ''} ${isDragging ? 'is-dragging' : ''} ${isOver ? 'is-drag-over' : ''} ${canDropToCombat ? 'drop-target' : ''}`}
                       style={{ height: '3.3rem' }}
                     >
                       <span className="hotbar-key">{i + 1}</span>
                       {spec && slot.qty > 0 ? (
                         <>
-                          <img src={spec.icon} alt={spec.nameEn} style={{ width: '1.75rem', height: '1.75rem' }} />
+                          <img src={spec.icon} alt={spec.nameEn} draggable={false} style={{ width: '1.75rem', height: '1.75rem', pointerEvents: 'none' }} />
                           <span className="hotbar-qty">x{slot.qty}</span>
                         </>
                       ) : <span style={{ fontSize: '0.62rem', color: canDropToCombat ? '#1b7333' : '#8a6840', fontWeight: 700 }}>{canDropToCombat ? '+' : '—'}</span>}

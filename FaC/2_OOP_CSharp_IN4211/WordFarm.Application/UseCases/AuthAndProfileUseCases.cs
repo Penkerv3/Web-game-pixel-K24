@@ -21,10 +21,11 @@ public sealed class SnapshotBuilder
     private readonly IFarmRepository _farms;
     private readonly IVocabRepository _vocabs;
     private readonly IBattleRepository _battles;
+    private readonly ICloudStateRepository? _cloudStates;
 
-    public SnapshotBuilder(IUserRepository users, IHeroRepository heroes, IFarmRepository farms, IVocabRepository vocabs, IBattleRepository battles)
+    public SnapshotBuilder(IUserRepository users, IHeroRepository heroes, IFarmRepository farms, IVocabRepository vocabs, IBattleRepository battles, ICloudStateRepository? cloudStates = null)
     {
-        _users = users; _heroes = heroes; _farms = farms; _vocabs = vocabs; _battles = battles;
+        _users = users; _heroes = heroes; _farms = farms; _vocabs = vocabs; _battles = battles; _cloudStates = cloudStates;
     }
 
     public async Task<PlayerSnapshotDto> BuildAsync(Guid userId, CancellationToken ct = default)
@@ -58,13 +59,16 @@ public sealed class SnapshotBuilder
             .Select(p => p.VocabId)
             .ToList();
 
+        var cloudRow = _cloudStates != null ? await _cloudStates.GetByUserIdAsync(userId, ct) : null;
+
         return new PlayerSnapshotDto(
             user.Id, user.Username, hero.DisplayName, hero.Role.ToString(),
             hero.Level, hero.Exp, hero.Gold, hero.UnlockedStage, hero.ScarecrowHp,
             hero.PosX, hero.PosY, hero.Facing, loadout, activeBag, unlockedRoles, plotDtos,
             crops.Select(c => new CropInventoryDto(c.CropKey, c.SeedQty, c.ProduceQty)).ToList(),
             bag.Select(b => new BackpackItemDto(b.ItemCode, b.Quantity)).ToList(),
-            seen, progress.Count(p => p.Mastery == VocabMastery.Mastered), allWords.Count, needReviewIds
+            seen, progress.Count(p => p.Mastery == VocabMastery.Mastered), allWords.Count, needReviewIds,
+            cloudRow?.StateVersion ?? 1, cloudRow?.StateJson
         );
     }
 }
@@ -79,13 +83,14 @@ public sealed class RegisterCommandHandler
     private readonly IPasswordHasher _hasher;
     private readonly IJwtTokenService _jwt;
     private readonly SnapshotBuilder _snapshot;
+    private readonly ISessionManager? _sessions;
 
-    public RegisterCommandHandler(IUserRepository users, IHeroRepository heroes, IFarmRepository farms, IUnitOfWork uow, IPasswordHasher hasher, IJwtTokenService jwt, SnapshotBuilder snapshot)
+    public RegisterCommandHandler(IUserRepository users, IHeroRepository heroes, IFarmRepository farms, IUnitOfWork uow, IPasswordHasher hasher, IJwtTokenService jwt, SnapshotBuilder snapshot, ISessionManager? sessions = null)
     {
-        _users = users; _heroes = heroes; _farms = farms; _uow = uow; _hasher = hasher; _jwt = jwt; _snapshot = snapshot;
+        _users = users; _heroes = heroes; _farms = farms; _uow = uow; _hasher = hasher; _jwt = jwt; _snapshot = snapshot; _sessions = sessions;
     }
 
-    public async Task<AuthResponseDto> HandleAsync(RegisterRequestDto req, CancellationToken ct = default)
+    public async Task<AuthResponseDto> HandleAsync(RegisterRequestDto req, CancellationToken ct = default, string deviceLabel = "Web Browser", string ipAddress = "")
     {
         if (string.IsNullOrWhiteSpace(req.Password) || req.Password.Length < 8)
             throw new DomainException("Mật khẩu bắt buộc dài tối thiểu 8 ký tự.", "WEAK_PASSWORD", 400);
@@ -96,15 +101,12 @@ public sealed class RegisterCommandHandler
 
         var user = User.Create(req.Username, _hasher.Hash(req.Password));
         var hero = HeroProfile.CreateDefault(user.Id, user.Username);
-        var refresh = RefreshToken.Create(user.Id, _jwt.GenerateRefreshTokenValue(), TimeSpan.FromDays(7));
 
         await _uow.ExecuteInTransactionAsync(async () =>
         {
             await _users.AddAsync(user, ct);
             await _uow.SaveChangesAsync(ct); // Lưu User trước trong cùng Transaction để thỏa khóa ngoại PostgreSQL!
-            await _uow.SaveChangesAsync(ct); // Lưu User trước để thỏa FK cho hero_profiles, farm_plots, backpack_items!
             await _heroes.AddAsync(hero, ct);
-            await _users.AddRefreshTokenAsync(refresh, ct);
 
             // Tạo sẵn 16 ô đất Nông Trại (0..15)
             var plots = Enumerable.Range(0, 16).Select(i => FarmPlot.CreateEmpty(user.Id, i));
@@ -129,7 +131,14 @@ public sealed class RegisterCommandHandler
             await _uow.SaveChangesAsync(ct);
         }, ct);
 
-        var accessToken = _jwt.GenerateAccessToken(user, hero);
+        Guid? sessionId = _sessions != null
+            ? await _sessions.AcquireSessionAsync(user.Id, user.Username, deviceLabel, ipAddress, ct)
+            : null;
+        var refresh = RefreshToken.Create(user.Id, _jwt.GenerateRefreshTokenValue(), TimeSpan.FromDays(7), sessionId);
+        await _users.AddRefreshTokenAsync(refresh, ct);
+        await _uow.SaveChangesAsync(ct);
+
+        var accessToken = _jwt.GenerateAccessToken(user, hero, sessionId);
         var snap = await _snapshot.BuildAsync(user.Id, ct);
         return new AuthResponseDto(accessToken, refresh.Token, snap);
     }
@@ -144,25 +153,30 @@ public sealed class LoginCommandHandler
     private readonly IPasswordHasher _hasher;
     private readonly IJwtTokenService _jwt;
     private readonly SnapshotBuilder _snapshot;
+    private readonly ISessionManager? _sessions;
 
-    public LoginCommandHandler(IUserRepository users, IHeroRepository heroes, IUnitOfWork uow, IPasswordHasher hasher, IJwtTokenService jwt, SnapshotBuilder snapshot)
+    public LoginCommandHandler(IUserRepository users, IHeroRepository heroes, IUnitOfWork uow, IPasswordHasher hasher, IJwtTokenService jwt, SnapshotBuilder snapshot, ISessionManager? sessions = null)
     {
-        _users = users; _heroes = heroes; _uow = uow; _hasher = hasher; _jwt = jwt; _snapshot = snapshot;
+        _users = users; _heroes = heroes; _uow = uow; _hasher = hasher; _jwt = jwt; _snapshot = snapshot; _sessions = sessions;
     }
 
-    public async Task<AuthResponseDto> HandleLoginAsync(LoginRequestDto req, CancellationToken ct = default)
+    public async Task<AuthResponseDto> HandleLoginAsync(LoginRequestDto req, CancellationToken ct = default, string deviceLabel = "Web Browser", string ipAddress = "")
     {
         var user = await _users.FindByUsernameAsync(req.Username ?? "", ct);
         if (user == null || !_hasher.Verify(req.Password ?? "", user.PasswordHash))
             throw new AuthenticationFailedException(); // HTTP 401 chung không lộ user/pass
 
         var hero = await _heroes.GetByUserIdAsync(user.Id, false, ct) ?? throw new DomainException("Thiếu hồ sơ anh hùng.");
-        var refresh = RefreshToken.Create(user.Id, _jwt.GenerateRefreshTokenValue(), TimeSpan.FromDays(7));
+        Guid? sessionId = _sessions != null
+            ? await _sessions.AcquireSessionAsync(user.Id, user.Username, deviceLabel, ipAddress, ct)
+            : null;
+
+        var refresh = RefreshToken.Create(user.Id, _jwt.GenerateRefreshTokenValue(), TimeSpan.FromDays(7), sessionId);
         await _users.AddRefreshTokenAsync(refresh, ct);
         await _uow.SaveChangesAsync(ct);
 
         var snap = await _snapshot.BuildAsync(user.Id, ct);
-        return new AuthResponseDto(_jwt.GenerateAccessToken(user, hero), refresh.Token, snap);
+        return new AuthResponseDto(_jwt.GenerateAccessToken(user, hero, sessionId), refresh.Token, snap);
     }
 
     public async Task<AuthResponseDto> HandleRefreshAsync(string refreshTokenValue, CancellationToken ct = default)
@@ -171,15 +185,22 @@ public sealed class LoginCommandHandler
         if (existing == null || !existing.IsActive(DateTime.UtcNow))
             throw new AuthenticationFailedException("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
 
+        if (_sessions != null && existing.SessionId.HasValue)
+        {
+            var valid = await _sessions.ValidateSessionAsync(existing.UserId, existing.SessionId.Value, ct);
+            if (!valid)
+                throw new DomainException("Tài khoản này đã được đăng nhập ở thiết bị khác! Phiên cũ đã bị đăng xuất.", "SESSION_REPLACED", 401);
+        }
+
         existing.Revoke(); // Thu hồi token cũ (Token Rotation)
         var user = await _users.FindByIdAsync(existing.UserId, ct) ?? throw new AuthenticationFailedException();
         var hero = await _heroes.GetByUserIdAsync(user.Id, false, ct) ?? throw new AuthenticationFailedException();
-        var next = RefreshToken.Create(user.Id, _jwt.GenerateRefreshTokenValue(), TimeSpan.FromDays(7));
+        var next = RefreshToken.Create(user.Id, _jwt.GenerateRefreshTokenValue(), TimeSpan.FromDays(7), existing.SessionId);
         await _users.AddRefreshTokenAsync(next, ct);
         await _uow.SaveChangesAsync(ct);
 
         var snap = await _snapshot.BuildAsync(user.Id, ct);
-        return new AuthResponseDto(_jwt.GenerateAccessToken(user, hero), next.Token, snap);
+        return new AuthResponseDto(_jwt.GenerateAccessToken(user, hero, existing.SessionId), next.Token, snap);
     }
 }
 
@@ -210,7 +231,13 @@ public sealed class HeroLoadoutCommandHandler
         [HeroRole.Ranger] = 250,
         [HeroRole.Assassin] = 350,
         [HeroRole.Paladin] = 450,
-        [HeroRole.Mage] = 550
+        [HeroRole.Mage] = 550,
+        [HeroRole.Trapper] = 300,
+        [HeroRole.Alchemist] = 400,
+        [HeroRole.Cleric] = 450,
+        [HeroRole.Blacksmith] = 500,
+        [HeroRole.Bard] = 600,
+        [HeroRole.Gundam] = 750
     };
 
     public async Task<PlayerSnapshotDto> UnlockRoleAsync(Guid userId, string roleName, CancellationToken ct = default)
@@ -327,5 +354,69 @@ public sealed class HeroLoadoutCommandHandler
         }, ct);
 
         return await _snapshot.BuildAsync(userId, ct);
+    }
+}
+
+/// <summary>Lưu trọn vẹn 100% tiến trình tài khoản lên Server (Full Cloud Save + Optimistic Concurrency).</summary>
+public sealed class CloudStateCommandHandler
+{
+    private readonly ICloudStateRepository _cloudStates;
+    private readonly IHeroRepository _heroes;
+    private readonly IUnitOfWork _uow;
+
+    public CloudStateCommandHandler(ICloudStateRepository cloudStates, IHeroRepository heroes, IUnitOfWork uow)
+    {
+        _cloudStates = cloudStates; _heroes = heroes; _uow = uow;
+    }
+
+    public async Task<CloudStateSavedDto> SaveAsync(Guid userId, SaveCloudStateDto dto, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(dto.StateJson) || dto.StateJson.Length > 260_000)
+            throw new DomainException("Gói dữ liệu Cloud Save không hợp lệ hoặc vượt quá dung lượng cho phép.", "INVALID_CLOUD_STATE", 400);
+
+        long nextVersion = 1;
+        DateTime savedAt = DateTime.UtcNow;
+
+        await _uow.ExecuteInTransactionAsync(async () =>
+        {
+            var row = await _cloudStates.GetByUserIdAsync(userId, ct);
+            if (row == null)
+            {
+                row = PlayerCloudState.Create(userId, dto.StateJson);
+                await _cloudStates.AddAsync(row, ct);
+            }
+            else
+            {
+                row.Update(dto.StateJson, dto.ExpectedVersion);
+            }
+            nextVersion = row.StateVersion;
+            savedAt = row.UpdatedAtUtc;
+
+            // Đồng bộ song song các chỉ số lõi về bảng quan hệ hero_profiles để truy vấn SQL luôn khớp 100%!
+            var hero = await _heroes.GetByUserIdAsync(userId, false, ct);
+            if (hero != null)
+            {
+                var role = (dto.Role != null && Enum.TryParse<HeroRole>(dto.Role, true, out var parsedRole)) ? parsedRole : hero.Role;
+                var unlockedRolesJson = dto.UnlockedRoles != null ? JsonSerializer.Serialize(dto.UnlockedRoles) : hero.UnlockedRolesJson;
+                var loadoutJson = dto.LoadoutCrops != null ? JsonSerializer.Serialize(dto.LoadoutCrops) : hero.LoadoutJson;
+                var activeBagJson = dto.ActiveBagItems != null ? JsonSerializer.Serialize(dto.ActiveBagItems) : hero.ActiveBagJson;
+                hero.SyncCoreStats(
+                    dto.Level ?? hero.Level,
+                    dto.Exp ?? hero.Exp,
+                    dto.Gold ?? hero.Gold,
+                    dto.UnlockedStage ?? hero.UnlockedStage,
+                    role,
+                    unlockedRolesJson,
+                    loadoutJson,
+                    activeBagJson,
+                    dto.PosX ?? hero.PosX,
+                    dto.PosY ?? hero.PosY,
+                    dto.Facing ?? hero.Facing
+                );
+            }
+            await _uow.SaveChangesAsync(ct);
+        }, ct);
+
+        return new CloudStateSavedDto(nextVersion, savedAt);
     }
 }

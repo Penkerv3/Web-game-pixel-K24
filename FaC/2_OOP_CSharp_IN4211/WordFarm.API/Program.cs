@@ -20,9 +20,18 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// 2. Cấu hình CORS cho FrontEnd React Vite (Môn 1)
+// 2. Cấu hình CORS cho FrontEnd React Vite (Local + biến môi trường VPS: Cors__AllowedOrigins)
+var defaultOrigins = new[]
+{
+    "http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176",
+    "http://127.0.0.1:5173", "http://127.0.0.1:5174", "http://127.0.0.1:5175", "http://127.0.0.1:5176"
+};
+var extraOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? "")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+var allowedOrigins = defaultOrigins.Concat(extraOrigins).Distinct().ToArray();
+
 builder.Services.AddCors(opt => opt.AddPolicy("PixelFrontEnd", p =>
-    p.WithOrigins("http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176", "http://127.0.0.1:5173", "http://127.0.0.1:5174", "http://127.0.0.1:5175", "http://127.0.0.1:5176")
+    p.WithOrigins(allowedOrigins)
      .AllowAnyHeader().AllowAnyMethod()));
 
 // 3. Cấu hình Rate Limiter chống spam đăng nhập Brute-Force (429 Too Many Requests)
@@ -69,7 +78,7 @@ using (var scope = app.Services.CreateScope())
                     await db.Database.ExecuteSqlRawAsync("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
 
                 var dbDir = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "3_BackEnd_IN4533", "database"));
-                foreach (var sqlFile in new[] { "01_schema_full.sql", "02_seed_catalogs_and_100_vocab.sql" })
+                foreach (var sqlFile in new[] { "01_schema_full.sql", "02_seed_catalogs_and_100_vocab.sql", "05_cloud_save_and_single_session.sql" })
                 {
                     var sqlPath = Path.Combine(dbDir, sqlFile);
                     if (!File.Exists(sqlPath)) continue;
@@ -79,8 +88,32 @@ using (var scope = app.Services.CreateScope())
                 }
                 await db.Database.ExecuteSqlRawAsync(@"
                     ALTER TABLE hero_profiles ADD COLUMN IF NOT EXISTS unlocked_roles_json TEXT NOT NULL DEFAULT '[""Farmer""]';
+                    ALTER TABLE hero_profiles ALTER COLUMN loadout_json DROP DEFAULT;
                     ALTER TABLE hero_profiles ALTER COLUMN loadout_json TYPE TEXT USING loadout_json::text;
+                    ALTER TABLE hero_profiles ALTER COLUMN loadout_json SET DEFAULT '[""carrot"",""tomato"",""potato""]';
+                    ALTER TABLE hero_profiles ALTER COLUMN active_bag_json DROP DEFAULT;
                     ALTER TABLE hero_profiles ALTER COLUMN active_bag_json TYPE TEXT USING active_bag_json::text;
+                    ALTER TABLE hero_profiles ALTER COLUMN active_bag_json SET DEFAULT '[]';
+                    ALTER TABLE hero_profiles DROP CONSTRAINT IF EXISTS hero_profiles_role_check;
+                    ALTER TABLE hero_profiles ADD CONSTRAINT hero_profiles_role_check
+                      CHECK (role IN ('Farmer','Ranger','Assassin','Paladin','Mage','Trapper','Alchemist','Cleric','Blacksmith','Bard','Gundam'));
+                    ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS session_id UUID NULL;
+                    CREATE TABLE IF NOT EXISTS player_cloud_states (
+                        user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        state_version BIGINT NOT NULL DEFAULT 1,
+                        state_json TEXT NOT NULL DEFAULT '{}',
+                        updated_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                    );
+                    CREATE TABLE IF NOT EXISTS active_sessions (
+                        user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        session_id UUID NOT NULL,
+                        username VARCHAR(32) NOT NULL DEFAULT '',
+                        device_label VARCHAR(128) NOT NULL DEFAULT 'Web Browser',
+                        ip_address VARCHAR(64) NOT NULL DEFAULT '',
+                        created_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                        last_heartbeat_utc TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                        expires_at_utc TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '6 hours')
+                    );
                 ");
                 await db.Database.ExecuteSqlRawAsync(@"
                     ALTER TABLE crop_catalog DROP CONSTRAINT IF EXISTS crop_catalog_crop_key_check;
@@ -114,7 +147,7 @@ using (var scope = app.Services.CreateScope())
                 fullHero.AddGold(99679); // 320 + 99679 = 99,999G
                 fullHero.AddExp(950);    // Lv.10, 50 EXP
                 for (int st = 1; st < 25; st++) fullHero.UnlockNextStage(st); // Mở đủ 25 màn
-                fullHero.SetUnlockedRolesJson("[\"Farmer\",\"Ranger\",\"Assassin\",\"Paladin\",\"Mage\",\"Trapper\",\"Alchemist\",\"Cleric\",\"Blacksmith\",\"Bard\"]");
+                fullHero.SetUnlockedRolesJson("[\"Farmer\",\"Ranger\",\"Assassin\",\"Paladin\",\"Mage\",\"Trapper\",\"Alchemist\",\"Cleric\",\"Blacksmith\",\"Bard\",\"Gundam\"]");
                 fullHero.SetLoadoutJson("[\"pumpkin\",\"watermelon\",\"potato\"]");
                 fullHero.SetActiveBagJson("[\"angel_wings_elixir\",\"crimson_fire_bomb\",\"piercing_arrow\",\"frost_freeze_vial\",\"blood_rage_flask\",\"master_quill_ink\"]");
 
@@ -148,6 +181,7 @@ app.UseCors("PixelFrontEnd");
 app.UseRateLimiter();
 app.UseMiddleware<GlobalExceptionMiddleware>(); // Bắt mọi lỗi Domain -> RFC 9457
 app.UseAuthentication();
+app.UseMiddleware<SingleSessionMiddleware>(); // Kiểm soát 1 phiên đăng nhập duy nhất (đá phiên cũ!)
 app.UseAuthorization();
 app.MapControllers();
 

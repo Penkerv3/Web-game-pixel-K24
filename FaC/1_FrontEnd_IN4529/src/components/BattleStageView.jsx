@@ -7,7 +7,7 @@
 // ============================================================================
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import vocab100 from '../data/vocab_100.json';
-import { CROPS, ROLES, COMBAT_ITEMS, MONSTER_DEFS, STAGES, EFFECT_GUIDE, heroSpritePath, getEffectiveCropHp, getMonsterRewards } from '../data/gameCatalog';
+import { CROPS, ROLES, ROLE_ULTIMATES, PET_MAP, COMBAT_ITEMS, MONSTER_DEFS, STAGES, EFFECT_GUIDE, heroSpritePath, getEffectiveCropHp, getMonsterRewards, getCollectionBonuses } from '../data/gameCatalog';
 import { renderBattleCanvas, getMonsterPositions, getStatusIconHitboxes, getMonsterEffectKeys, preloadBattleVfx } from '../game/battleVfxCanvas';
 import { soundFx } from '../game/soundFx';
 import BookCodexModal, { PixelBookIcon } from './BookCodexModal';
@@ -88,14 +88,18 @@ export default function BattleStageView({
 }) {
   const stage = STAGES.find(s => s.id === stageNumber) || STAGES[0];
   const roleDef = ROLES[snapshot.role] || ROLES.Farmer;
+  const roleUlt = ROLE_ULTIMATES[snapshot.role] || ROLE_ULTIMATES.Farmer;
+  const activePetDef = snapshot.activePet ? (PET_MAP[snapshot.activePet] || null) : null;
+  const colBonuses = getCollectionBonuses(snapshot.collectibles);
   // Quả tủ bắt buộc: KHÔNG mang quả tủ (favCount === 0) -> TẮT toàn bộ kỹ năng Role, chỉ có HP thuần!
   const favCount = roleDef.favorite ? loadoutCrops.filter(k => k === roleDef.favorite).length : 0;
   const hasRoleSkill = favCount > 0;
-  const stageBaseSec = getStageBaseTimer(stage.id) + (snapshot.role === 'Bard' && hasRoleSkill ? favCount * 5 : 0);
+  const petExtraSec = activePetDef?.id === 'cat_white' ? 8 : 0;
+  const stageBaseSec = getStageBaseTimer(stage.id) + (snapshot.role === 'Bard' && hasRoleSkill ? favCount * 5 : 0) + petExtraSec + (colBonuses.extraSec || 0);
 
   // Khởi tạo 3 Quả Máu + Ref đồng bộ tuyệt đối (KHÔNG BAO GIỜ BỊ LỖI CHẾT OAN DO REACT BATCHING!)
   const initialFruits = loadoutCrops.map((k, idx) => {
-    const hp = getEffectiveCropHp(snapshot.role, k);
+    const hp = getEffectiveCropHp(snapshot.role, k) + (idx === 0 ? (colBonuses.firstCropHp || 0) : 0);
     return { idx, key: k, hp, maxHp: hp };
   });
   const [fruits, setFruits] = useState(initialFruits);
@@ -117,11 +121,18 @@ export default function BattleStageView({
   const syncScarecrow = (val) => { scarecrowRef.current = val; setScarecrowHp(val); };
   const syncMonsters = (next) => { monstersRef.current = next; setMonsters(next); };
 
-  // Chọn từ vựng phân tầng độ khó theo 5 Cấp Độ Màn (Dễ -> Trung bình -> Khó -> Siuuu khó -> Sử thi!)
+  // Chọn từ vựng phân tầng độ khó theo 5 Cấp Độ Màn + 35% ưu tiên ôn từ hay sai (NeedReview)!
   const usedIdsRef = useRef(new Set());
+  const needReviewSetRef = useRef(new Set(snapshot.needReviewVocabIds || []));
   const pickNextWord = useCallback(() => {
     const unused = vocab100.filter(w => !usedIdsRef.current.has(w.id));
     const base = unused.length ? unused : vocab100;
+    const reviewPool = base.filter(w => needReviewSetRef.current.has(w.id));
+    if (reviewPool.length > 0 && Math.random() < 0.35) {
+      const rw = reviewPool[Math.floor(Math.random() * reviewPool.length)];
+      usedIdsRef.current.add(rw.id);
+      return { ...rw, isNeedReview: true };
+    }
     let tierPool = base;
     if (stage.id <= 5)       tierPool = base.filter(w => w.word.length <= 5);
     else if (stage.id <= 10) tierPool = base.filter(w => w.word.length >= 5 && w.word.length <= 7);
@@ -131,7 +142,7 @@ export default function BattleStageView({
     const list = tierPool.length ? tierPool : base;
     const w = list[Math.floor(Math.random() * list.length)];
     usedIdsRef.current.add(w.id);
-    return w;
+    return { ...w, isNeedReview: needReviewSetRef.current.has(w.id) };
   }, [stage.id]);
 
   const [wordObj, setWordObj] = useState(() => pickNextWord());
@@ -145,9 +156,15 @@ export default function BattleStageView({
 
   // Trạng thái chiến thuật & Buff/Debuff (kèm Ref đồng bộ cho các hàm async!)
   const [combo, setCombo] = useState(0);
-  const [holyShield, setHolyShield] = useState(0);
-  const holyShieldRef = useRef(0);
+  const maxComboRef = useRef(0);
+  const petBuffed = Boolean(activePetDef && snapshot.petBuffed);
+  const petMaxCd = activePetDef ? Math.max(1, (activePetDef.cooldown || 3) - (petBuffed ? 1 : 0)) : 3;
+  const initPetShield = (activePetDef?.id === 'dog_brown' ? 1 : 0) + (colBonuses.startShield || 0);
+  const [holyShield, setHolyShield] = useState(initPetShield);
+  const holyShieldRef = useRef(initPetShield);
   const syncHolyShield = (v) => { holyShieldRef.current = v; setHolyShield(v); };
+  const [petCd, setPetCd] = useState(0); // Hồi chiêu chủ động của thú cưng (0 = sẵn sàng bấm!)
+  const [ultCharge, setUltCharge] = useState(0); // Thanh Nộ Tuyệt Kỹ 0..100% (đủ 100% Khai Triển Lãnh Địa!)
 
   const [dmgMult, setDmgMult] = useState(1);
   const [immuneTurns, setImmuneTurns] = useState(0);
@@ -230,6 +247,12 @@ export default function BattleStageView({
   const stageBannerRef = useRef(null);
   const advancingRef = useRef(false);
   const heroAnimRef = useRef({ lungePx: 0, flashUntil: 0, anim: null });
+  const petAnimRef = useRef({ anim: null });
+  const domainFxRef = useRef(null);
+  const banterRef = useRef(null);
+  const comboHudRef = useRef({ hits: 0, totalDmg: 0, isCrit: false, updatedMs: 0 });
+  const skillBannerRef = useRef(null);
+  const hitStopRef = useRef({ until: 0, flashUntil: 0 });
   const liveStateRef = useRef({});
 
   // Danh sách quả đã BỊ CẮN MẤT (hp < maxHp) -> mất luôn khỏi kho; quả còn nguyên vẹn (hp === maxHp) -> giữ lại dùng tiếp!
@@ -253,6 +276,19 @@ export default function BattleStageView({
         const mp = mobPositions[idx] || { x: w * 0.7, y: hy };
         spawnVfx('spawn_portal', mp.x, mp.y, mp.x, mp.y, 1100, m.boss ? 200 : 145, false, { footOffset: m.boss ? 48 : 30 });
       });
+      // Bong bóng thoại khiêu chiến đầu trận (Hero ↔ Quái / Boss)
+      const leadMob = curMobs.find(m => m.boss) || curMobs[0];
+      const mobLine = leadMob?.code === 'stone_dragon_boss'
+        ? 'Kẻ phàm trần dám tiến vào hang cổ? Đỡ lấy lửa thiêng!'
+        : (leadMob?.code === 'fire_worm_miniboss'
+          ? 'Grừừ! Ngọn lửa địa tâm sẽ thiêu rụi ngươi!'
+          : (leadMob ? `Hê hê! ${leadMob.name} tới đây — ra chiêu đi!` : ''));
+      banterRef.current = {
+        heroText: roleUlt.banter || 'Xin chỉ giáo — hãy xem sức mạnh từ vựng của ta!',
+        mobText: mobLine,
+        startMs: performance.now() + 260,
+        durationMs: 3600,
+      };
       stageBannerRef.current = {
         title: `STAGE ${stage.id} — WAVE 1/${stage.waves.length}`,
         subtitle: `${stage.tier} • Chiến đấu thôi!`,
@@ -372,18 +408,48 @@ export default function BattleStageView({
   const triggerShake = (power = 5, durationMs = 200) => {
     shakeRef.current = { until: performance.now() + durationMs, power };
   };
-  const spawnPopText = (text, x, y, color = '#ffe066') => {
-    popTextRef.current.push({ text, x, y, color, startMs: performance.now() });
+  const triggerHitStop = (ms = 65) => {
+    const now = performance.now();
+    hitStopRef.current = { until: now + ms, flashUntil: now + Math.max(85, ms) };
+  };
+  const spawnPopText = (text, x, y, color = '#ffe066', style = 'normal') => {
+    popTextRef.current.push({ text, x, y, color, style, startMs: performance.now() });
+  };
+  const showSkillBanner = (category, title, accent = '#fde047') => {
+    skillBannerRef.current = { category, title, accent, startMs: performance.now(), durationMs: 1850 };
+  };
+  const recordComboHit = (dmgVal = 1, isCrit = false) => {
+    const prev = comboHudRef.current;
+    comboHudRef.current = {
+      hits: prev.hits + 1,
+      totalDmg: prev.totalDmg + Math.max(0, dmgVal),
+      isCrit: Boolean(isCrit),
+      updatedMs: performance.now(),
+    };
+  };
+  const spawnShieldShatter = (x, y, color = '#38bdf8', label = 'VỠ GIÁP!') => {
+    spawnParticles(x, y, color, 14, 115);
+    spawnParticles(x, y, '#ffffff', 6, 85);
+    spawnPopText(label, x, y - 46, color, 'crit');
+    if (label === 'HÓA GIẢI!' || label === 'GIÁP ĐỠ!') soundFx.shieldBlock();
+    else {
+      soundFx.shieldBreak();
+      spawnVfx('kp_shockwave', x, y, x, y, 360, 145);
+    }
+    triggerHitStop(70);
   };
 
   // Thưởng Vàng & EXP rơi theo Cấp Quái mỗi khi tiêu diệt 1 con quái (chống cộng trùng bằng cờ rewarded)
   const awardMonsterKill = (mob, pos) => {
     if (!mob || mob.rewarded) return '';
     mob.rewarded = true;
+    soundFx.monsterDeath();
     const rw = getMonsterRewards(mob);
     bonusGoldRef.current += rw.gold;
     bonusExpRef.current += rw.exp;
     if (pos) {
+      spawnVfx('ss_poof', pos.x, pos.y, pos.x, pos.y, 480, 115);
+      spawnVfx('ss_pickup_burst', pos.x, pos.y - 16, pos.x, pos.y - 16, 440, 96, false, { delayMs: 80 });
       if (rw.bonusGold > 0 || mob.rank >= 4) {
         spawnVfx('coin_spin', pos.x, pos.y - 12, pos.x, pos.y - 12, 720, 115);
       }
@@ -437,7 +503,9 @@ export default function BattleStageView({
   const heroMaxHpTotal = fruits.reduce((sum, f) => sum + f.maxHp, 0);
 
   liveStateRef.current = {
-    bgSrc: stage.bg, role: snapshot.role, scarecrowHp, monsters, targetIdx, heroEffects,
+    bgSrc: stage.bg, role: snapshot.role, activePet: activePetDef?.id || null, petBuffed,
+    isBossStage: Boolean(stage.isBossStage || monsters.some(m => m.alive && m.boss)),
+    scarecrowHp, monsters, targetIdx, heroEffects,
     heroHp: heroHpTotal,
     heroMaxHp: heroMaxHpTotal,
     holyShield,
@@ -445,6 +513,12 @@ export default function BattleStageView({
     heroLungePx: heroAnimRef.current.lungePx,
     heroFlashUntil: heroAnimRef.current.flashUntil,
     heroAnim: heroAnimRef.current.anim,
+    petAnim: petAnimRef.current.anim,
+    domainFx: domainFxRef.current,
+    banter: banterRef.current,
+    comboHud: comboHudRef.current,
+    skillBanner: skillBannerRef.current,
+    hitStopFlashUntil: hitStopRef.current.flashUntil,
     activeVfx: vfxRef.current,
     particles: particlesRef.current,
     popTexts: popTextRef.current,
@@ -476,14 +550,21 @@ export default function BattleStageView({
         liveStateRef.current.heroLungePx = heroAnimRef.current.lungePx;
         liveStateRef.current.heroFlashUntil = heroAnimRef.current.flashUntil;
         liveStateRef.current.heroAnim = heroAnimRef.current.anim;
+        liveStateRef.current.petAnim = petAnimRef.current.anim;
+        liveStateRef.current.domainFx = domainFxRef.current;
+        liveStateRef.current.banter = banterRef.current;
+        liveStateRef.current.comboHud = comboHudRef.current;
+        liveStateRef.current.skillBanner = skillBannerRef.current;
+        liveStateRef.current.hitStopFlashUntil = hitStopRef.current.flashUntil;
         liveStateRef.current.shakeUntil = shakeRef.current.until;
         liveStateRef.current.shakePower = shakeRef.current.power;
         if (stageBannerRef.current && now - stageBannerRef.current.startMs > stageBannerRef.current.durationMs + 40) {
           stageBannerRef.current = null;
         }
         liveStateRef.current.stageBanner = stageBannerRef.current;
+        const renderNow = (hitStopRef.current.until > now) ? (hitStopRef.current.until - 65) : now;
         try {
-          renderBattleCanvas(cvs.getContext('2d'), cvs.width, cvs.height, liveStateRef.current, now);
+          renderBattleCanvas(cvs.getContext('2d'), cvs.width, cvs.height, liveStateRef.current, renderNow);
         } catch (err) {
           console.error('[BattleCanvas]', err);
         }
@@ -517,16 +598,17 @@ export default function BattleStageView({
     if (dmg <= 0) return { dead: false, blocked: false };
     const { hx, hy } = getStageCoords();
 
-    // 1. Khiên Thánh / Khiên Mai Rùa chặn 100% sát thương!
+    // 1. Khiên Thánh / Khiên Mai Rùa chặn 100% sát thương! (Vỡ Khiên vòng cung tóe mảnh sáng!)
     if (holyShieldRef.current > 0) {
       syncHolyShield(Math.max(0, holyShieldRef.current - 1));
       spawnVfx('shield_block', hx, hy, hx, hy, 520, 120);
-      spawnPopText('BLOCKED!', hx, hy - 42, '#ffd54f');
+      spawnShieldShatter(hx + 32, hy, '#fde047', 'HÓA GIẢI!');
       return { dead: false, blocked: true };
     }
 
     // 2. Sát Thủ 30% né đòn
     if (snapshot.role === 'Assassin' && Math.random() < 0.30) {
+      soundFx.dodge();
       spawnPopText('DODGE!', hx, hy - 42, '#c084fc');
       return { dead: false, blocked: false };
     }
@@ -559,6 +641,16 @@ export default function BattleStageView({
 
     const aliveSum = nextFruits.reduce((sum, f) => sum + f.hp, 0);
     heroAnimRef.current.flashUntil = performance.now() + 360;
+    if (!heroAnimRef.current.anim || heroAnimRef.current.anim.type !== 'dash') {
+      heroAnimRef.current.anim = {
+        type: 'knockback',
+        dirSign: -1,
+        power: Math.min(26, 14 + rem * 4),
+        durationMs: 320,
+        startMs: performance.now(),
+      };
+    }
+    setUltCharge(c => Math.min(100, c + 12));
     soundFx.hurt();
     spawnPopText(`-${rem} HP`, hx, hy - 44, '#ff5c5c');
     return { dead: aliveSum <= 0, blocked: false };
@@ -579,7 +671,9 @@ export default function BattleStageView({
     }
     syncFruits(nextFruits);
     recordEffectsSeen(['regen']);
+    soundFx.magicCast('heal');
     spawnVfx('heal_aoe', hx, hy, hx, hy, 600, 115);
+    spawnVfx('ss_heal_plus', hx, hy - 14, hx, hy - 14, 560, 110);
     spawnPopText(`+${amount} HP`, hx, hy - 48, '#4ade80');
   };
 
@@ -595,7 +689,7 @@ export default function BattleStageView({
       const nextW = curWave + 1;
       const nextCodes = stage.waves[nextW];
       const hasBossNext = nextCodes.some(c => MONSTER_DEFS[c]?.boss);
-      soundFx.attack();
+      soundFx.waveTransition();
 
       // 1. Hiệu ứng pixelfx chuyển cảnh toàn màn hình (star-iris cho đợt Boss, slash-wipe cho đợt thường!)
       setCinematic({
@@ -617,6 +711,11 @@ export default function BattleStageView({
         syncMonsters(nextMobs);
         setTargetIdx(0);
         setFirstHitWave(true);
+        if (activePetDef?.id === 'dog_brown') {
+          syncHolyShield(holyShieldRef.current + 1);
+          spawnVfx('shield_block', hx, hy, hx, hy, 560, 120);
+          spawnPopText('🐾 +1 KHIÊN', hx - 20, hy - 54, '#fbbf24');
+        }
         setTurnMaxSec(stageBaseSec);
         setTimeLeft(stageBaseSec);
         setWordObj(pickNextWord());
@@ -627,6 +726,17 @@ export default function BattleStageView({
           spawnVfx('spawn_portal', mp.x, mp.y, mp.x, mp.y, 1150, m.boss ? 210 : 155, false, { footOffset: m.boss ? 48 : 30 });
           spawnParticles(mp.x, mp.y, m.boss ? '#fb923c' : '#c084fc', 10, 75);
         });
+        if (hasBossNext) {
+          const bossMob = nextMobs.find(m => m.boss);
+          banterRef.current = {
+            heroText: roleUlt.banter || 'Trùm cuối xuất hiện rồi — chuẩn bị đón chiêu!',
+            mobText: bossMob?.code === 'stone_dragon_boss'
+              ? 'RỒNG ĐÁ CỔ ĐẠI THỨC TỈNH! Hãy quỳ xuống trước ngọn lửa cổ!'
+              : 'Giun Lửa Hang Sâu sẽ nuốt chửng kẻ xâm nhập!',
+            startMs: performance.now() + 350,
+            durationMs: 3900,
+          };
+        }
 
         setTimeout(() => {
           setCinematic(prev => (prev?.kind === 'wave' ? null : prev));
@@ -639,12 +749,17 @@ export default function BattleStageView({
       const hasRustyKey = liveBagSlots.some(s => s.code === 'rusty_bronze_key' && s.qty > 0);
       const killGold = bonusGoldRef.current;
       const killExp = bonusExpRef.current;
+      const comboRewardMul = maxComboRef.current >= 7 ? 1.2 : (maxComboRef.current >= 4 ? 1.1 : 1.0);
       let gold = stage.gold + killGold;
       if (snapshot.role === 'Farmer' && hasRoleSkill) gold = Math.round(gold * (1 + favCount * 0.10));
+      if (activePetDef?.id === 'cat_grey') gold = Math.round(gold * 1.35);
+      if (colBonuses.goldPct > 0) gold = Math.round(gold * (1 + colBonuses.goldPct));
+      if (comboRewardMul > 1) gold = Math.round(gold * comboRewardMul);
       if (usedEmeraldRef.current) gold *= 2;
       if (hasRustyKey) gold += 30;
       let exp = stage.exp + killExp;
       if (snapshot.role === 'Bard' && hasRoleSkill) exp = Math.round(exp * (1 + favCount * 0.10));
+      if (comboRewardMul > 1) exp = Math.round(exp * comboRewardMul);
       if (usedEmeraldRef.current) exp *= 2;
       const destroyedCrops = getConsumedCrops();
       const keptCrops = getKeptCrops();
@@ -779,6 +894,7 @@ export default function BattleStageView({
         const aIdx = targetAlly ? updated.indexOf(targetAlly) : allyIdx;
         const aPos = (aIdx >= 0 && positions[aIdx]) ? positions[aIdx] : pos;
         m.anim = { type: 'cast', durationMs: 420, startMs: performance.now(), auraColor: '#4ade80' };
+        soundFx.magicCast('heal');
         syncMonsters([...updated]);
         if (targetAlly && aIdx !== i) {
           spawnVfx('arcane_missiles_gold', pos.x, pos.y, aPos.x, aPos.y, 280, 120);
@@ -819,10 +935,12 @@ export default function BattleStageView({
           trailColor: m.trailColor || null,
         };
         spawnParticles(pos.x, pos.y + 24, '#cbd5e1', 6, 42);
+        soundFx.monsterAttack(false, m.boss);
         syncMonsters([...updated]);
         await new Promise(r => setTimeout(r, dashMs));
 
         // Đã áp sát Hero -> tung hiệu ứng đánh cận chiến riêng của từng quái!
+        if (m.bomb) soundFx.explosion(true);
         spawnVfx(fxKey, hx + 18, hy, hx, hy, 520, m.bomb ? 185 : 155, true);
         if (impactFx && impactFx !== 'arcane_missiles_pink') {
           spawnVfx(impactFx, hx, hy, hx, hy, 540, 150, true, { delayMs: 85 });
@@ -841,6 +959,10 @@ export default function BattleStageView({
         else if (m.thorns) auraColor = '#60a5fa';
 
         m.anim = { type: 'cast', durationMs: 420, startMs: performance.now(), auraColor };
+        soundFx.monsterAttack(true, m.boss);
+        if (m.boss || m.burn) soundFx.magicCast('fire');
+        else if (m.cutSec > 0) soundFx.magicCast('ice');
+        else if (m.poison) soundFx.magicCast('poison');
         spawnVfx('charge_up', pos.x - 18, pos.y - 6, pos.x - 18, pos.y - 6, 260, 105);
         syncMonsters([...updated]);
 
@@ -857,6 +979,7 @@ export default function BattleStageView({
             spawnVfx('fireball', launchX - 18, launchY - 8, hx, hy, 260, 135);
             spawnVfx('fire_tornado', hx, hy, hx, hy, 680, 155, false, { delayMs: 210, footOffset: 32 });
             spawnVfx('plasma_explosion', hx, hy, hx, hy, 560, 165, false, { delayMs: 260, footOffset: 30 });
+            setTimeout(() => soundFx.explosion(true), 220);
             flightMs = 260;
           } else if (m.bossRot === 1) {
             // Boss Thổi Lửa tầm xa: Luồng lửa phun trực tiếp từ miệng Rồng tới Hero!
@@ -958,8 +1081,11 @@ export default function BattleStageView({
     if (updated.every(m => !m.alive)) {
       advanceWaveOrWin();
     } else {
-      const nextAlive = updated.findIndex(m => m.alive && !m.stealth);
-      if (nextAlive >= 0) setTargetIdx(nextAlive);
+      const curTarget = updated[targetIdx];
+      if (!curTarget || !curTarget.alive || curTarget.stealth) {
+        const nextAlive = updated.findIndex(m => m.alive && !m.stealth);
+        if (nextAlive >= 0) setTargetIdx(nextAlive);
+      }
       setTurnMaxSec(nextSec);
       setTimeLeft(nextSec);
       setWordObj(pickNextWord());
@@ -973,6 +1099,7 @@ export default function BattleStageView({
     setBusyTurn(true);
     soundFx.hurt();
     setCombo(0);
+    comboHudRef.current = { hits: 0, totalDmg: 0, isCrit: false, updatedMs: 0 };
     recordWord({ vocabId: wordObj.id, word: wordObj.word, meaningVi: wordObj.meaningVi, isCorrect: false });
 
     const elapsed = turnMaxSec - timeLeft;
@@ -1000,10 +1127,27 @@ export default function BattleStageView({
     if (!ok) { handleWrongOrTimeout(false); return; }
 
     setBusyTurn(true); // Khóa ngay tránh bấm Enter đúp!
-    soundFx.attack();
 
     const newCombo = combo + 1;
     setCombo(newCombo);
+    if (newCombo > maxComboRef.current) maxComboRef.current = newCombo;
+    const solveElapsed = turnMaxSec - timeLeft;
+    const isQuickHit = solveElapsed <= 8;
+    const { hx: qx, hy: qy } = getStageCoords();
+    if (isQuickHit) {
+      soundFx.quickHit();
+      spawnVfx('ss_pickup_burst', qx, qy - 12, qx, qy - 12, 420, 115);
+      spawnPopText('⚡ QUICK HIT!', qx, qy - 68, '#38bdf8', 'crit');
+    }
+    if (wordObj.isNeedReview) {
+      bonusGoldRef.current += 5;
+      bonusExpRef.current += 5;
+      needReviewSetRef.current.delete(wordObj.id);
+      spawnPopText('🔁 ÔN ĐÚNG +5G +5XP', qx + 12, qy - 86, '#4ade80');
+    }
+    setUltCharge(c => Math.min(100, c + (isQuickHit ? 35 : 25)));
+    if (activePetDef) setPetCd(c => Math.max(0, c - (isQuickHit ? 2 : 1)));
+    showSkillBanner('KỸ NĂNG CHỨC VỤ', `${roleDef.nameVi} • ${roleUlt.skillName}`, roleUlt.accent);
     recordWord({ vocabId: wordObj.id, word: wordObj.word, meaningVi: wordObj.meaningVi, isCorrect: true });
     setClueBlind(false);
     setObscuredIdx(-1);
@@ -1035,6 +1179,39 @@ export default function BattleStageView({
     let ignoreArmor = false;
     let extraTurn = false;
     let isCritShot = forceCrit;
+    // #5 PHA NGẮT CHIÊU TRÙM (BOSS INTERRUPT QTE): Giun Lửa (hp<=6) hoặc Rồng Đá (hp<=10) sắp xả Bão Lửa (timer===1)!
+    const qteLimitSec = wordObj.word.length >= 8 ? 16 : 12;
+    const interruptIdx = updated.findIndex(m =>
+      m.alive && m.timer <= 1 && (
+        (m.code === 'stone_dragon_boss' && m.hp <= 10) ||
+        (m.code === 'fire_worm_miniboss' && m.hp <= 6)
+      )
+    );
+    let bossInterrupted = false;
+    if (interruptIdx >= 0 && solveElapsed <= qteLimitSec) {
+      bossInterrupted = true;
+      const bossMob = updated[interruptIdx];
+      bossMob.timer += 2;
+      bossMob.stunned = true;
+      isCritShot = true;
+      dmg *= 2;
+      const bPos = positions[interruptIdx] || pos;
+      soundFx.critStrike();
+      spawnVfx('kp_shockwave', bPos.x, bPos.y, bPos.x, bPos.y, 440, 195);
+      spawnVfx('kp_flare', bPos.x, bPos.y, bPos.x, bPos.y, 380, 190);
+      spawnPopText('⚡ PHÁ CHIÊU BOSS! x2', bPos.x, bPos.y - 66, '#fb923c', 'crit');
+      triggerShake(8, 260);
+    }
+    // #2 THANG THƯỞNG COMBO FEVER (cộng thẳng sau hệ số nhân, chống lạm phát sát thương!)
+    const comboFeverBonus = newCombo >= 7 ? 2 : (newCombo >= 4 ? 1 : 0);
+    if (comboFeverBonus > 0) dmg += comboFeverBonus;
+    // Nội tại Mèo Đen Kuro: +25% tỷ lệ Chí Mạng (x2 DMG) cho mọi đòn đánh của chủ!
+    if (activePetDef?.id === 'cat_black' && !isCritShot && Math.random() < 0.25) {
+      isCritShot = true;
+      dmg *= 2;
+      petAnimRef.current.anim = { type: 'cast', durationMs: 420, startMs: performance.now(), auraColor: '#a855f7' };
+      spawnPopText('🐾 KURO CRIT x2!', hx - 26, hy - 58, '#c084fc');
+    }
     let mageEl = -1;
     let log = '';
     const isFlyingMiss = !bypassTaunt && target.flying && Math.random() < 0.5;
@@ -1129,6 +1306,18 @@ export default function BattleStageView({
       }
     } else if (snapshot.role === 'Bard') {
       log = `Nhạc Công gảy đàn phóng sóng âm (-${dmg} HP)!`;
+    } else if (snapshot.role === 'Gundam') {
+      if (hasRoleSkill && newCombo % 2 === 0) {
+        ignoreArmor = true;
+        dmg += 1;
+        if (holyShieldRef.current < 2) {
+          syncHolyShield(holyShieldRef.current + 1);
+        }
+        recordEffectsSeen(['armor_break', 'divine_guard']);
+        log = `🤖 Gundam kích hoạt Đao Beam Hồng (Combo x${newCombo}): +1 DMG Xuyên Giáp (-${dmg} HP) & +1 Khiên Năng Lượng!`;
+      } else {
+        log = `🤖 Gundam khai hỏa Súng Beam Rifle (-${dmg} HP)!`;
+      }
     }
 
     setDmgMult(1);
@@ -1154,31 +1343,42 @@ export default function BattleStageView({
       spawnParticles(hx, hy + 26, '#d6b483', 7, 48);
       await new Promise(r => setTimeout(r, dashMs));
 
-      // Tới sát mục tiêu -> tung hiệu ứng vũ khí cận chiến riêng!
+      // Tới sát mục tiêu -> tung hiệu ứng vũ khí cận chiến riêng + âm thanh đặc trưng!
       if (!isFlyingMiss) {
         if (snapshot.role === 'Farmer') {
+          soundFx.slash(false);
           spawnVfx('spear_thrust', pos.x - 24, pos.y, pos.x, pos.y, 460, 155);
+          spawnVfx('ss_slash_arc', pos.x, pos.y, pos.x, pos.y, 340, 130);
           spawnParticles(pos.x, pos.y, '#fde047', 10, 82);
         } else if (snapshot.role === 'Assassin') {
+          soundFx.slash(true);
           spawnVfx('double_slash', pos.x, pos.y, pos.x, pos.y, 420, 155);
+          spawnVfx('ss_slash_arc', pos.x, pos.y, pos.x, pos.y, 340, 140);
+          spawnVfx('kp_slash', pos.x, pos.y, pos.x, pos.y, 320, 155, false, { delayMs: 80 });
           spawnVfx('sword_pink', pos.x - 8, pos.y - 6, pos.x + 8, pos.y + 6, 420, 155, true, { delayMs: 110 });
           if (dmg >= 2) {
             spawnVfx('lightning_violet', pos.x, pos.y - 10, pos.x, pos.y, 460, 160, false, { delayMs: 65 });
           }
           spawnParticles(pos.x, pos.y, '#c084fc', 12, 92);
         } else if (snapshot.role === 'Paladin') {
+          soundFx.slash(false);
+          soundFx.heavySlam();
           spawnVfx('sword_gold', pos.x, pos.y, pos.x, pos.y, 480, 165);
+          spawnVfx('kp_shockwave', pos.x, pos.y + 8, pos.x, pos.y + 8, 380, 155, false, { delayMs: 60 });
           spawnVfx('ground_slam', pos.x, pos.y + 14, pos.x, pos.y + 14, 460, 150, false, { delayMs: 85 });
           spawnParticles(pos.x, pos.y, '#facc15', 12, 90);
         } else if (snapshot.role === 'Blacksmith') {
+          soundFx.heavySlam();
           spawnVfx('ground_slam', pos.x, pos.y + 12, pos.x, pos.y + 12, 480, 165);
-          spawnVfx('small_explosion', pos.x, pos.y, pos.x, pos.y, 460, 150, false, { delayMs: 80 });
+          spawnVfx('oga_explosion', pos.x, pos.y - 6, pos.x, pos.y - 6, 460, 160, false, { delayMs: 65 });
+          spawnVfx('kp_shockwave', pos.x, pos.y + 6, pos.x, pos.y + 6, 400, 175, false, { delayMs: 70 });
           spawnParticles(pos.x, pos.y, '#fb923c', 14, 96);
         }
       }
     } else if (snapshot.role === 'Ranger') {
       // XẠ THỦ (Tầm xa): Giật lùi khi bắn cung -> phóng mũi tên bay xoay góc xuyên sân!
-      heroAnimRef.current.anim = { type: 'recoil', toDx: -16, toDy: -3, durationMs: 280, startMs: performance.now() };
+      heroAnimRef.current.anim = { type: 'recoil', toDx: -18, toDy: -4, durationMs: 300, startMs: performance.now() };
+      soundFx.bowShoot(isCritShot);
       const launchX = hx + 28;
       const launchY = hy - 6;
       if (isCritShot) {
@@ -1195,9 +1395,12 @@ export default function BattleStageView({
     } else if (snapshot.role === 'Mage') {
       // PHÁP SƯ (Tầm xa — 5 Hệ Nguyên Tố riêng biệt): Tụ phép tại chỗ -> phóng đạn phép -> nổ tác động!
       const auraColors = ['#fb923c', '#38bdf8', '#4ade80', '#7dd3fc', '#c084fc'];
+      const mageSounds = ['fire', 'lightning', 'nature', 'ice', 'arcane'];
       const aura = auraColors[mageEl] || '#c084fc';
-      heroAnimRef.current.anim = { type: 'cast', durationMs: 420, startMs: performance.now(), auraColor: aura };
+      heroAnimRef.current.anim = { type: 'cast', durationMs: 440, startMs: performance.now(), auraColor: aura };
+      soundFx.magicCast(mageSounds[mageEl] || 'arcane');
       spawnVfx('charge_up', hx + 22, hy - 8, hx + 22, hy - 8, 240, 105);
+      spawnVfx('ss_magic_circle', hx, hy + 8, hx, hy + 8, 460, 125);
 
       const launchX = hx + 28;
       const launchY = hy - 8;
@@ -1228,8 +1431,10 @@ export default function BattleStageView({
       const mobFoot = target.boss ? 48 : 28;
       if (mageEl === 0) {
         target.burning = true;
+        soundFx.explosion(false);
         spawnVfx('small_explosion', pos.x, pos.y, pos.x, pos.y, 480, target.boss ? 195 : 145, false, { footOffset: mobFoot });
       } else if (mageEl === 1) {
+        soundFx.magicCast('lightning');
         spawnVfx('lightning_strike', pos.x, pos.y - 24, pos.x, pos.y, 480, 165);
         const otherIdx = updated.findIndex((m, i) => i !== tIdx && m.alive);
         if (otherIdx >= 0) {
@@ -1257,13 +1462,16 @@ export default function BattleStageView({
       }
       spawnParticles(pos.x, pos.y, aura, 12, 92);
     } else if (snapshot.role === 'Trapper') {
-      heroAnimRef.current.anim = { type: 'recoil', toDx: -14, toDy: -3, durationMs: 280, startMs: performance.now() };
+      heroAnimRef.current.anim = { type: 'recoil', toDx: -16, toDy: -4, durationMs: 300, startMs: performance.now() };
+      soundFx.bowShoot();
       spawnVfx('arrow_green', hx + 28, hy - 6, pos.x, pos.y, 260, 145);
       await new Promise(r => setTimeout(r, 250));
+      soundFx.trapSnap();
       spawnVfx('ground_slam', pos.x, pos.y + 12, pos.x, pos.y + 12, 460, 155);
       spawnParticles(pos.x, pos.y, '#4ade80', 12, 85);
     } else if (snapshot.role === 'Alchemist') {
-      heroAnimRef.current.anim = { type: 'cast', durationMs: 360, startMs: performance.now(), auraColor: '#4ade80' };
+      heroAnimRef.current.anim = { type: 'cast', durationMs: 380, startMs: performance.now(), auraColor: '#4ade80' };
+      soundFx.magicCast('acid');
       spawnVfx('arcane_missiles_green', hx + 28, hy - 8, pos.x, pos.y, 270, 145);
       await new Promise(r => setTimeout(r, 260));
       spawnVfx('toxic_puddle', pos.x, pos.y + 10, pos.x, pos.y + 10, 520, 155);
@@ -1275,6 +1483,7 @@ export default function BattleStageView({
           other.acid = true;
           recordEffectsSeen(['aoe_burst', 'acid']);
           other.flashUntil = performance.now() + 340;
+          other.anim = { type: 'knockback', dirSign: 1, power: 16, durationMs: 280, startMs: performance.now() };
           const oPos = positions[otherIdx] || pos;
           spawnVfx('toxic_puddle', oPos.x, oPos.y + 10, oPos.x, oPos.y + 10, 480, 135, false, { delayMs: 80 });
           spawnPopText('🧪 -1', oPos.x, oPos.y - 34, '#4ade80');
@@ -1283,13 +1492,15 @@ export default function BattleStageView({
       }
       spawnParticles(pos.x, pos.y, '#4ade80', 12, 88);
     } else if (snapshot.role === 'Cleric') {
-      heroAnimRef.current.anim = { type: 'cast', durationMs: 400, startMs: performance.now(), auraColor: '#fde047' };
+      heroAnimRef.current.anim = { type: 'cast', durationMs: 420, startMs: performance.now(), auraColor: '#fde047' };
+      soundFx.magicCast('heal');
       spawnVfx('arcane_beam_gold', hx + 26, hy - 6, pos.x, pos.y, 340, 150);
       await new Promise(r => setTimeout(r, 250));
       spawnVfx('heal_aoe', pos.x, pos.y, pos.x, pos.y, 460, 140);
       spawnParticles(pos.x, pos.y, '#fde047', 12, 86);
     } else if (snapshot.role === 'Bard') {
-      heroAnimRef.current.anim = { type: 'cast', durationMs: 380, startMs: performance.now(), auraColor: '#f472b6' };
+      heroAnimRef.current.anim = { type: 'cast', durationMs: 400, startMs: performance.now(), auraColor: '#f472b6' };
+      soundFx.magicCast('music');
       spawnVfx('arcane_missiles_pink', hx + 28, hy - 8, pos.x, pos.y, 260, 145);
       await new Promise(r => setTimeout(r, 250));
       spawnVfx('lightning_pink', pos.x, pos.y - 8, pos.x, pos.y, 460, 155);
@@ -1307,12 +1518,45 @@ export default function BattleStageView({
         });
       }
       spawnParticles(pos.x, pos.y, '#f472b6', 12, 92);
+    } else if (snapshot.role === 'Gundam') {
+      const isBeamSaber = hasRoleSkill && newCombo % 2 === 0;
+      if (isBeamSaber) {
+        // Đao Beam Hồng + Tia đẩy xanh lao sát chém xuyên Giáp!
+        heroAnimRef.current.anim = {
+          type: 'dash',
+          toDx: (pos.x - 62) - hx,
+          toDy: pos.y - hy,
+          arcHeight: 14,
+          startMs: performance.now(),
+          dashMs: 185, holdMs: 240, returnMs: 210,
+          trailColor: '#38bdf8',
+        };
+        soundFx.magicCast('lightning');
+        spawnParticles(hx - 14, hy + 18, '#38bdf8', 12, 72);
+        await new Promise(r => setTimeout(r, 185));
+        soundFx.slash(true);
+        spawnVfx('sword_pink', pos.x, pos.y, pos.x, pos.y, 440, 175);
+        spawnVfx('ss_slash_arc', pos.x, pos.y, pos.x, pos.y, 360, 150);
+        spawnVfx('kp_flare', pos.x, pos.y, pos.x, pos.y, 320, 165);
+        spawnParticles(pos.x, pos.y, '#f472b6', 14, 96);
+      } else {
+        // Súng Beam Rifle xanh tầm xa xuyên Taunt & Quái Bay!
+        heroAnimRef.current.anim = { type: 'recoil', toDx: -16, toDy: -3, durationMs: 300, startMs: performance.now(), auraColor: '#38bdf8' };
+        soundFx.magicCast('arcane');
+        spawnVfx('arcane_beam_blue', hx + 28, hy - 8, pos.x, pos.y, 320, 155);
+        await new Promise(r => setTimeout(r, 230));
+        soundFx.explosion(false);
+        spawnVfx('plasma_explosion', pos.x, pos.y, pos.x, pos.y, 440, 150);
+        spawnVfx('kp_shockwave', pos.x, pos.y, pos.x, pos.y, 340, 135);
+        spawnParticles(pos.x, pos.y, '#38bdf8', 14, 92);
+      }
     }
 
     // =========================================================================
     // PHA 2: ÁP DỤNG SÁT THƯƠNG, GIÁP, PHẢN ĐIỆN & CHUYỂN LƯỢT
     // =========================================================================
     if (isFlyingMiss) {
+      soundFx.dodge();
       spawnPopText('MISS (BAY)!', pos.x, pos.y - 34, '#cbd5e1');
       setCombatLog(`${target.name} bay lên né đòn cận chiến!`);
     } else {
@@ -1320,17 +1564,40 @@ export default function BattleStageView({
       if (target.armor > 0 && !ignoreArmor) {
         target.armor -= 1;
         spawnVfx('shield_block', pos.x, pos.y, pos.x, pos.y, 460, 120);
-        spawnPopText('GIÁP ĐỠ!', pos.x, pos.y - 38, '#fbbf24');
+        spawnShieldShatter(pos.x - 24, pos.y, target.boss ? '#fb923c' : '#38bdf8', target.armor === 0 ? 'VỠ GIÁP!' : 'GIÁP ĐỠ!');
         log = `${target.name} dùng Giáp chặn đòn! (Còn ${target.armor} giáp)`;
       } else {
+        if (ignoreArmor && target.armorBroken) {
+          spawnShieldShatter(pos.x - 24, pos.y, '#fb923c', 'PHÁ GIÁP!');
+        }
         const appliedDmg = (target.maxDmgPerHit > 0 && !ignoreArmor) ? Math.min(dmg, target.maxDmgPerHit) : dmg;
         target.hp = Math.max(0, target.hp - appliedDmg);
         target.flashUntil = performance.now() + 340;
+        const heavyHit = isCritShot || appliedDmg >= 2;
+        target.anim = {
+          type: 'knockback',
+          dirSign: 1,
+          power: heavyHit ? 26 : 18,
+          durationMs: heavyHit ? 350 : 280,
+          startMs: performance.now(),
+        };
+        if (heavyHit) {
+          soundFx.critStrike();
+          spawnVfx('ss_hit_star', pos.x, pos.y - 4, pos.x, pos.y - 4, 340, 128);
+          spawnVfx('kp_flare', pos.x, pos.y - 4, pos.x, pos.y - 4, 320, 165);
+          spawnVfx('kp_shockwave', pos.x, pos.y, pos.x, pos.y, 380, 155);
+          triggerHitStop(65);
+        } else {
+          soundFx.hitImpact(false);
+          spawnVfx('ss_hit_spark', pos.x, pos.y - 4, pos.x, pos.y - 4, 300, 112);
+        }
+        recordComboHit(appliedDmg, heavyHit);
         spawnPopText(
-          appliedDmg < dmg ? `-${appliedDmg} (KẾT GIỚI)` : `-${appliedDmg}`,
+          appliedDmg < dmg ? `-${appliedDmg} (KẾT GIỚI)` : (heavyHit ? `${appliedDmg}!` : `-${appliedDmg}`),
           pos.x,
           pos.y - 34,
-          isCritShot || appliedDmg >= 2 ? '#fbbf24' : '#ffe066'
+          heavyHit ? '#fde047' : '#ffe066',
+          heavyHit && appliedDmg >= dmg ? 'crit' : 'normal',
         );
         if (target.code === 'stone_dragon_boss' && !target.triggered70 && target.hp <= 17 && target.hp > 0) {
           target.triggered70 = true; target.armor += 2; log += ' 🐉 BOSS bật Giáp Nham Thạch!';
@@ -1353,6 +1620,53 @@ export default function BattleStageView({
           return;
         }
       }
+
+      // === NỘI TẠI HỖ TRỢ TỰ ĐỘNG CỦA THÚ CƯNG SAU KHI CHỦ TUNG CHIÊU ===
+      if (activePetDef) {
+        const petBaseX = hx - Math.min(78, h * 0.28) * 0.88;
+        const petBaseY = hy + Math.min(78, h * 0.28) * 0.24;
+        if (activePetDef.id === 'cat_orange' && newCombo % 2 === 0 && target.alive) {
+          petAnimRef.current.anim = {
+            type: 'dash', toDx: (pos.x - 46) - petBaseX, toDy: pos.y - petBaseY,
+            arcHeight: 22, startMs: performance.now(), dashMs: 180, holdMs: 160, returnMs: 180,
+            trailColor: '#f97316',
+          };
+          target.hp = Math.max(0, target.hp - 1);
+          target.flashUntil = performance.now() + 340;
+          spawnVfx('double_slash', pos.x, pos.y, pos.x, pos.y, 400, 120, false, { delayMs: 140 });
+          spawnPopText('🐾 Mochi -1', pos.x, pos.y - 54, '#fb923c');
+          log += ' 🐾 Mèo Mochi lao lên cào bồi -1 DMG!';
+          if (target.hp <= 0) { target.alive = false; log += awardMonsterKill(target, pos); }
+        } else if (activePetDef.id === 'dog_tan' && newCombo % 2 === 0) {
+          petAnimRef.current.anim = { type: 'cast', durationMs: 420, startMs: performance.now(), auraColor: '#4ade80' };
+          healHero(1);
+          log += ' 🐾 Cún Milo sủa hồi +1 HP cho chủ!';
+        } else if (activePetDef.id === 'dog_white' && newCombo % 2 === 0 && target.alive) {
+          petAnimRef.current.anim = { type: 'cast', durationMs: 420, startMs: performance.now(), auraColor: '#38bdf8' };
+          target.timer += 1;
+          target.frozen = true;
+          spawnVfx('snowflake_burst', pos.x, pos.y, pos.x, pos.y, 440, 125);
+          spawnPopText('🐾 Băng +1L', pos.x, pos.y - 54, '#7dd3fc');
+          log += ' 🐾 Cún Shiro đóng băng làm chậm +1 lượt!';
+        } else if (activePetDef.id === 'dog_black' && newCombo % 3 === 0) {
+          petAnimRef.current.anim = { type: 'cast', durationMs: 460, startMs: performance.now(), auraColor: '#ef4444' };
+          updated.forEach((m, idx) => {
+            if (m.alive) {
+              m.hp = Math.max(0, m.hp - 1);
+              m.flashUntil = performance.now() + 340;
+              const mp = positions[idx] || pos;
+              spawnVfx('plasma_explosion', mp.x, mp.y, mp.x, mp.y, 440, 120);
+              spawnPopText('🐾 Shadow -1', mp.x, mp.y - 52, '#f87171');
+              if (m.hp <= 0) { m.alive = false; log += awardMonsterKill(m, mp); }
+            }
+          });
+          log += ' 🐾 Hắc Khuyển Shadow quét -1 DMG toàn sân!';
+        }
+      }
+
+      if (bossInterrupted) {
+        log = `⚡ PHÁ CHIÊU BOSS THÀNH CÔNG (Choáng +2L, x2 DMG)! ` + log;
+      }
       setCombatLog(log);
     }
 
@@ -1361,12 +1675,16 @@ export default function BattleStageView({
     // Chờ Hero bật về chỗ cũ (nếu cận chiến) hoặc hiệu ứng nổ xong rồi chuyển lượt!
     const recoveryMs = !isRangedHero ? 440 : 380;
     if (updated.every(m => !m.alive)) {
-      setTimeout(() => advanceWaveOrWin(), recoveryMs);
+      setTimeout(() => { petAnimRef.current.anim = null; advanceWaveOrWin(); }, recoveryMs);
     } else if (extraTurn) {
-      const nextAlive = updated.findIndex(m => m.alive && !m.stealth);
-      if (nextAlive >= 0) setTargetIdx(nextAlive);
+      const curTarget = updated[targetIdx];
+      if (!curTarget || !curTarget.alive || curTarget.stealth) {
+        const nextAlive = updated.findIndex(m => m.alive && !m.stealth);
+        if (nextAlive >= 0) setTargetIdx(nextAlive);
+      }
       setTimeout(() => {
         heroAnimRef.current.anim = null;
+        petAnimRef.current.anim = null;
         setWordObj(pickNextWord());
         setTimeLeft(stageBaseSec);
         setBusyTurn(false);
@@ -1374,9 +1692,334 @@ export default function BattleStageView({
     } else {
       setTimeout(() => {
         heroAnimRef.current.anim = null;
+        petAnimRef.current.anim = null;
         runMonsterTurn(updated, stageBaseSec);
       }, recoveryMs);
     }
+  };
+
+  // =========================================================================
+  // CHIÊU CHỦ ĐỘNG CỦA THÚ CƯNG ĐỒNG HÀNH (KHÔNG TỐN LƯỢT GHÉP TỪ!)
+  // =========================================================================
+  const handleUsePetSkill = async () => {
+    if (!activePetDef || petCd > 0 || busyTurn || outcomeRef.current || newMonsterQueue.length > 0) return;
+    setBusyTurn(true);
+    setPetCd(petMaxCd);
+    showSkillBanner('THÚ CƯNG HỖ TRỢ', `${activePetDef.nameVi} • ${activePetDef.skillName}`, activePetDef.accent);
+    soundFx.petSkill(activePetDef.species || 'cat');
+
+    const { w, h, hx, hy } = getStageCoords();
+    const heroSize = Math.min(78, h * 0.28);
+    const petBaseX = hx - heroSize * 0.88;
+    const petBaseY = hy + heroSize * 0.24;
+    const updated = monstersRef.current.map(m => ({ ...m }));
+    const positions = getMonsterPositions(updated.length, w, h);
+    let tIdx = targetIdx;
+    if (!updated[tIdx] || !updated[tIdx].alive) tIdx = updated.findIndex(m => m.alive);
+    const target = updated[tIdx];
+    const pos = positions[tIdx] || { x: w * 0.7, y: hy };
+
+    const isDashPet = ['cat_orange', 'cat_grey', 'cat_black', 'dog_black'].includes(activePetDef.id);
+    if (isDashPet && target) {
+      petAnimRef.current.anim = {
+        type: 'dash',
+        toDx: (pos.x - 48) - petBaseX,
+        toDy: pos.y - petBaseY,
+        arcHeight: 26,
+        startMs: performance.now(),
+        dashMs: 210, holdMs: 220, returnMs: 210,
+        trailColor: activePetDef.accent || '#f59e0b',
+      };
+      await new Promise(r => setTimeout(r, 210));
+    } else {
+      petAnimRef.current.anim = {
+        type: 'cast',
+        durationMs: 520,
+        startMs: performance.now(),
+        auraColor: activePetDef.accent || '#38bdf8',
+      };
+      await new Promise(r => setTimeout(r, 140));
+    }
+
+    let log = '';
+    if (activePetDef.id === 'cat_orange' && target) {
+      spawnVfx('double_slash', pos.x, pos.y, pos.x, pos.y, 460, 150);
+      spawnParticles(pos.x, pos.y, '#f97316', 12, 85);
+      target.hp = Math.max(0, target.hp - 2);
+      target.flashUntil = performance.now() + 340;
+      spawnPopText('🐾 CÀO -2!', pos.x, pos.y - 42, '#fb923c');
+      log = `🐾 ${activePetDef.nameVi} tung ${activePetDef.skillName} gây -2 DMG vào ${target.name}!`;
+      if (target.hp <= 0) { target.alive = false; log += awardMonsterKill(target, pos); }
+    } else if (activePetDef.id === 'dog_tan') {
+      syncPoison(false);
+      syncBurn(false);
+      healHero(2);
+      spawnParticles(hx, hy, '#4ade80', 12, 75);
+      log = `🐾 ${activePetDef.nameVi} tung ${activePetDef.skillName}: Hồi +2 HP & giải sạch Độc/Cháy!`;
+    } else if (activePetDef.id === 'cat_white') {
+      setTimerFrozen(true);
+      setShowVnHint(true);
+      spawnVfx('snowflake_burst', hx, hy, hx, hy, 540, 140);
+      spawnPopText('🐾 ĐÓNG BĂNG GIỜ!', hx, hy - 50, '#7dd3fc');
+      log = `🐾 ${activePetDef.nameVi} tung ${activePetDef.skillName}: Đóng băng đồng hồ & mở gợi ý VN!`;
+    } else if (activePetDef.id === 'dog_brown') {
+      syncHolyShield(holyShieldRef.current + 1);
+      spawnVfx('shield_block', hx, hy, hx, hy, 560, 130);
+      spawnPopText('🐾 +1 KHIÊN!', hx, hy - 48, '#fbbf24');
+      if (target) {
+        target.timer += 1;
+        spawnPopText('+1 LƯỢT', pos.x, pos.y - 38, '#fde047');
+      }
+      log = `🐾 ${activePetDef.nameVi} dựng Khiên Trung Thành (+1 Khiên) & làm chậm mục tiêu +1 lượt!`;
+    } else if (activePetDef.id === 'cat_grey' && target) {
+      bonusGoldRef.current += 35;
+      spawnVfx('coin_spin', pos.x, pos.y, pos.x, pos.y, 520, 130);
+      target.hp = Math.max(0, target.hp - 1);
+      target.flashUntil = performance.now() + 340;
+      spawnPopText('🐾 -1 & +35G!', pos.x, pos.y - 44, '#facc15');
+      log = `🐾 ${activePetDef.nameVi} tung ${activePetDef.skillName}: -1 DMG & nhặt thêm +35G!`;
+      if (target.hp <= 0) { target.alive = false; log += awardMonsterKill(target, pos); }
+    } else if (activePetDef.id === 'dog_white') {
+      updated.forEach((m, idx) => {
+        if (m.alive) {
+          m.hp = Math.max(0, m.hp - 1);
+          m.timer += 1;
+          m.frozen = true;
+          m.flashUntil = performance.now() + 340;
+          const mp = positions[idx] || pos;
+          spawnVfx('ice_shatter', mp.x, mp.y, mp.x, mp.y, 500, 145);
+          spawnPopText('🐾 ❄️ -1 & +1L', mp.x, mp.y - 42, '#7dd3fc');
+          if (m.hp <= 0) { m.alive = false; log += awardMonsterKill(m, mp); }
+        }
+      });
+      log = `🐾 ${activePetDef.nameVi} tung ${activePetDef.skillName}: -1 DMG & Đóng Băng toàn bộ quái!${log}`;
+    } else if (activePetDef.id === 'cat_black' && target) {
+      const hadArmor = (target.armor || 0) > 0;
+      target.armor = 0;
+      target.armorBroken = true;
+      target.hp = Math.max(0, target.hp - 2);
+      target.flashUntil = performance.now() + 340;
+      spawnVfx('lightning_violet', pos.x, pos.y, pos.x, pos.y, 500, 155);
+      if (hadArmor) spawnShieldShatter(pos.x - 24, pos.y, '#c084fc', 'PHÁ GIÁP!');
+      recordComboHit(2, true);
+      spawnPopText('2!', pos.x, pos.y - 44, '#c084fc', 'crit');
+      log = `🐾 ${activePetDef.nameVi} phá tan Giáp ${target.name} & gây -2 DMG xuyên kết giới!`;
+      if (target.hp <= 0) { target.alive = false; log += awardMonsterKill(target, pos); }
+    } else if (activePetDef.id === 'dog_black') {
+      updated.forEach((m, idx) => {
+        if (m.alive) {
+          m.hp = Math.max(0, m.hp - 2);
+          m.flashUntil = performance.now() + 340;
+          const mp = positions[idx] || pos;
+          spawnVfx('plasma_explosion', mp.x, mp.y, mp.x, mp.y, 540, 160);
+          spawnPopText('🐾 SHADOW -2!', mp.x, mp.y - 44, '#f87171');
+          if (m.hp <= 0) { m.alive = false; log += awardMonsterKill(m, mp); }
+        }
+      });
+      triggerShake(7, 240);
+      log = `🐾 ${activePetDef.nameVi} tung ${activePetDef.skillName}: -2 DMG lên TẤT CẢ quái!${log}`;
+    }
+
+    setCombatLog(log);
+    syncMonsters(updated);
+
+    setTimeout(() => {
+      petAnimRef.current.anim = null;
+      if (updated.every(m => !m.alive)) {
+        advanceWaveOrWin();
+      } else {
+        const nextAlive = updated.findIndex(m => m.alive && !m.stealth);
+        if (nextAlive >= 0 && (!updated[targetIdx] || !updated[targetIdx].alive)) setTargetIdx(nextAlive);
+        setBusyTurn(false);
+      }
+    }, 460);
+  };
+
+  // =========================================================================
+  // TUYỆT KỸ TỐI THƯỢNG 100% — KHAI TRIỂN LÃNH ĐỊA (DOMAIN EXPANSION!)
+  // =========================================================================
+  const handleUseUltimate = async () => {
+    if (ultCharge < 100 || busyTurn || outcomeRef.current || newMonsterQueue.length > 0) return;
+    setBusyTurn(true);
+    setUltCharge(0);
+    soundFx.domainUltimate(snapshot.role);
+
+    const { w, h, hx, hy } = getStageCoords();
+    const updated = monstersRef.current.map(m => ({ ...m }));
+    const positions = getMonsterPositions(updated.length, w, h);
+    let tIdx = targetIdx;
+    if (!updated[tIdx] || !updated[tIdx].alive) tIdx = updated.findIndex(m => m.alive);
+    const target = updated[tIdx];
+    const pos = positions[tIdx] || { x: w * 0.7, y: hy };
+
+    // 1. Khai triển Lãnh Địa trên toàn Canvas trong 1.85 giây!
+    domainFxRef.current = {
+      roleId: snapshot.role,
+      def: roleUlt,
+      startMs: performance.now(),
+      durationMs: 1850,
+    };
+    showSkillBanner('KHAI TRIỂN LÃNH ĐỊA', `${roleUlt.domainTitle} — ${roleUlt.skillName}`, roleUlt.accent);
+    heroAnimRef.current.anim = { type: 'cast', durationMs: 750, startMs: performance.now(), auraColor: roleUlt.accent };
+    spawnVfx('ss_magic_circle', hx, hy + 10, hx, hy + 10, 720, 155);
+    spawnVfx('kp_shockwave', hx, hy, hx, hy, 540, 210);
+    spawnParticles(hx, hy, roleUlt.accent || '#fde047', 16, 110);
+    triggerShake(6, 260);
+    setCombatLog(`⚡ KHAI TRIỂN LÃNH ĐỊA: « ${roleUlt.domainTitle} » — ${roleUlt.skillName}!`);
+
+    await new Promise(r => setTimeout(r, 420));
+
+    // 2. Tung đòn liên kích & hiệu ứng tối thượng riêng từng Role
+    let log = `⚡ « ${roleUlt.domainTitle} »: `;
+    const hitAll = (dmgEach, vfxKey, extraFn = null) => {
+      updated.forEach((m, idx) => {
+        if (!m.alive) return;
+        const mp = positions[idx] || pos;
+        const dealt = extraFn ? extraFn(m, mp) : dmgEach;
+        if (dealt > 0) {
+          m.hp = Math.max(0, m.hp - dealt);
+          m.flashUntil = performance.now() + 380;
+          m.anim = { type: 'knockback', dirSign: 1, power: 28, durationMs: 380, startMs: performance.now() };
+          recordComboHit(dealt, true);
+          soundFx.critStrike();
+          spawnVfx(vfxKey, mp.x, mp.y, mp.x, mp.y, 560, 165);
+          spawnPopText(`${dealt}!`, mp.x, mp.y - 44, roleUlt.accent || '#fde047', 'crit');
+          if (m.hp <= 0) { m.alive = false; log += awardMonsterKill(m, mp); }
+        }
+      });
+    };
+
+    const rId = snapshot.role;
+    if (rId === 'Farmer') {
+      healHero(2);
+      syncScarecrow(scarecrowRef.current + 2);
+      hitAll(2, 'ground_slam');
+      log += 'Hồi +2 HP, vá Bù Nhìn +2 & quét -2 DMG toàn sân!';
+    } else if (rId === 'Ranger') {
+      if (target) {
+        target.hp = Math.max(0, target.hp - 3);
+        target.flashUntil = performance.now() + 380;
+        recordComboHit(3, true);
+        soundFx.critStrike();
+        spawnVfx('arrow_green', hx + 24, hy - 8, pos.x, pos.y, 260, 155);
+        spawnVfx('plasma_explosion', pos.x, pos.y, pos.x, pos.y, 520, 170, false, { delayMs: 140 });
+        spawnPopText('3!', pos.x, pos.y - 46, '#4ade80', 'crit');
+        if (target.hp <= 0) { target.alive = false; log += awardMonsterKill(target, pos); }
+      }
+      updated.forEach((m, idx) => {
+        if (idx !== tIdx && m.alive) {
+          const mp = positions[idx] || pos;
+          m.hp = Math.max(0, m.hp - 1);
+          m.flashUntil = performance.now() + 340;
+          recordComboHit(1, true);
+          spawnVfx('zap_hit', mp.x, mp.y, mp.x, mp.y, 440, 130);
+          spawnPopText('1!', mp.x, mp.y - 38, '#86efac', 'crit');
+          if (m.hp <= 0) { m.alive = false; log += awardMonsterKill(m, mp); }
+        }
+      });
+      log += 'Mưa Tên Xuyên Thấu -3 DMG mục tiêu & -1 DMG toàn bộ quái khác!';
+    } else if (rId === 'Assassin') {
+      syncHolyShield(holyShieldRef.current + 1);
+      if (target) {
+        target.hp = Math.max(0, target.hp - 4);
+        target.flashUntil = performance.now() + 420;
+        recordComboHit(4, true);
+        soundFx.critStrike();
+        spawnVfx('double_slash', pos.x, pos.y, pos.x, pos.y, 460, 175);
+        spawnVfx('lightning_violet', pos.x, pos.y - 8, pos.x, pos.y, 520, 175, false, { delayMs: 110 });
+        spawnPopText('4!', pos.x, pos.y - 48, '#fb7185', 'crit');
+        if (target.hp <= 0) { target.alive = false; log += awardMonsterKill(target, pos); }
+      }
+      log += 'Ảnh Bộ Liên Trảm -4 DMG xuyên Kết Giới & +1 Khiên né đòn!';
+    } else if (rId === 'Paladin') {
+      syncHolyShield(holyShieldRef.current + 2);
+      syncThorn(Math.max(thornTurnsRef.current, 2));
+      spawnVfx('shield_block', hx, hy, hx, hy, 560, 145);
+      hitAll(2, 'sword_gold');
+      log += '+2 Khiên Thánh, Phản Gai 2L & quét -2 DMG toàn sân!';
+    } else if (rId === 'Mage') {
+      hitAll(3, 'meteor', (m) => {
+        m.burning = true;
+        m.frozen = true;
+        m.timer += 1;
+        return 3;
+      });
+      log += 'Ngũ Hành Phong Ấn -3 DMG toàn sân + Thiêu Đốt & Đóng Băng +1L!';
+    } else if (rId === 'Trapper') {
+      hitAll(2, 'ground_slam', (m) => {
+        m.taunt = false;
+        m.flying = false;
+        m.stunned = true;
+        m.timer += (m.boss ? 1 : 2);
+        return 2;
+      });
+      log += 'Bẫy Sập Toàn Diện: Phá Taunt/Bay, Choáng toàn sân & -2 DMG!';
+    } else if (rId === 'Alchemist') {
+      hitAll(2, 'toxic_puddle', (m) => {
+        const hadAcid = Boolean(m.acid);
+        m.acid = true;
+        return hadAcid ? 3 : 2;
+      });
+      log += 'Đại Hồng Thủy Axit: Gắn Axit toàn sân & nổ -2/-3 DMG!';
+    } else if (rId === 'Cleric') {
+      syncPoison(false);
+      syncBurn(false);
+      setHeroChilled(false);
+      setClueBlind(false);
+      setObscuredIdx(-1);
+      healHero(3);
+      syncImmune(Math.max(immuneTurnsRef.current, 2));
+      hitAll(2, 'arcane_beam_gold');
+      log += 'Thanh Tẩy, hồi +3 HP, +2L Miễn Nhiễm & -2 DMG toàn sân!';
+    } else if (rId === 'Blacksmith') {
+      hitAll(3, 'small_explosion', (m, mp) => {
+        if ((m.armor || 0) > 0) {
+          m.armor = 0;
+          m.armorBroken = true;
+          spawnShieldShatter(mp.x - 24, mp.y, '#fb923c', 'PHÁ GIÁP!');
+        }
+        return 3;
+      });
+      log += 'Thiên Lôi Rèn Búa: Đập vỡ sạch 100% Giáp & -3 DMG toàn sân!';
+    } else if (rId === 'Gundam') {
+      syncHolyShield(Math.min(3, holyShieldRef.current + 1));
+      spawnVfx('shield_block', hx, hy, hx, hy, 520, 140);
+      hitAll(3, 'arcane_beam_blue', (m, mp) => {
+        if ((m.armor || 0) > 0) {
+          m.armor = 0;
+          m.armorBroken = true;
+          spawnShieldShatter(mp.x - 24, mp.y, '#38bdf8', 'PHÁ GIÁP!');
+        }
+        spawnVfx('oga_explosion', mp.x, mp.y - 6, mp.x, mp.y - 6, 480, 165, false, { delayMs: 80 });
+        spawnVfx('kp_shockwave', mp.x, mp.y, mp.x, mp.y, 400, 175, false, { delayMs: 60 });
+        return 3;
+      });
+      log += 'NEWTYPE OVERDRIVE: +1 Khiên Năng Lượng, phá sạch Giáp & Pháo Beam -3 DMG toàn sân!';
+    } else {
+      // Bard
+      setTimerFrozen(true);
+      setShowVnHint(true);
+      healHero(1);
+      if (activePetDef) setPetCd(c => Math.max(0, c - 2));
+      hitAll(2, 'lightning_pink');
+      log += 'Khúc Khải Hoàn: Đóng băng giờ, hồi +1 HP, giảm -2L hồi Pet & -2 DMG toàn sân!';
+    }
+
+    triggerHitStop(80);
+    triggerShake(9, 300);
+    setCombatLog(log);
+    syncMonsters(updated);
+
+    setTimeout(() => {
+      heroAnimRef.current.anim = null;
+      if (updated.every(m => !m.alive)) {
+        advanceWaveOrWin();
+      } else {
+        const nextAlive = updated.findIndex(m => m.alive && !m.stealth);
+        if (nextAlive >= 0 && (!updated[targetIdx] || !updated[targetIdx].alive)) setTargetIdx(nextAlive);
+        setBusyTurn(false);
+      }
+    }, 950);
   };
 
   // =========================================================================
@@ -1389,7 +2032,16 @@ export default function BattleStageView({
     if (!spec || !bagRow || bagRow.qty < 1) return;
 
     try { await onConsumeItem(code); } catch { return; }
-    soundFx.harvest();
+    if (code === 'crimson_fire_bomb') soundFx.explosion(true);
+    else if (code === 'iron_bear_trap') soundFx.trapSnap();
+    else if (code === 'piercing_arrow') { soundFx.bowShoot(true); setTimeout(() => soundFx.shieldBreak(), 110); }
+    else if (code === 'frost_freeze_vial') soundFx.magicCast('ice');
+    else if (code === 'toxic_acid_flask') soundFx.magicCast('acid');
+    else if (code === 'turtle_shell_shield') soundFx.shieldBlock();
+    else if (['blood_rage_flask', 'iron_thorn_ring', 'emerald_gold_ring', 'sparkling_tonic', 'orange_haste_vial', 'espresso_shot'].includes(code)) soundFx.powerUp();
+    else if (['small_health_potion', 'health_jar', 'green_antidote', 'angel_wings_elixir'].includes(code)) soundFx.magicCast('heal');
+    else if (['void_hourglass', 'true_sight_eye', 'ancient_hint_scroll', 'master_quill_ink'].includes(code)) soundFx.magicCast('arcane');
+    else soundFx.harvest();
     setBagOpen(false);
 
     const { w, h, hx, hy } = getStageCoords();
@@ -1476,6 +2128,8 @@ export default function BattleStageView({
             m.hp = Math.max(0, m.hp - 2);
             m.flashUntil = performance.now() + 360;
             const mp = positions[idx] || pos;
+            spawnVfx('oga_explosion', mp.x, mp.y - 6, mp.x, mp.y - 6, 480, 165);
+            spawnVfx('kp_shockwave', mp.x, mp.y, mp.x, mp.y, 400, 165);
             spawnPopText('💥 -2', mp.x, mp.y - 36, '#ff6b6b');
             if (m.hp <= 0) { m.alive = false; awardMonsterKill(m, mp); }
           }
@@ -1891,6 +2545,11 @@ export default function BattleStageView({
             );
           })}
           <span className="tier-badge tier-S" style={{ marginLeft: '0.35rem' }}>COMBO x{combo}</span>
+          {combo >= 7 ? (
+            <span className="combo-fever-badge is-godlike">👑 HUYỀN THOẠI (+2 DMG • +20% THƯỞNG)</span>
+          ) : combo >= 4 ? (
+            <span className="combo-fever-badge is-fire">🔥 DŨNG SĨ BẤT BẠI (+1 DMG • +10% THƯỞNG)</span>
+          ) : null}
         </div>
 
         <div
@@ -1926,6 +2585,46 @@ export default function BattleStageView({
         <div style={{ position: 'absolute', top: '0.45rem', left: '50%', transform: 'translateX(-50%)', background: 'rgba(246, 223, 186, 0.94)', border: '0.15rem solid #4b2d18', padding: '0.22rem 0.8rem', fontSize: '1rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
           {combatLog}
         </div>
+        {/* NÚT TUYỆT KỸ TỐI THƯỢNG 100% — KHAI TRIỂN LÃNH ĐỊA (GÓC TRÊN-TRÁI SÂN KHẤU) */}
+        <button
+          type="button"
+          className={`battle-ult-btn ${ultCharge >= 100 ? 'is-ready' : ''}`}
+          disabled={ultCharge < 100 || busyTurn || Boolean(outcome)}
+          onClick={handleUseUltimate}
+          style={{ '--ult-accent': roleUlt.accent || '#facc15' }}
+          title={`LÃNH ĐỊA: ${roleUlt.domainTitle}\n${roleUlt.skillName}: ${roleUlt.desc}\n(Giải đúng từ +25% Nộ, giải nhanh ≤8s +35% Nộ!)`}
+        >
+          <span className="battle-ult-seal">{roleUlt.sealChar}</span>
+          <div className="battle-ult-meta">
+            <span className="battle-ult-title">
+              {ultCharge >= 100 ? `⚡ ${roleUlt.skillName.toUpperCase()}` : `TUYỆT KỸ (${ultCharge}%)`}
+            </span>
+            <div className="battle-ult-bar">
+              <div className="battle-ult-fill" style={{ width: `${ultCharge}%` }} />
+            </div>
+          </div>
+        </button>
+
+        {/* NÚT CHIÊU THÚ CƯNG ĐỒNG HÀNH GÓC DƯỚI-TRÁI SÂN KHẤU HANG */}
+        {activePetDef && (
+          <button
+            type="button"
+            className={`battle-pet-btn ${petCd === 0 ? 'is-ready' : 'is-cooling'}`}
+            disabled={petCd > 0 || busyTurn || Boolean(outcome)}
+            onClick={handleUsePetSkill}
+            style={{ '--pet-accent': activePetDef.accent || '#f59e0b' }}
+            title={`${activePetDef.nameVi} (${activePetDef.title})\n• Nội tại: ${activePetDef.passiveShort}\n• Chủ động: ${activePetDef.activeShort}`}
+          >
+            <img src={activePetDef.icon} alt={activePetDef.nameVi} className="battle-pet-icon" />
+            <div className="battle-pet-info">
+              <span className="battle-pet-name">🐾 {activePetDef.nameVi} {petBuffed ? '✨' : ''}</span>
+              <span className="battle-pet-skill">
+                {petCd === 0 ? `✨ ${activePetDef.skillName}` : `⏳ Hồi ${petCd}/${petMaxCd} lượt`}
+              </span>
+            </div>
+          </button>
+        )}
+
         {/* CUỐN SÁCH BÁCH KHOA GÓC MÀN HÌNH: Tổng hợp toàn bộ Quái vật, Hiệu ứng, Vật phẩm, Chức vụ & Từ vựng */}
         <button
           type="button"
@@ -1948,8 +2647,25 @@ export default function BattleStageView({
           <span style={{ fontSize: '0.88rem' }}>({liveBagCodes.length} món)</span>
         </button>
 
-        {/* CỘT GIỮA: TIMER + GỢI Ý + Ô ĐÁP ÁN CĂN GIỮA + KHAY CHỮ XÁO CĂN GIỮA */}
+        {/* CỘT GIỮA: BOSS QTE BANNER + TIMER + GỢI Ý + Ô ĐÁP ÁN CĂN GIỮA + KHAY CHỮ XÁO CĂN GIỮA */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: 0 }}>
+          {(() => {
+            const qteBoss = !outcome && monsters.find(m =>
+              m.alive && m.timer <= 1 && (
+                (m.code === 'stone_dragon_boss' && m.hp <= 10) ||
+                (m.code === 'fire_worm_miniboss' && m.hp <= 6)
+              )
+            );
+            if (!qteBoss) return null;
+            const qteLimit = wordObj.word.length >= 8 ? 16 : 12;
+            const qteLeft = Math.max(0, Math.ceil(qteLimit - (turnMaxSec - timeLeft)));
+            return (
+              <div className="boss-interrupt-banner">
+                ⚠️ {qteBoss.name.toUpperCase()} ĐANG TỤ BÃO LỬA! Giải đúng trong ≤ {qteLimit}s để NGẮT CHIÊU &amp; gây x2 DMG!
+                {qteLeft > 0 ? ` (Còn ${qteLeft}s ⚡)` : ' (Hết giờ ngắt chiêu!)'}
+              </div>
+            );
+          })()}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <div style={{ flex: 1, height: '1.1rem', background: '#3a2416', border: '0.16rem solid #4b2d18', position: 'relative' }}>
               <div style={{
@@ -1964,9 +2680,12 @@ export default function BattleStageView({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-            <div style={{ fontSize: '1.06rem', filter: clueBlind ? 'blur(4px)' : 'none' }}>
-              <strong>Gợi ý:</strong> {wordObj.clueVi}
-              {showVnHint && <span style={{ marginLeft: '0.5rem', color: '#1d7a36', fontWeight: 700 }}>→ ({wordObj.meaningVi})</span>}
+            <div style={{ fontSize: '1.06rem', filter: clueBlind ? 'blur(4px)' : 'none', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem' }}>
+              {wordObj.isNeedReview && (
+                <span className="need-review-badge">🔁 ÔN LẠI TỪ KHÓ (+5G/+5XP)</span>
+              )}
+              <span><strong>Gợi ý:</strong> {wordObj.clueVi}</span>
+              {showVnHint && <span style={{ color: '#1d7a36', fontWeight: 700 }}>→ ({wordObj.meaningVi})</span>}
             </div>
             <div style={{ display: 'flex', gap: '0.35rem', flexShrink: 0 }}>
               <button className="px-btn px-btn--blue px-btn--sm" onClick={() => setShowVnHint(true)}>GỢI Ý VN</button>

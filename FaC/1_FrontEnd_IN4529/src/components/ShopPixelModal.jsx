@@ -5,14 +5,16 @@
 // - Đầy 8/8 ô túi đồ trên người sẽ chặn mua và nhắc cất bớt vào Rương gỗ!
 // ============================================================================
 import React, { useState } from 'react';
-import { CROPS, ROLES, COMBAT_ITEMS, heroSpritePath } from '../data/gameCatalog';
+import { CROPS, ROLES, PETS, COMBAT_ITEMS, HOUSE_DECOR_ITEMS, heroSpritePath } from '../data/gameCatalog';
 import { soundFx } from '../game/soundFx';
 import PixelFxSprite from './PixelFxSprite';
 
-export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnlockRole, onSellProduce, onClose }) {
-  const [tab, setTab] = useState('seeds'); // 'seeds' | 'items' | 'roles' | 'sell'
+export default function ShopPixelModal({ snapshot, initialTab = 'seeds', onBuySeed, onBuyItem, onBuyDecor, onBuyPet, onEquipPet, onUnlockRole, onSellProduce, onClose }) {
+  const [tab, setTab] = useState(initialTab); // 'seeds' | 'items' | 'decor' | 'pets' | 'roles' | 'sell'
   const [page, setPage] = useState(1);
   const [cropPage, setCropPage] = useState(1);
+  const [decorPage, setDecorPage] = useState(1);
+  const [petPage, setPetPage] = useState(1);
   const [rolePage, setRolePage] = useState(1);
   const [hoverInfo, setHoverInfo] = useState('Rê chuột vào vật phẩm để xem kỹ năng chi tiết!');
   const [msg, setMsg] = useState('');
@@ -20,6 +22,17 @@ export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnloc
   const itemsPerPage = 8;
   const totalPages = Math.ceil(COMBAT_ITEMS.length / itemsPerPage);
   const pageItems = COMBAT_ITEMS.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+
+  const decorPerPage = 8;
+  const decorTotalPages = Math.max(1, Math.ceil(HOUSE_DECOR_ITEMS.length / decorPerPage));
+  const safeDecorPage = Math.min(decorPage, decorTotalPages);
+  const pagedDecor = HOUSE_DECOR_ITEMS.slice((safeDecorPage - 1) * decorPerPage, safeDecorPage * decorPerPage);
+
+  const unlockedPets = snapshot.unlockedPets || ['cat_orange'];
+  const petsPerPage = 4;
+  const petTotalPages = Math.max(1, Math.ceil(PETS.length / petsPerPage));
+  const safePetPage = Math.min(petPage, petTotalPages);
+  const pagedPets = PETS.slice((safePetPage - 1) * petsPerPage, safePetPage * petsPerPage);
 
   const cropsPerPage = 5;
   const cropTotalPages = Math.max(1, Math.ceil(CROPS.length / cropsPerPage));
@@ -31,10 +44,10 @@ export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnloc
   const runAction = async (fn, okText) => {
     try {
       await fn();
-      soundFx.harvest();
+      soundFx.coinBuy();
       setMsg(okText);
     } catch (e) {
-      soundFx.hurt();
+      soundFx.uiDenied();
       setMsg(e.message || 'Giao dịch thất bại!');
     }
   };
@@ -95,35 +108,49 @@ export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnloc
           </div>
         </div>
 
-        {/* HÀNG 2 HEADER: 4 NÚT TAB BẰNG NHAU TUYỆT ĐỐI (Hạt Giống | Vật Phẩm | Nhân Vật | Bán Quả) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.65rem', flexShrink: 0 }}>
+        {/* HÀNG 2 HEADER: 6 NÚT TAB BẰNG NHAU (Hạt Giống | Vật Phẩm | Nội Thất | Thú Cưng | Nhân Vật | Bán Quả) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '0.42rem', flexShrink: 0 }}>
           <button
             className={`px-btn ${tab === 'seeds' ? 'px-btn--gold' : 'px-btn--wood'}`}
-            style={{ padding: '0.46rem', fontSize: '0.74rem' }}
-            onClick={() => { soundFx.keyClick(); setTab('seeds'); setCropPage(1); setMsg(''); }}
+            style={{ padding: '0.44rem 0.2rem', fontSize: '0.64rem' }}
+            onClick={() => { soundFx.pageFlip(); setTab('seeds'); setCropPage(1); setMsg(''); }}
           >
-            {CROPS.length} BỊCH HẠT GIỐNG
+            {CROPS.length} HẠT GIỐNG
           </button>
           <button
             className={`px-btn ${tab === 'items' ? 'px-btn--gold' : 'px-btn--wood'}`}
-            style={{ padding: '0.46rem', fontSize: '0.74rem' }}
-            onClick={() => { soundFx.keyClick(); setTab('items'); setPage(1); setMsg(''); }}
+            style={{ padding: '0.44rem 0.2rem', fontSize: '0.64rem' }}
+            onClick={() => { soundFx.pageFlip(); setTab('items'); setPage(1); setMsg(''); }}
           >
-            24 COMBAT ITEMS
+            24 ITEMS
+          </button>
+          <button
+            className={`px-btn ${tab === 'decor' ? 'px-btn--gold' : 'px-btn--wood'}`}
+            style={{ padding: '0.44rem 0.2rem', fontSize: '0.64rem' }}
+            onClick={() => { soundFx.pageFlip(); setTab('decor'); setDecorPage(1); setMsg(''); }}
+          >
+            🪑 NỘI THẤT
+          </button>
+          <button
+            className={`px-btn ${tab === 'pets' ? 'px-btn--gold' : 'px-btn--wood'}`}
+            style={{ padding: '0.44rem 0.2rem', fontSize: '0.64rem' }}
+            onClick={() => { soundFx.pageFlip(); setTab('pets'); setPetPage(1); setMsg(''); }}
+          >
+            🐾 THÚ CƯNG ({unlockedPets.length}/{PETS.length})
           </button>
           <button
             className={`px-btn ${tab === 'roles' ? 'px-btn--gold' : 'px-btn--wood'}`}
-            style={{ padding: '0.46rem', fontSize: '0.74rem' }}
-            onClick={() => { soundFx.keyClick(); setTab('roles'); setRolePage(1); setMsg(''); }}
+            style={{ padding: '0.44rem 0.2rem', fontSize: '0.64rem' }}
+            onClick={() => { soundFx.pageFlip(); setTab('roles'); setRolePage(1); setMsg(''); }}
           >
-            {totalRolesCount} NHÂN VẬT ({unlockedRoles.length}/{totalRolesCount})
+            NHÂN VẬT ({unlockedRoles.length}/{totalRolesCount})
           </button>
           <button
             className={`px-btn ${tab === 'sell' ? 'px-btn--gold' : 'px-btn--wood'}`}
-            style={{ padding: '0.46rem', fontSize: '0.74rem' }}
-            onClick={() => { soundFx.keyClick(); setTab('sell'); setCropPage(1); setMsg(''); }}
+            style={{ padding: '0.44rem 0.2rem', fontSize: '0.64rem' }}
+            onClick={() => { soundFx.pageFlip(); setTab('sell'); setCropPage(1); setMsg(''); }}
           >
-            BÁN NÔNG SẢN
+            BÁN QUẢ
           </button>
         </div>
 
@@ -226,6 +253,144 @@ export default function ShopPixelModal({ snapshot, onBuySeed, onBuyItem, onUnloc
                 <button className="px-btn px-btn--wood px-btn--sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>◀ TRƯỚC</button>
                 <span style={{ fontSize: '0.98rem', fontWeight: 700, textAlign: 'center', flex: 1 }}>{hoverInfo}</span>
                 <button className="px-btn px-btn--wood px-btn--sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>TRANG {page}/{totalPages} ▶</button>
+              </div>
+            </>
+          )}
+
+          {/* TAB 2B: MUA 26 ĐỒ NỘI THẤT TRANG TRÍ BÊN TRONG NHÀ CHÍNH */}
+          {tab === 'decor' && (
+            <>
+              <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gridTemplateRows: 'repeat(2, 1fr)', gap: '0.65rem' }}>
+                {pagedDecor.map(d => {
+                  const owned = snapshot.decorInventory?.[d.key] || 0;
+                  const layerLabel = d.layer === 'wall' ? 'Treo tường' : (d.layer === 'rug' ? 'Thảm sàn' : 'Đặt sàn');
+                  return (
+                    <div
+                      key={d.key}
+                      style={{
+                        background: '#fff3d6',
+                        border: '0.16rem solid #4b2d18',
+                        padding: '0.48rem 0.58rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        textAlign: 'center',
+                        gap: '0.2rem',
+                      }}
+                    >
+                      <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span className="slot-mini-tag slot-mini-tag--decor" style={{ position: 'static', fontSize: '0.5rem', padding: '0.12rem 0.3rem' }}>
+                          {d.category}
+                        </span>
+                        <span style={{ fontSize: '0.84rem', color: '#5c3818' }}>Có: <strong>{owned}</strong></span>
+                      </div>
+                      <img src={d.icon} alt={d.nameVi} style={{ width: '2.55rem', height: '2.55rem', objectFit: 'contain' }} />
+                      <strong style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.62rem', lineHeight: 1.2 }}>
+                        {d.nameVi}
+                      </strong>
+                      <div style={{ fontSize: '0.82rem', color: '#5c3818' }}>
+                        {d.w}×{d.h} ô • {layerLabel}{d.glow ? ' ✨' : ''}
+                      </div>
+                      <button
+                        className="px-btn px-btn--sm"
+                        style={{ width: '100%', padding: '0.3rem' }}
+                        disabled={snapshot.gold < d.price || !onBuyDecor}
+                        onClick={() => runAction(
+                          () => onBuyDecor(d.key, 1),
+                          `Đã mua +1 ${d.nameVi}! Cầm lên tay vào Nhà Chính để đặt (dùng Búa để gỡ).`
+                        )}
+                      >
+                        MUA {d.price}G
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
+                <button className="px-btn px-btn--wood px-btn--sm" disabled={safeDecorPage <= 1} onClick={() => { soundFx.keyClick(); setDecorPage(p => Math.max(1, p - 1)); }}>◀ TRƯỚC</button>
+                <span style={{ fontSize: '0.94rem', fontWeight: 700, textAlign: 'center', flex: 1 }}>
+                  Nội thất đặt trong Nhà Chính • Cầm Búa Gỡ Đồ để tháo lại về túi • Trang {safeDecorPage}/{decorTotalPages}
+                </span>
+                <button className="px-btn px-btn--wood px-btn--sm" disabled={safeDecorPage >= decorTotalPages} onClick={() => { soundFx.keyClick(); setDecorPage(p => Math.min(decorTotalPages, p + 1)); }}>TIẾP ▶</button>
+              </div>
+            </>
+          )}
+
+          {/* TAB 2C: NHẬN NUÔI & CHỌN 8 THÚ CƯNG ĐỒNG HÀNH VÀO HANG HỖ TRỢ */}
+          {tab === 'pets' && (
+            <>
+              <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.7rem' }}>
+                {pagedPets.map(pet => {
+                  const owned = unlockedPets.includes(pet.id);
+                  const equipped = snapshot.activePet === pet.id;
+                  return (
+                    <div
+                      key={pet.id}
+                      style={{
+                        background: equipped ? '#fef3c7' : (owned ? '#e8f5e0' : '#fff3d6'),
+                        border: `0.18rem solid ${equipped ? (pet.accent || '#f59e0b') : (owned ? '#2e8b44' : '#4b2d18')}`,
+                        padding: '0.6rem 0.55rem',
+                        textAlign: 'center',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.28rem',
+                      }}
+                    >
+                      <span className={`tier-badge ${equipped ? 'tier-SS' : (owned ? 'tier-C' : 'tier-S')}`} style={{ fontSize: '0.56rem' }}>
+                        {equipped ? '🐾 ĐANG ĐI CÙNG' : (owned ? 'ĐÃ NHẬN NUÔI' : (pet.species === 'cat' ? '🐱 MÈO' : '🐶 CHÓ'))}
+                      </span>
+                      <img
+                        src={pet.icon}
+                        alt={pet.nameVi}
+                        style={{ width: '3.6rem', height: '3.6rem', imageRendering: 'pixelated', objectFit: 'contain' }}
+                      />
+                      <div>
+                        <strong style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.68rem', display: 'block' }}>
+                          {pet.nameVi}
+                        </strong>
+                        <span style={{ fontSize: '0.8rem', color: '#7c4a21' }}>{pet.title}</span>
+                      </div>
+                      <div style={{ fontSize: '0.82rem', lineHeight: 1.24, color: '#3b2110', textAlign: 'left', background: 'rgba(255,255,255,0.55)', padding: '0.32rem 0.4rem', border: '1px solid rgba(92,58,33,0.28)', width: '100%' }}>
+                        <div><strong>• Nội tại:</strong> {pet.passiveShort}</div>
+                        <div style={{ marginTop: '0.18rem' }}><strong>• Chủ động:</strong> {pet.activeShort}</div>
+                      </div>
+                      {owned ? (
+                        <button
+                          className={`px-btn px-btn--sm ${equipped ? 'px-btn--wood' : 'px-btn--gold'}`}
+                          style={{ width: '100%', padding: '0.36rem' }}
+                          onClick={() => runAction(
+                            () => onEquipPet(equipped ? null : pet.id),
+                            equipped ? `Đã cho ${pet.nameVi} nghỉ ngơi.` : `🐾 ${pet.nameVi} đã sẵn sàng đi theo & vào Hang hỗ trợ bạn!`,
+                          )}
+                        >
+                          {equipped ? 'CHO NGHỈ NGƠI' : 'DẪN ĐI CÙNG'}
+                        </button>
+                      ) : (
+                        <button
+                          className="px-btn px-btn--sm"
+                          style={{ width: '100%', padding: '0.36rem' }}
+                          disabled={snapshot.gold < pet.price || !onBuyPet}
+                          onClick={() => runAction(
+                            () => onBuyPet(pet.id),
+                            `🐾 Chúc mừng! Đã nhận nuôi ${pet.nameVi} — bé sẽ đi theo bạn và vào Hang chiến đấu ngay!`,
+                          )}
+                        >
+                          NHẬN NUÔI {pet.price}G
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
+                <button className="px-btn px-btn--wood px-btn--sm" disabled={safePetPage <= 1} onClick={() => { soundFx.keyClick(); setPetPage(p => Math.max(1, p - 1)); }}>◀ TRƯỚC</button>
+                <span style={{ fontSize: '0.94rem', fontWeight: 700, textAlign: 'center', flex: 1 }}>
+                  Thú cưng chạy theo khắp thế giới & tự động vào Hang hỗ trợ chiến đấu • Trang {safePetPage}/{petTotalPages}
+                </span>
+                <button className="px-btn px-btn--wood px-btn--sm" disabled={safePetPage >= petTotalPages} onClick={() => { soundFx.keyClick(); setPetPage(p => Math.min(petTotalPages, p + 1)); }}>TIẾP ▶</button>
               </div>
             </>
           )}

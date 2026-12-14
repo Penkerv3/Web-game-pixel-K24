@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using WordFarm.Application.DTOs;
 using WordFarm.Application.UseCases;
 using WordFarm.Domain.Exceptions;
+using WordFarm.Domain.Interfaces;
 using WordFarm.Domain.ValueObjects;
 
 namespace WordFarm.API.Controllers;
@@ -25,40 +26,85 @@ public abstract class BaseApiController : ControllerBase
             return Guid.TryParse(raw, out var id) ? id : throw new AuthenticationFailedException("JWT Token không hợp lệ.");
         }
     }
+
+    protected Guid? CurrentSessionId
+    {
+        get
+        {
+            var raw = User.FindFirstValue("sid");
+            return Guid.TryParse(raw, out var sid) ? sid : null;
+        }
+    }
 }
 
-/// <summary>1. AuthController — Đăng ký (201), Đăng nhập (200), Refresh Token (Rate Limited).</summary>
+/// <summary>1. AuthController — Đăng ký (201), Đăng nhập (200 — Single Session KickOld), Refresh, Heartbeat & Logout.</summary>
 [ApiController, Route("api/auth"), EnableRateLimiting("auth")]
 public sealed class AuthController : BaseApiController
 {
     private readonly RegisterCommandHandler _register;
     private readonly LoginCommandHandler _login;
-    public AuthController(RegisterCommandHandler register, LoginCommandHandler login) { _register = register; _login = login; }
+    private readonly ISessionManager _sessions;
+    public AuthController(RegisterCommandHandler register, LoginCommandHandler login, ISessionManager sessions)
+    {
+        _register = register; _login = login; _sessions = sessions;
+    }
 
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponseDto>> Register([FromBody] RegisterRequestDto req, CancellationToken ct)
-        => Created("/api/player/snapshot", await _register.HandleAsync(req, ct)); // HTTP 201 Created
+    {
+        var ua = Request.Headers.UserAgent.ToString();
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "";
+        return Created("/api/player/snapshot", await _register.HandleAsync(req, ct, ua, ip)); // HTTP 201 Created
+    }
 
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponseDto>> Login([FromBody] LoginRequestDto req, CancellationToken ct)
-        => Ok(await _login.HandleLoginAsync(req, ct)); // HTTP 200 OK
+    {
+        var ua = Request.Headers.UserAgent.ToString();
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "";
+        return Ok(await _login.HandleLoginAsync(req, ct, ua, ip)); // HTTP 200 OK
+    }
 
     [HttpPost("refresh")]
     public async Task<ActionResult<AuthResponseDto>> Refresh([FromBody] RefreshTokenRequestDto req, CancellationToken ct)
         => Ok(await _login.HandleRefreshAsync(req.RefreshToken, ct));
+
+    [HttpPost("heartbeat"), Authorize, DisableRateLimiting]
+    public async Task<ActionResult<HeartbeatResponseDto>> Heartbeat(CancellationToken ct)
+    {
+        var sid = CurrentSessionId ?? throw new DomainException("Thiếu mã phiên.", "SESSION_REPLACED", 401);
+        var ok = await _sessions.TouchHeartbeatAsync(CurrentUserId, sid, ct);
+        if (!ok) throw new DomainException("Phiên đăng nhập đã bị thay thế.", "SESSION_REPLACED", 401);
+        return Ok(new HeartbeatResponseDto(true, DateTime.UtcNow));
+    }
+
+    [HttpPost("logout"), Authorize, DisableRateLimiting]
+    public async Task<IActionResult> Logout(CancellationToken ct)
+    {
+        await _sessions.RevokeSessionAsync(CurrentUserId, CurrentSessionId, ct);
+        return Ok(new { loggedOut = true });
+    }
 }
 
-/// <summary>2. PlayerController — Snapshot Cloud, Lưu tọa độ 2.5D, Đổi Role & Trang bị Loadout.</summary>
+/// <summary>2. PlayerController — Snapshot Cloud, Full Cloud Save, Lưu tọa độ 2.5D, Đổi Role & Trang bị Loadout.</summary>
 [ApiController, Authorize, Route("api/player")]
 public sealed class PlayerController : BaseApiController
 {
     private readonly SnapshotBuilder _snapshot;
     private readonly HeroLoadoutCommandHandler _loadout;
-    public PlayerController(SnapshotBuilder snapshot, HeroLoadoutCommandHandler loadout) { _snapshot = snapshot; _loadout = loadout; }
+    private readonly CloudStateCommandHandler _cloud;
+    public PlayerController(SnapshotBuilder snapshot, HeroLoadoutCommandHandler loadout, CloudStateCommandHandler cloud)
+    {
+        _snapshot = snapshot; _loadout = loadout; _cloud = cloud;
+    }
 
     [HttpGet("snapshot")]
     public async Task<ActionResult<PlayerSnapshotDto>> GetSnapshot(CancellationToken ct)
         => Ok(await _snapshot.BuildAsync(CurrentUserId, ct));
+
+    [HttpPut("cloud-state")]
+    public async Task<ActionResult<CloudStateSavedDto>> SaveCloudState([FromBody] SaveCloudStateDto dto, CancellationToken ct)
+        => Ok(await _cloud.SaveAsync(CurrentUserId, dto, ct));
 
     [HttpPut("position")]
     public async Task<IActionResult> SavePosition([FromBody] SavePositionDto dto, CancellationToken ct)

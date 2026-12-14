@@ -5,12 +5,12 @@
 // - Bấm vật phẩm ở Kho -> RÚT THẬT sang 6 ô Túi Hang; bấm ô Túi Hang -> TRẢ THẬT về Rương!
 // ============================================================================
 import React, { useState } from 'react';
-import { CROPS, ROLES, STAGES, STAGE_TIERS, COMBAT_ITEMS, heroSpritePath, getEffectiveCropHp } from '../data/gameCatalog';
+import { CROPS, ROLES, PETS, PET_MAP, STAGES, STAGE_TIERS, COMBAT_ITEMS, heroSpritePath, getEffectiveCropHp } from '../data/gameCatalog';
 import { soundFx } from '../game/soundFx';
 import PixelFxSprite from './PixelFxSprite';
 
 export default function LoadoutStageModal({
-  snapshot, onRoleChange, onMoveFruitToHp, onRemoveFruitFromHp,
+  snapshot, onRoleChange, onEquipPet, onFeedPet, onMoveFruitToHp, onRemoveFruitFromHp,
   onMoveItemToBag, onRemoveItemFromBag, onValidateStart, onEnterStage, onClose
 }) {
   const [activeSlotIdx, setActiveSlotIdx] = useState(0);
@@ -108,18 +108,19 @@ export default function LoadoutStageModal({
         break;
       }
     }
-    if (filledAny) soundFx.harvest();
-    else { soundFx.hurt(); setError('Không còn đủ quả hợp lệ trong kho để lắp nhanh!'); }
+    if (filledAny) soundFx.equip();
+    else { soundFx.uiDenied(); setError('Không còn đủ quả hợp lệ trong kho để lắp nhanh!'); }
   };
 
   const handleStart = async () => {
     setError('');
     try {
       const snap = await onValidateStart();
+      soundFx.waveTransition();
       const bagCodes = (snap.combatBagSlots || []).filter(Boolean).map(s => s.code);
       onEnterStage(selectedStage, snap.loadoutCrops, bagCodes);
     } catch (e) {
-      soundFx.hurt();
+      soundFx.uiDenied();
       setError(e.message || 'Chưa đủ 3 quả máu hợp lệ để vào Hang!');
     }
   };
@@ -179,6 +180,84 @@ export default function LoadoutStageModal({
             <div style={{ fontSize: '0.92rem', background: '#fff3d6', padding: '0.3rem 0.5rem', border: '0.12rem solid #8b552b' }}>
               <strong>{role.nameVi}:</strong> {role.skillShort}
             </div>
+
+            {/* CHỌN THÚ CƯNG VÀO HANG HỖ TRỢ CHỦ NHÂN */}
+            {(() => {
+              const unlockedPets = snapshot.unlockedPets || ['cat_orange'];
+              const curPet = snapshot.activePet ? PET_MAP[snapshot.activePet] : null;
+              return (
+                <div style={{ background: '#fff7df', border: '0.14rem solid #8b552b', padding: '0.34rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.28rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontFamily: 'var(--font-pixel-title)', fontSize: '0.62rem', color: '#5c2d0c' }}>
+                      🐾 THÚ CƯNG VÀO HANG HỖ TRỢ ({unlockedPets.length}/{PETS.length})
+                    </span>
+                    <span style={{ fontSize: '0.82rem', color: '#9a3412', fontWeight: 700 }}>
+                      {curPet ? `${curPet.nameVi} • ${curPet.skillName}` : 'Đang nghỉ ngơi'}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    {PETS.map(pet => {
+                      const own = unlockedPets.includes(pet.id);
+                      const active = snapshot.activePet === pet.id;
+                      return (
+                        <button
+                          key={pet.id}
+                          type="button"
+                          disabled={!own || !onEquipPet}
+                          onClick={() => { soundFx.keyClick(); onEquipPet(active ? null : pet.id); }}
+                          title={own ? `${pet.nameVi}\n• Nội tại: ${pet.passiveShort}\n• Chủ động: ${pet.activeShort}` : `Nhận nuôi tại Cửa Hàng (${pet.price}G)`}
+                          style={{
+                            width: '2.35rem',
+                            height: '2.35rem',
+                            padding: '0.14rem',
+                            background: !own ? '#c7b8a1' : (active ? '#fde68a' : '#ecd09b'),
+                            border: active ? `0.16rem solid ${pet.accent || '#d93829'}` : '0.12rem solid #4b2d18',
+                            opacity: own ? 1 : 0.45,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: own ? 'pointer' : 'not-allowed',
+                          }}
+                        >
+                          <img src={pet.icon} alt={pet.nameVi} style={{ width: '1.8rem', height: '1.8rem', imageRendering: 'pixelated', filter: own ? 'none' : 'brightness(0)' }} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {curPet && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                      <div style={{ fontSize: '0.82rem', color: '#3b2110', lineHeight: 1.24 }}>
+                        <strong>Nội tại:</strong> {curPet.passiveShort} • <strong>Chiêu:</strong> {curPet.activeShort}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        {snapshot.petBuffed ? (
+                          <span className="pet-buff-pill">✨ {curPet.nameVi} ĐANG HƯNG PHẤN (-1 lượt hồi chiêu cả trận!)</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="px-btn px-btn--gold px-btn--sm"
+                            disabled={!onFeedPet}
+                            onClick={async () => {
+                              setError('');
+                              try {
+                                await onFeedPet();
+                                soundFx.petVoice(curPet.species || 'cat');
+                              } catch (e) {
+                                soundFx.uiDenied();
+                                setError(e.message || 'Không thể cho thú cưng ăn!');
+                              }
+                            }}
+                            title="Tiêu thụ 1 quả nông sản rẻ nhất trong kho tự do để giảm -1 lượt hồi chiêu Thú Cưng suốt trận!"
+                          >
+                            🍖 CHO ĂN 1 QUẢ (HƯNG PHẤN: -1L HỒI CHIÊU)
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* BƯỚC 2: TÓM TẮT GỌN HÀNH TRANG + NÚT MỞ TÚI (CHUẨN FARM2 — KHÔNG TRÀN KHUNG!) */}
             <div style={{

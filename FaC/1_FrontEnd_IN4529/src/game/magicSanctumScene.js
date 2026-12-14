@@ -4,6 +4,7 @@
 // ============================================================================
 import { ROLES, heroSpritePath, heroWalkFramePath } from '../data/gameCatalog';
 import { getSprite } from './worldTilemapRenderer';
+import { getCompanionPetState, renderCompanionPet } from './petCompanion';
 
 export const MAGIC_COLS = 26;
 export const MAGIC_ROWS = 18;
@@ -21,19 +22,59 @@ export const MAGIC_ZONES = [
   { id: 'magic_gacha', label: '[E] CỬA HÀNG MA THUẬT (GACHA)', x: 13.0, y: 9.2, r: 2.2, color: '#c084fc' },
 ];
 
-export const MAGIC_MAP_IMG = '/assets/PixelCrawler/CustomBuildings/magic_temple_gacha_map.png?v=1';
+export const MAGIC_MAP_IMG = '/assets/PixelCrawler/CustomBuildings/magic_temple_gacha_map.png?v=2';
+export const MAGIC_FIRE_IMG = '/assets/Effect/PixelFire/brazier_fire_red.png';
 getSprite(MAGIC_MAP_IMG);
+getSprite(MAGIC_FIRE_IMG);
 
-/** Kiểm tra va chạm tường đá rêu bao quanh Đền Cổ (chừa lối vào phía Bắc để tự động quay lại Nông Trại) */
+// 4 trụ đá trên sân Đền Cổ (tọa độ tâm mặt trên trụ đá theo lưới 26x18)
+const MAGIC_BRAZIERS = [
+  { x: 6.08, y: 7.02, baseY: 7.45, frameOffset: 0, flip: false, phase: 0.0 },
+  { x: 6.08, y: 12.02, baseY: 12.45, frameOffset: 2, flip: true, phase: 1.8 },
+  { x: 19.92, y: 7.02, baseY: 7.45, frameOffset: 5, flip: true, phase: 3.6 },
+  { x: 19.92, y: 12.02, baseY: 12.45, frameOffset: 7, flip: false, phase: 5.1 },
+];
+
+// Hitbox tường, cột đổ, hồ nước và 4 trụ lửa (khớp pixel bản đồ 26x18, chừa thông 4 lối đi Bắc/Nam/Đông/Tây)
+const MAGIC_COLLIDERS = [
+  // Tường đá phía Bắc (chừa lối cầu thang Bắc: x = 11.35..14.65)
+  { x1: 0.0, y1: 0.0, x2: 11.35, y2: 5.0 },
+  { x1: 14.65, y1: 0.0, x2: 26.0, y2: 5.0 },
+  // Cột đổ & đá vỡ góc trên-trái và trên-phải
+  { x1: 1.6, y1: 5.0, x2: 3.4, y2: 6.9 },
+  { x1: 22.6, y1: 5.0, x2: 24.4, y2: 6.9 },
+  // Tường đá phía Tây (chừa lối đi Tây: y = 7.95..10.05)
+  { x1: 0.0, y1: 5.0, x2: 1.6, y2: 7.95 },
+  { x1: 0.0, y1: 10.05, x2: 1.6, y2: 18.0 },
+  // Tường đá phía Đông (chừa lối đi Đông: y = 7.95..10.05)
+  { x1: 24.4, y1: 5.0, x2: 26.0, y2: 7.95 },
+  { x1: 24.4, y1: 10.05, x2: 26.0, y2: 18.0 },
+  // 2 hồ nước trũng và viền đá góc dưới-trái, dưới-phải
+  { x1: 1.6, y1: 12.4, x2: 5.2, y2: 16.0 },
+  { x1: 20.8, y1: 12.4, x2: 24.4, y2: 16.0 },
+  // Tường đá phía Nam (chừa lối đi Nam: x = 11.35..14.65)
+  { x1: 0.0, y1: 16.0, x2: 11.35, y2: 18.0 },
+  { x1: 14.65, y1: 16.0, x2: 26.0, y2: 18.0 },
+  // 4 bệ trụ lửa trong sân đền
+  { x1: 5.65, y1: 6.7, x2: 6.55, y2: 7.8 },
+  { x1: 5.65, y1: 11.7, x2: 6.55, y2: 12.8 },
+  { x1: 19.45, y1: 6.7, x2: 20.35, y2: 7.8 },
+  { x1: 19.45, y1: 11.7, x2: 20.35, y2: 12.8 },
+];
+
+/** Kiểm tra va chạm vùng chân nhân vật với tường đá, hồ nước & trụ lửa của Đền Cổ */
 export function isMagicBlocked(nx, ny) {
-  // Lối ra phía Bắc (x: 11.2..14.8, y <= 2.8) luôn thông thoáng
-  if (nx >= 11.2 && nx <= 14.8 && ny <= 2.8) return false;
-  // Tường đá bao quanh sân đền
-  if (nx < 3.2 || nx > MAGIC_COLS - 3.2) return true;
-  if (ny < 2.6 || ny > MAGIC_ROWS - 2.4) return true;
-  // 2 hồ nước trũng góc dưới-trái và dưới-phải
-  if (nx < 6.4 && ny > 12.6) return true;
-  if (nx > MAGIC_COLS - 6.4 && ny > 12.6) return true;
+  // Vùng chân nhân vật khớp bóng đổ (hx, hy + 14px, bán kính 16x6px trên tile 48px)
+  const px1 = nx - 0.32;
+  const px2 = nx + 0.32;
+  const py1 = ny + 0.12;
+  const py2 = ny + 0.38;
+
+  for (const c of MAGIC_COLLIDERS) {
+    if (px2 > c.x1 && px1 < c.x2 && py2 > c.y1 && py1 < c.y2) {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -49,7 +90,7 @@ export function findNearMagicZone(player) {
 /** Vẽ 1 frame hoàn chỉnh của Đền Cổ Ma Thuật (ảnh bản đồ nguyên tấm PNG + Hero + đom đóm nhẹ) */
 export function renderMagicSanctumCanvas(ctx, width, height, state, timeMs) {
   ctx.imageSmoothingEnabled = false;
-  const { player, role } = state;
+  const { player, role, activePet } = state;
 
   const scale = Math.max(1.0, width / MAGIC_W, height / MAGIC_H);
   const viewW = width / scale;
@@ -72,7 +113,56 @@ export function renderMagicSanctumCanvas(ctx, width, height, state, timeMs) {
     ctx.fillRect(0, 0, MAGIC_W, MAGIC_H);
   }
 
-  // 2. VẼ HERO (TỶ LỆ CHUẨN KHÔNG BỊ THU NHỎ KHI ĐI BỘ)
+  // 1b. QUẦNG ÁNH SÁNG LỬA ẤM NHẤP NHÁY LAN RA NỀN ĐÁ QUANH 4 TRỤ ĐÁ
+  for (let i = 0; i < MAGIC_BRAZIERS.length; i++) {
+    const b = MAGIC_BRAZIERS[i];
+    const bx = b.x * MAGIC_TILE;
+    const by = (b.y - 0.15) * MAGIC_TILE;
+    const flicker = 0.90 + 0.07 * Math.sin(timeMs / 95 + b.phase) + 0.04 * Math.sin(timeMs / 53 + i * 2.3);
+    const radius = 148 * flicker;
+    const grad = ctx.createRadialGradient(bx, by, 6, bx, by, radius);
+    grad.addColorStop(0, `rgba(255, 200, 95, ${(0.32 * flicker).toFixed(3)})`);
+    grad.addColorStop(0.45, `rgba(255, 132, 38, ${(0.16 * flicker).toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(255, 90, 20, 0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(bx, by, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Hàm vẽ lửa Pixel Fire Asset Pack v1.2 (brazier_fire_red.png Floored: 8 frame 32x48, phủ khít mặt trên 4 trụ đá 42px)
+  const fireImg = getSprite(MAGIC_FIRE_IMG);
+  const drawBrazierFlame = (b) => {
+    if (!fireImg || fireImg.naturalWidth < 256) return;
+    const bx = Math.round(b.x * MAGIC_TILE);
+    const by = Math.round(b.y * MAGIC_TILE);
+    const frameIdx = (Math.floor(timeMs / 95) + b.frameOffset) % 8;
+    const sx = frameIdx * 32;
+    const drawW = 48; // 32 * 1.5 -> phần lửa thật rộng 28 * 1.5 = 42px khớp đúng 1:1 mặt trên bệ đá
+    const drawH = 72; // 48 * 1.5 -> ngọn lửa cao ~54px sắc nét
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(bx, by);
+    if (b.flip) ctx.scale(-1, 1);
+    // Tâm phần lửa thật trong frame 32px nằm ở x=14 -> dịch nhẹ +3px để căn giữa tuyệt đối trên bệ đá
+    ctx.drawImage(fireImg, sx, 0, 32, 48, -Math.round(drawW / 2) + 3, -drawH, drawW, drawH);
+    ctx.restore();
+  };
+
+  // Vẽ lửa của các trụ nằm phía sau (phía trên) nhân vật trước
+  for (let i = 0; i < MAGIC_BRAZIERS.length; i++) {
+    if (MAGIC_BRAZIERS[i].baseY <= player.y) drawBrazierFlame(MAGIC_BRAZIERS[i]);
+  }
+
+  // 2. VẼ HERO & THÚ CƯNG ĐỒNG HÀNH (Y-SORT ĐƠN GIẢN)
+  const petSt = activePet ? getCompanionPetState() : null;
+  if (activePet && petSt && petSt.y <= player.y) {
+    renderCompanionPet(ctx, MAGIC_TILE, timeMs, activePet);
+  }
   const hx = player.x * MAGIC_TILE;
   const hy = player.y * MAGIC_TILE;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
@@ -98,6 +188,15 @@ export function renderMagicSanctumCanvas(ctx, width, height, state, timeMs) {
     } else {
       ctx.drawImage(sp, hx - 30, hy - 44 - stepBob, 60, 60);
     }
+  }
+
+  if (activePet && petSt && petSt.y > player.y) {
+    renderCompanionPet(ctx, MAGIC_TILE, timeMs, activePet);
+  }
+
+  // Vẽ lửa của các trụ nằm phía trước (phía dưới) nhân vật để đúng chiều sâu 2.5D
+  for (let i = 0; i < MAGIC_BRAZIERS.length; i++) {
+    if (MAGIC_BRAZIERS[i].baseY > player.y) drawBrazierFlame(MAGIC_BRAZIERS[i]);
   }
 
   // 3. ĐOM ĐÓM LỬA / MA THUẬT NHẸ BAY LƠ LỬNG
