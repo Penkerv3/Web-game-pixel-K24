@@ -69,13 +69,30 @@ using (var scope = app.Services.CreateScope())
     {
         try
         {
+            static async Task ExecSqlAsync(DbContext ctx, string sql)
+            {
+                var conn = ctx.Database.GetDbConnection();
+                var wasClosed = conn.State != System.Data.ConnectionState.Open;
+                if (wasClosed) await conn.OpenAsync();
+                try
+                {
+                    await using var cmd = conn.CreateCommand();
+                    cmd.CommandText = sql;
+                    await cmd.ExecuteNonQueryAsync();
+                }
+                finally
+                {
+                    if (wasClosed) await conn.CloseAsync();
+                }
+            }
+
             await db.Database.EnsureCreatedAsync();
             if (db.Database.IsNpgsql())
             {
                 var hasOldSchema = await db.Database.SqlQueryRaw<int>(
                     "SELECT CASE WHEN EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='farm_plots') AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='farm_plots' AND column_name='user_id') THEN 1 ELSE 0 END AS \"Value\"").FirstAsync();
                 if (hasOldSchema == 1)
-                    await db.Database.ExecuteSqlRawAsync("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+                    await ExecSqlAsync(db, "DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
 
                 var dbDir = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "3_BackEnd_IN4533", "database"));
                 foreach (var sqlFile in new[] { "01_schema_full.sql", "02_seed_catalogs_and_100_vocab.sql", "05_cloud_save_and_single_session.sql" })
@@ -83,10 +100,10 @@ using (var scope = app.Services.CreateScope())
                     var sqlPath = Path.Combine(dbDir, sqlFile);
                     if (!File.Exists(sqlPath)) continue;
                     var sqlText = await File.ReadAllTextAsync(sqlPath);
-                    try { await db.Database.ExecuteSqlRawAsync(sqlText); }
+                    try { await ExecSqlAsync(db, sqlText); }
                     catch (Exception schemaEx) { Console.WriteLine($"[DB {sqlFile}] {schemaEx.Message}"); }
                 }
-                await db.Database.ExecuteSqlRawAsync(@"
+                await ExecSqlAsync(db, @"
                     ALTER TABLE hero_profiles ADD COLUMN IF NOT EXISTS unlocked_roles_json TEXT NOT NULL DEFAULT '[""Farmer""]';
                     ALTER TABLE hero_profiles ALTER COLUMN loadout_json DROP DEFAULT;
                     ALTER TABLE hero_profiles ALTER COLUMN loadout_json TYPE TEXT USING loadout_json::text;
@@ -115,7 +132,7 @@ using (var scope = app.Services.CreateScope())
                         expires_at_utc TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '6 hours')
                     );
                 ");
-                await db.Database.ExecuteSqlRawAsync(@"
+                await ExecSqlAsync(db, @"
                     ALTER TABLE crop_catalog DROP CONSTRAINT IF EXISTS crop_catalog_crop_key_check;
                     ALTER TABLE crop_catalog ADD CONSTRAINT crop_catalog_crop_key_check
                       CHECK (crop_key IN ('carrot','tomato','potato','watermelon','pumpkin','corn','broccoli','eggplant','berry','beetroot','grape'));
