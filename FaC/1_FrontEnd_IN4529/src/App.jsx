@@ -131,6 +131,8 @@ export default function App() {
     setSceneFade(1);
     setTimeout(() => {
       applyFn();
+      const p = playerRef.current;
+      wordFarmApi.savePosition(p.x, p.y, p.facing, getCurrentMapZone());
       keysRef.current.clear();
       setSceneFade(0);
       setTimeout(() => { sceneBusyRef.current = false; }, 210);
@@ -148,16 +150,57 @@ export default function App() {
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
 
+  const getCurrentMapZone = () => (
+    inHouseRef.current ? 'house' : (inVillageRef.current ? 'village' : (inMagicZoneRef.current ? 'magic' : 'farm'))
+  );
+
+  const applyPlayerLocationFromSnapshot = (s) => {
+    if (!s) return;
+    const zone = s.mapZone || 'farm';
+    const sx = Number(s.posX);
+    const sy = Number(s.posY);
+    const facing = s.facing || 'south';
+
+    if (zone === 'village') {
+      inHouseRef.current = false; setInHouse(false);
+      inMagicZoneRef.current = false; setInMagicZone(false);
+      inVillageRef.current = true; setInVillage(true);
+      const valid = Number.isFinite(sx) && Number.isFinite(sy) && sx >= 0.6 && sx <= VILLAGE_COLS - 0.6 && sy >= 1.8 && sy <= VILLAGE_ROWS - 0.6 && !isVillageBlocked(sx, sy);
+      playerRef.current.x = valid ? sx : VILLAGE_SPAWN_EAST.x;
+      playerRef.current.y = valid ? sy : VILLAGE_SPAWN_EAST.y;
+    } else if (zone === 'house') {
+      inVillageRef.current = false; setInVillage(false);
+      inMagicZoneRef.current = false; setInMagicZone(false);
+      inHouseRef.current = true; setInHouse(true);
+      const decorList = s.houseDecor || [];
+      const valid = Number.isFinite(sx) && Number.isFinite(sy) && sx >= 1 && sx <= HOUSE_COLS - 1 && sy >= 2 && sy <= HOUSE_ROWS - 1 && !isHouseBlocked(sx, sy, decorList);
+      playerRef.current.x = valid ? sx : HOUSE_SPAWN.x;
+      playerRef.current.y = valid ? sy : HOUSE_SPAWN.y;
+    } else if (zone === 'magic') {
+      inHouseRef.current = false; setInHouse(false);
+      inVillageRef.current = false; setInVillage(false);
+      inMagicZoneRef.current = true; setInMagicZone(true);
+      const valid = Number.isFinite(sx) && Number.isFinite(sy) && sx >= 1 && sx <= MAGIC_COLS - 1 && sy >= 1 && sy <= MAGIC_ROWS - 1 && !isMagicBlocked(sx, sy);
+      playerRef.current.x = valid ? sx : MAGIC_SPAWN.x;
+      playerRef.current.y = valid ? sy : MAGIC_SPAWN.y;
+    } else {
+      inHouseRef.current = false; setInHouse(false);
+      inVillageRef.current = false; setInVillage(false);
+      inMagicZoneRef.current = false; setInMagicZone(false);
+      const valid = Number.isFinite(sx) && Number.isFinite(sy) && sx >= 1 && sx <= MAP_COLS - 1 && sy >= 2 && sy <= MAP_ROWS - 1 && !isFarmBlocked(sx, sy);
+      playerRef.current.x = valid ? sx : DEFAULT_SPAWN.x;
+      playerRef.current.y = valid ? sy : DEFAULT_SPAWN.y;
+    }
+    playerRef.current.facing = facing;
+    playerRef.current.moving = false;
+  };
+
   // Khôi phục phiên đăng nhập từ JWT / LocalStorage
   useEffect(() => {
     wordFarmApi.restoreSession().then(s => {
       if (s) {
         setSnapshot(s);
-        const sx = s.posX >= 1 && s.posX <= MAP_COLS - 1 ? s.posX : DEFAULT_SPAWN.x;
-        const sy = s.posY >= 2 && s.posY <= MAP_ROWS - 1 ? s.posY : DEFAULT_SPAWN.y;
-        playerRef.current.x = isFarmBlocked(sx, sy) ? DEFAULT_SPAWN.x : sx;
-        playerRef.current.y = isFarmBlocked(sx, sy) ? DEFAULT_SPAWN.y : sy;
-        playerRef.current.facing = s.facing || 'south';
+        applyPlayerLocationFromSnapshot(s);
       }
       setBooting(false);
     });
@@ -189,7 +232,10 @@ export default function App() {
     const hbId = setInterval(() => {
       wordFarmApi.sendHeartbeat().catch(() => {});
     }, 25000);
-    const onPageHide = () => { wordFarmApi.flushCloudSave(); };
+    const onPageHide = () => {
+      const p = playerRef.current;
+      wordFarmApi.flushCloudSave({ x: p.x, y: p.y, facing: p.facing, mapZone: getCurrentMapZone() });
+    };
     window.addEventListener('pagehide', onPageHide);
     return () => {
       clearInterval(hbId);
@@ -758,11 +804,15 @@ export default function App() {
         else if (dx > 0) p.facing = 'east';
         else if (dx < 0) p.facing = 'west';
 
-        if (now - lastSave > 1800) {
+        if (now - lastSave > 1200) {
           lastSave = now;
-          wordFarmApi.savePosition(p.x, p.y, p.facing);
+          wordFarmApi.savePosition(p.x, p.y, p.facing, getCurrentMapZone());
         }
       } else {
+        if (p.moving) {
+          lastSave = now;
+          wordFarmApi.savePosition(p.x, p.y, p.facing, getCurrentMapZone());
+        }
         p.moving = false;
       }
 
@@ -1226,7 +1276,14 @@ export default function App() {
       </div>
 
       {/* MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ 100% PIXEL */}
-      {!snapshot && <AuthPixelModal onSuccess={(s) => setSnapshot(s)} />}
+      {!snapshot && (
+        <AuthPixelModal
+          onSuccess={(s) => {
+            setSnapshot(s);
+            applyPlayerLocationFromSnapshot(s);
+          }}
+        />
+      )}
 
       {/* MÀN HÌNH SÂN KHẤU CHIẾN ĐẤU 10 MÀN MULTI-WAVE */}
       {snapshot && battleConfig && (
@@ -1586,7 +1643,13 @@ export default function App() {
               initialTab={activeModal === 'book_collection' ? 'collection' : 'monsters'}
               onClose={() => setActiveModal(null)}
               onRoleChange={async (role) => setSnapshot(await wordFarmApi.changeRole(role))}
-              onLogout={() => { wordFarmApi.logout(); setSnapshot(null); setActiveModal(null); }}
+              onLogout={async () => {
+                const p = playerRef.current;
+                await wordFarmApi.logout(false, { x: p.x, y: p.y, facing: p.facing, mapZone: getCurrentMapZone() });
+                soundFx.stopWeatherAmbience();
+                setSnapshot(null);
+                setActiveModal(null);
+              }}
             />
           )}
           {activeModal === 'shop' && (

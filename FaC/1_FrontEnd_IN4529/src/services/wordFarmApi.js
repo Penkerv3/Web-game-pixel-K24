@@ -44,6 +44,7 @@ function buildCloudPayload(p) {
     vocabProgress: p.vocabProgress || {},
     scarecrowHp: p.scarecrowHp ?? 2,
     npcRelations: p.npcRelations || {},
+    mapZone: p.mapZone || 'farm',
   };
   return {
     expectedVersion: cloudStateVersion,
@@ -587,6 +588,7 @@ function hydrateLocalSnapshot(p) {
     npcRelations: Object.fromEntries(
       Object.entries(p.npcRelations || {}).map(([k, v]) => [k, { talkCount: Number(v?.talkCount || 0), tradeCount: Number(v?.tradeCount || 0) }])
     ),
+    mapZone: p.mapZone || 'farm',
     usedHotbarSlots,
     plots,
     masteredVocabCount: mastered,
@@ -668,9 +670,17 @@ export const wordFarmApi = {
     }
   },
 
-  async flushCloudSave() {
+  async flushCloudSave(finalPos = null) {
     if (cloudSaveTimer) { clearTimeout(cloudSaveTimer); cloudSaveTimer = null; }
-    const latest = currentLocalUser()?.acc?.profile;
+    const loc = currentLocalUser();
+    const latest = loc?.acc?.profile;
+    if (latest && finalPos) {
+      if (Number.isFinite(finalPos.x)) latest.posX = finalPos.x;
+      if (Number.isFinite(finalPos.y)) latest.posY = finalPos.y;
+      if (finalPos.facing) latest.facing = finalPos.facing;
+      if (finalPos.mapZone) latest.mapZone = finalPos.mapZone;
+      try { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(loc.db)); } catch {}
+    }
     if (isServerOnline && latest) await pushCloudStateNow(latest);
   },
 
@@ -684,13 +694,28 @@ export const wordFarmApi = {
     if (cloudSaveTimer) { clearTimeout(cloudSaveTimer); cloudSaveTimer = null; }
   },
 
-  async logout(skipRemote = false) {
+  async logout(skipRemote = false, finalPos = null) {
     if (cloudSaveTimer) { clearTimeout(cloudSaveTimer); cloudSaveTimer = null; }
+    const loc = currentLocalUser();
+    const latest = loc?.acc?.profile;
+    if (latest && finalPos) {
+      if (Number.isFinite(finalPos.x)) latest.posX = finalPos.x;
+      if (Number.isFinite(finalPos.y)) latest.posY = finalPos.y;
+      if (finalPos.facing) latest.facing = finalPos.facing;
+      if (finalPos.mapZone) latest.mapZone = finalPos.mapZone;
+      try { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(loc.db)); } catch {}
+    }
     const token = localStorage.getItem('wf_access_token');
     if (!skipRemote && isServerOnline && token) {
       try {
-        const latest = currentLocalUser()?.acc?.profile;
-        if (latest) await pushCloudStateNow(latest);
+        if (latest) {
+          await apiClient.put('/api/player/position', {
+            posX: latest.posX ?? 12.0,
+            posY: latest.posY ?? 8.0,
+            facing: latest.facing || 'south',
+          }).catch(() => {});
+          await pushCloudStateNow(latest);
+        }
         await apiClient.post('/api/auth/logout');
       } catch {}
     }
@@ -724,13 +749,19 @@ export const wordFarmApi = {
     return null;
   },
 
-  async savePosition(posX, posY, facing) {
-    if (isServerOnline) {
-      apiClient.put('/api/player/position', { posX, posY, facing }).catch(() => {});
-      return;
-    }
+  async savePosition(posX, posY, facing, mapZone = null) {
     const loc = currentLocalUser();
-    if (loc) { loc.acc.profile.posX = posX; loc.acc.profile.posY = posY; loc.acc.profile.facing = facing; writeLocalDb(loc.db); }
+    if (loc) {
+      loc.acc.profile.posX = posX;
+      loc.acc.profile.posY = posY;
+      loc.acc.profile.facing = facing || 'south';
+      if (mapZone) loc.acc.profile.mapZone = mapZone;
+      try { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(loc.db)); } catch {}
+    }
+    if (isServerOnline) {
+      apiClient.put('/api/player/position', { posX, posY, facing: facing || 'south' }).catch(() => {});
+      if (loc) scheduleCloudSave(loc.db);
+    }
   },
 
   async interactPlot(plotIndex, action, cropKey = null, answerWord = null, vocabId = null) {
