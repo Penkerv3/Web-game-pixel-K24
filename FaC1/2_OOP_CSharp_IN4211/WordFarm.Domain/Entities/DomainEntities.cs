@@ -15,21 +15,23 @@ public class User
 {
     public Guid Id { get; private set; }               // Khóa chính UUID
     public string Username { get; private set; } = ""; // Tên đăng nhập duy nhất (3-20 ký tự)
+    public string? Email { get; private set; }         // Email xác thực OTP & khôi phục mật khẩu
     public string PasswordHash { get; private set; } = ""; // Mật khẩu đã băm có muối (PBKDF2)
     public DateTime CreatedAtUtc { get; private set; } // Thời điểm tạo tài khoản chuẩn UTC
 
     protected User() { } // Constructor protected phục vụ EF Core materialize
 
-    private User(Guid id, string username, string passwordHash, DateTime createdAtUtc)
+    private User(Guid id, string username, string passwordHash, DateTime createdAtUtc, string? email = null)
     {
         Id = id;                       // Gán mã định danh UUID
         Username = username;           // Gán tên đăng nhập đã chuẩn hóa
+        Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
         PasswordHash = passwordHash;   // Gán chuỗi mật khẩu đã băm
         CreatedAtUtc = createdAtUtc;   // Lưu thời điểm tạo chuẩn UTC
     }
 
     /// <summary>Factory Method khởi tạo User hợp lệ (kiểm tra luật nghiệp vụ trước khi tạo).</summary>
-    public static User Create(string username, string passwordHash)
+    public static User Create(string username, string passwordHash, string? email = null)
     {
         var clean = (username ?? "").Trim(); // Cắt khoảng trắng đầu cuối
         if (!Regex.IsMatch(clean, @"^[a-zA-Z0-9_]{3,20}$"))
@@ -37,8 +39,49 @@ public class User
         if (string.IsNullOrWhiteSpace(passwordHash))
             throw new DomainException("PasswordHash không được rỗng.", "INVALID_PASSWORD_HASH", 400);
 
-        return new User(Guid.NewGuid(), clean, passwordHash, DateTime.UtcNow); // Tạo thực thể hợp lệ
+        return new User(Guid.NewGuid(), clean, passwordHash, DateTime.UtcNow, email); // Tạo thực thể hợp lệ
     }
+
+    public void SetEmail(string? email)
+        => Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
+
+    public void ChangePasswordHash(string newPasswordHash)
+    {
+        if (string.IsNullOrWhiteSpace(newPasswordHash))
+            throw new DomainException("PasswordHash không được rỗng.", "INVALID_PASSWORD_HASH", 400);
+        PasswordHash = newPasswordHash;
+    }
+}
+
+/// <summary>Thực thể mã OTP 6 chữ số xác thực Email khi Đăng ký hoặc Quên mật khẩu.</summary>
+public class EmailOtpCode
+{
+    public Guid Id { get; private set; }
+    public string Email { get; private set; } = "";
+    public string Purpose { get; private set; } = "REGISTER"; // REGISTER | RESET_PASSWORD
+    public string Code { get; private set; } = "";
+    public DateTime ExpiresAtUtc { get; private set; }
+    public bool IsUsed { get; private set; }
+    public int Attempts { get; private set; }
+    public DateTime CreatedAtUtc { get; private set; }
+
+    protected EmailOtpCode() { }
+
+    public static EmailOtpCode Create(string email, string purpose, string code, TimeSpan lifetime)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            Email = (email ?? "").Trim().ToLowerInvariant(),
+            Purpose = (purpose ?? "REGISTER").Trim().ToUpperInvariant(),
+            Code = (code ?? "").Trim(),
+            ExpiresAtUtc = DateTime.UtcNow.Add(lifetime),
+            IsUsed = false,
+            Attempts = 0,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+    public void MarkUsed() => IsUsed = true;
+    public void IncrementAttempts() => Attempts += 1;
 }
 
 /// <summary>Thực thể RefreshToken xoay vòng phiên đăng nhập an toàn (Chương 5 IN4211).</summary>
@@ -49,10 +92,11 @@ public class RefreshToken
     public string Token { get; private set; } = "";  // Chuỗi token ngẫu nhiên mật mã học
     public DateTime ExpiresAtUtc { get; private set; } // Thời điểm hết hạn
     public bool IsRevoked { get; private set; }      // Cờ đã thu hồi (đăng xuất / đã xoay vòng)
+    public Guid? SessionId { get; private set; }     // Gắn chặt với phiên đăng nhập duy nhất (Single Session)
 
     protected RefreshToken() { }
 
-    public static RefreshToken Create(Guid userId, string token, TimeSpan lifetime)
+    public static RefreshToken Create(Guid userId, string token, TimeSpan lifetime, Guid? sessionId = null)
     {
         if (userId == Guid.Empty) throw new ArgumentException("UserId không hợp lệ.");
         if (string.IsNullOrWhiteSpace(token)) throw new ArgumentException("Token không được trống.");
@@ -62,7 +106,8 @@ public class RefreshToken
             UserId = userId,                          // Gắn chủ sở hữu
             Token = token,                            // Gắn giá trị token
             ExpiresAtUtc = DateTime.UtcNow.Add(lifetime), // Thiết lập hạn sử dụng
-            IsRevoked = false                         // Mặc định đang hoạt động
+            IsRevoked = false,                        // Mặc định đang hoạt động
+            SessionId = sessionId                     // Gắn mã phiên đăng nhập hiện tại
         };
     }
 
@@ -85,7 +130,7 @@ public class HeroProfile
     public int UnlockedStage { get; private set; } = 1;// Màn cao nhất đã mở (1..10, thắng màn trước mở màn sau)
     public int ScarecrowHp { get; private set; } = 2;  // Bù Nhìn Rơm 2 HP độc quyền Nông Dân
     public string LoadoutJson { get; private set; } = "[\"carrot\",\"tomato\",\"potato\"]"; // 3 ô nông sản làm máu
-    public string ActiveBagJson { get; private set; } = "[\"small_health_potion\",\"green_antidote\",\"iron_bear_trap\",\"ancient_hint_scroll\",\"espresso_shot\",\"frost_freeze_vial\"]"; // 6 món mang ra trận
+    public string ActiveBagJson { get; private set; } = "[]"; // Tài khoản mới không có sẵn vật phẩm chiến đấu (tự mua ở Làng Cổ!)
     public string UnlockedRolesJson { get; private set; } = "[\"Farmer\"]"; // Danh sách Role đã mở khóa
     public double PosX { get; private set; } = 12.0;   // Tọa độ X trên bản đồ Nông Trại 2.5D
     public double PosY { get; private set; } = 8.0;    // Tọa độ Y trên bản đồ Nông Trại 2.5D
@@ -187,6 +232,148 @@ public class HeroProfile
         Facing = string.IsNullOrWhiteSpace(facing) ? "south" : facing;
         UpdatedAtUtc = DateTime.UtcNow;
     }
+
+    /// <summary>Đồng bộ các chỉ số lõi từ gói Cloud Save đã xác thực của phiên hiện hành.</summary>
+    public void SyncCoreStats(int level, int exp, int gold, int unlockedStage, HeroRole role, string unlockedRolesJson, string loadoutJson, string activeBagJson, double posX, double posY, string facing)
+    {
+        Level = Math.Max(1, level);
+        Exp = Math.Max(0, exp);
+        Gold = Math.Max(0, gold);
+        UnlockedStage = Math.Clamp(unlockedStage, 1, 25);
+        Role = role;
+        if (!string.IsNullOrWhiteSpace(unlockedRolesJson)) UnlockedRolesJson = unlockedRolesJson;
+        if (!string.IsNullOrWhiteSpace(loadoutJson)) LoadoutJson = loadoutJson;
+        if (!string.IsNullOrWhiteSpace(activeBagJson)) ActiveBagJson = activeBagJson;
+        PosX = Math.Clamp(posX, 0, 40);
+        PosY = Math.Clamp(posY, 0, 30);
+        Facing = string.IsNullOrWhiteSpace(facing) ? "south" : facing;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+}
+
+/// <summary>Thực thể Lưu Tiến Trình Đầy Đủ trên Server (Full Cloud State + Optimistic Concurrency).</summary>
+public class PlayerCloudState
+{
+    public Guid UserId { get; private set; }
+    public long StateVersion { get; private set; } = 1;
+    public string StateJson { get; private set; } = "{}";
+    public DateTime UpdatedAtUtc { get; private set; } = DateTime.UtcNow;
+
+    protected PlayerCloudState() { }
+
+    public static PlayerCloudState Create(Guid userId, string stateJson)
+        => new() { UserId = userId, StateVersion = 1, StateJson = string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson, UpdatedAtUtc = DateTime.UtcNow };
+
+    public void Update(string stateJson, long? expectedVersion)
+    {
+        if (expectedVersion.HasValue && expectedVersion.Value > 0 && expectedVersion.Value != StateVersion)
+            throw new DomainException("Dữ liệu tài khoản đã được cập nhật từ phiên mới hơn. Vui lòng tải lại!", "STATE_VERSION_CONFLICT", 409);
+        StateJson = string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson;
+        StateVersion += 1;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+}
+
+/// <summary>Thực thể Phiên Đăng Nhập Duy Nhất (Single Active Session per Account / Server).</summary>
+public class ActiveSession
+{
+    public Guid UserId { get; private set; }
+    public Guid SessionId { get; private set; }
+    public string Username { get; private set; } = "";
+    public string DeviceLabel { get; private set; } = "Web Browser";
+    public string IpAddress { get; private set; } = "";
+    public DateTime CreatedAtUtc { get; private set; }
+    public DateTime LastHeartbeatUtc { get; private set; }
+    public DateTime ExpiresAtUtc { get; private set; }
+
+    protected ActiveSession() { }
+
+    public static ActiveSession Create(Guid userId, Guid sessionId, string username, string deviceLabel, string ipAddress, TimeSpan lifetime)
+    {
+        var now = DateTime.UtcNow;
+        return new ActiveSession
+        {
+            UserId = userId,
+            SessionId = sessionId,
+            Username = username,
+            DeviceLabel = string.IsNullOrWhiteSpace(deviceLabel) ? "Web Browser" : deviceLabel[..Math.Min(120, deviceLabel.Length)],
+            IpAddress = ipAddress ?? "",
+            CreatedAtUtc = now,
+            LastHeartbeatUtc = now,
+            ExpiresAtUtc = now.Add(lifetime)
+        };
+    }
+
+    public void Replace(Guid newSessionId, string deviceLabel, string ipAddress, TimeSpan lifetime)
+    {
+        var now = DateTime.UtcNow;
+        SessionId = newSessionId;
+        DeviceLabel = string.IsNullOrWhiteSpace(deviceLabel) ? "Web Browser" : deviceLabel[..Math.Min(120, deviceLabel.Length)];
+        IpAddress = ipAddress ?? "";
+        CreatedAtUtc = now;
+        LastHeartbeatUtc = now;
+        ExpiresAtUtc = now.Add(lifetime);
+    }
+
+    public void Touch(TimeSpan lifetime)
+    {
+        var now = DateTime.UtcNow;
+        LastHeartbeatUtc = now;
+        ExpiresAtUtc = now.Add(lifetime);
+    }
+}
+
+/// <summary>Cấu hình cân bằng game toàn server do Admin chỉnh sửa trực tiếp (tỷ lệ Gacha, giá bán, nhân vật...).</summary>
+public class GameAdminConfig
+{
+    public string ConfigKey { get; private set; } = "global";
+    public string ConfigJson { get; private set; } = "{}";
+    public string UpdatedBy { get; private set; } = "system";
+    public DateTime UpdatedAtUtc { get; private set; } = DateTime.UtcNow;
+
+    protected GameAdminConfig() { }
+
+    public static GameAdminConfig Create(string configKey, string configJson, string updatedBy)
+        => new()
+        {
+            ConfigKey = string.IsNullOrWhiteSpace(configKey) ? "global" : configKey,
+            ConfigJson = string.IsNullOrWhiteSpace(configJson) ? "{}" : configJson,
+            UpdatedBy = string.IsNullOrWhiteSpace(updatedBy) ? "admin" : updatedBy,
+            UpdatedAtUtc = DateTime.UtcNow
+        };
+
+    public void Update(string configJson, string updatedBy)
+    {
+        ConfigJson = string.IsNullOrWhiteSpace(configJson) ? "{}" : configJson;
+        UpdatedBy = string.IsNullOrWhiteSpace(updatedBy) ? "admin" : updatedBy;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+}
+
+/// <summary>Nhật ký kiểm toán mọi thao tác quản trị của Admin (lưu bền vững trong PostgreSQL/SQLite).</summary>
+public class AdminAuditLog
+{
+    public Guid Id { get; private set; }
+    public string AdminUsername { get; private set; } = "";
+    public string Action { get; private set; } = "";
+    public string Target { get; private set; } = "";
+    public string Summary { get; private set; } = "";
+    public string IpAddress { get; private set; } = "";
+    public DateTime CreatedAtUtc { get; private set; }
+
+    protected AdminAuditLog() { }
+
+    public static AdminAuditLog Create(string adminUsername, string action, string target, string summary, string ipAddress)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            AdminUsername = string.IsNullOrWhiteSpace(adminUsername) ? "admin" : adminUsername[..Math.Min(32, adminUsername.Length)],
+            Action = string.IsNullOrWhiteSpace(action) ? "ACTION" : action[..Math.Min(48, action.Length)],
+            Target = (target ?? "")[..Math.Min(64, (target ?? "").Length)],
+            Summary = (summary ?? "")[..Math.Min(500, (summary ?? "").Length)],
+            IpAddress = (ipAddress ?? "")[..Math.Min(64, (ipAddress ?? "").Length)],
+            CreatedAtUtc = DateTime.UtcNow
+        };
 }
 
 /// <summary>
@@ -372,6 +559,64 @@ public class VocabularyWord
 
     public static VocabularyWord Create(int id, string word, string meaningVi, string category, string clueVi)
         => new() { Id = id, Word = word.Trim().ToUpperInvariant(), MeaningVi = meaningVi, Category = category, ClueVi = clueVi };
+
+    public void Update(string word, string meaningVi, string category, string clueVi)
+    {
+        if (!string.IsNullOrWhiteSpace(word)) Word = word.Trim().ToUpperInvariant();
+        if (!string.IsNullOrWhiteSpace(meaningVi)) MeaningVi = meaningVi.Trim();
+        if (!string.IsNullOrWhiteSpace(category)) Category = category.Trim();
+        if (!string.IsNullOrWhiteSpace(clueVi)) ClueVi = clueVi.Trim();
+    }
+}
+
+/// <summary>Thực thể Mã Giftcode thưởng Vàng & Vật phẩm do Admin tạo.</summary>
+public class GiftCode
+{
+    public string Code { get; private set; } = "";
+    public int GoldReward { get; private set; }
+    public string? ItemCode { get; private set; }
+    public int ItemQty { get; private set; }
+    public int MaxUses { get; private set; } = 100;
+    public int UsedCount { get; private set; }
+    public bool IsActive { get; private set; } = true;
+    public string Note { get; private set; } = "";
+    public DateTime? ExpiresAtUtc { get; private set; }
+    public string CreatedBy { get; private set; } = "admin";
+    public DateTime CreatedAtUtc { get; private set; } = DateTime.UtcNow;
+
+    protected GiftCode() { }
+
+    public static GiftCode Create(string code, int goldReward, string? itemCode, int itemQty, int maxUses, DateTime? expiresAtUtc, string note, string createdBy)
+        => new()
+        {
+            Code = code.Trim().ToUpperInvariant(),
+            GoldReward = Math.Max(0, goldReward),
+            ItemCode = string.IsNullOrWhiteSpace(itemCode) ? null : itemCode.Trim(),
+            ItemQty = Math.Max(0, itemQty),
+            MaxUses = Math.Max(1, maxUses),
+            UsedCount = 0,
+            IsActive = true,
+            Note = (note ?? "").Trim(),
+            ExpiresAtUtc = expiresAtUtc,
+            CreatedBy = string.IsNullOrWhiteSpace(createdBy) ? "admin" : createdBy,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+    public void SetActive(bool active) => IsActive = active;
+    public void IncrementUsed() => UsedCount += 1;
+}
+
+/// <summary>Lịch sử người chơi đã nhập Giftcode (chống nhập trùng mỗi tài khoản 1 lần).</summary>
+public class GiftCodeRedemption
+{
+    public Guid UserId { get; private set; }
+    public string Code { get; private set; } = "";
+    public DateTime RedeemedAtUtc { get; private set; } = DateTime.UtcNow;
+
+    protected GiftCodeRedemption() { }
+
+    public static GiftCodeRedemption Create(Guid userId, string code)
+        => new() { UserId = userId, Code = code.Trim().ToUpperInvariant(), RedeemedAtUtc = DateTime.UtcNow };
 }
 
 /// <summary>Thực thể Tiến trình Học thuộc Từ vựng theo từng người chơi.</summary>

@@ -21,6 +21,13 @@ public class WordFarmDbContext : DbContext
     public DbSet<UserVocabProgress> UserVocabProgress => Set<UserVocabProgress>();
     public DbSet<SeenMonster> SeenMonsters => Set<SeenMonster>();
     public DbSet<BattleSession> BattleSessions => Set<BattleSession>();
+    public DbSet<PlayerCloudState> PlayerCloudStates => Set<PlayerCloudState>();
+    public DbSet<ActiveSession> ActiveSessions => Set<ActiveSession>();
+    public DbSet<GameAdminConfig> GameAdminConfigs => Set<GameAdminConfig>();
+    public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
+    public DbSet<GiftCode> GiftCodes => Set<GiftCode>();
+    public DbSet<GiftCodeRedemption> GiftCodeRedemptions => Set<GiftCodeRedemption>();
+    public DbSet<EmailOtpCode> EmailOtpCodes => Set<EmailOtpCode>();
 
     protected override void OnModelCreating(ModelBuilder mb)
     {
@@ -31,6 +38,7 @@ public class WordFarmDbContext : DbContext
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id");
             e.Property(x => x.Username).HasColumnName("username").HasMaxLength(32).IsRequired();
+            e.Property(x => x.Email).HasColumnName("email").HasMaxLength(120);
             e.Property(x => x.PasswordHash).HasColumnName("password_hash").IsRequired();
             e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
         });
@@ -45,6 +53,7 @@ public class WordFarmDbContext : DbContext
             e.Property(x => x.Token).HasColumnName("token").IsRequired();
             e.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
             e.Property(x => x.IsRevoked).HasColumnName("is_revoked");
+            e.Property(x => x.SessionId).HasColumnName("session_id");
         });
 
         // 3. hero_profiles
@@ -153,6 +162,99 @@ public class WordFarmDbContext : DbContext
             e.Property(x => x.ExpEarned).HasColumnName("exp_earned");
             e.Property(x => x.StartedAtUtc).HasColumnName("started_at_utc");
             e.Property(x => x.FinishedAtUtc).HasColumnName("finished_at_utc");
+        });
+
+        // 11. player_cloud_states (Full Cloud Save JSON + Optimistic Concurrency)
+        mb.Entity<PlayerCloudState>(e =>
+        {
+            e.ToTable("player_cloud_states");
+            e.HasKey(x => x.UserId);
+            e.Property(x => x.UserId).HasColumnName("user_id");
+            e.Property(x => x.StateVersion).HasColumnName("state_version");
+            e.Property(x => x.StateJson).HasColumnName("state_json");
+            e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
+        });
+
+        // 12. active_sessions (Single Active Session Enforcement)
+        mb.Entity<ActiveSession>(e =>
+        {
+            e.ToTable("active_sessions");
+            e.HasKey(x => x.UserId);
+            e.Property(x => x.UserId).HasColumnName("user_id");
+            e.Property(x => x.SessionId).HasColumnName("session_id");
+            e.Property(x => x.Username).HasColumnName("username").HasMaxLength(32);
+            e.Property(x => x.DeviceLabel).HasColumnName("device_label").HasMaxLength(128);
+            e.Property(x => x.IpAddress).HasColumnName("ip_address").HasMaxLength(64);
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            e.Property(x => x.LastHeartbeatUtc).HasColumnName("last_heartbeat_utc");
+            e.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+        });
+
+        // 13. game_admin_configs (Cấu hình Admin toàn server: tỷ lệ, giá bán, nhân vật...)
+        mb.Entity<GameAdminConfig>(e =>
+        {
+            e.ToTable("game_admin_configs");
+            e.HasKey(x => x.ConfigKey);
+            e.Property(x => x.ConfigKey).HasColumnName("config_key").HasMaxLength(32);
+            e.Property(x => x.ConfigJson).HasColumnName("config_json");
+            e.Property(x => x.UpdatedBy).HasColumnName("updated_by").HasMaxLength(32);
+            e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
+        });
+
+        // 14. admin_audit_logs (Nhật ký thao tác của Admin)
+        mb.Entity<AdminAuditLog>(e =>
+        {
+            e.ToTable("admin_audit_logs");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.AdminUsername).HasColumnName("admin_username").HasMaxLength(32);
+            e.Property(x => x.Action).HasColumnName("action").HasMaxLength(48);
+            e.Property(x => x.Target).HasColumnName("target").HasMaxLength(64);
+            e.Property(x => x.Summary).HasColumnName("summary").HasMaxLength(500);
+            e.Property(x => x.IpAddress).HasColumnName("ip_address").HasMaxLength(64);
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+        });
+
+        // 15. gift_codes & 16. gift_code_redemptions
+        mb.Entity<GiftCode>(e =>
+        {
+            e.ToTable("gift_codes");
+            e.HasKey(x => x.Code);
+            e.Property(x => x.Code).HasColumnName("code").HasMaxLength(32);
+            e.Property(x => x.GoldReward).HasColumnName("gold_reward");
+            e.Property(x => x.ItemCode).HasColumnName("item_code").HasMaxLength(48);
+            e.Property(x => x.ItemQty).HasColumnName("item_qty");
+            e.Property(x => x.MaxUses).HasColumnName("max_uses");
+            e.Property(x => x.UsedCount).HasColumnName("used_count");
+            e.Property(x => x.IsActive).HasColumnName("is_active");
+            e.Property(x => x.Note).HasColumnName("note").HasMaxLength(200);
+            e.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            e.Property(x => x.CreatedBy).HasColumnName("created_by").HasMaxLength(32);
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+        });
+
+        mb.Entity<GiftCodeRedemption>(e =>
+        {
+            e.ToTable("gift_code_redemptions");
+            e.HasKey(x => new { x.UserId, x.Code });
+            e.Property(x => x.UserId).HasColumnName("user_id");
+            e.Property(x => x.Code).HasColumnName("code").HasMaxLength(32);
+            e.Property(x => x.RedeemedAtUtc).HasColumnName("redeemed_at_utc");
+        });
+
+        // 17. email_otp_codes (Mã OTP xác thực đăng ký & khôi phục mật khẩu)
+        mb.Entity<EmailOtpCode>(e =>
+        {
+            e.ToTable("email_otp_codes");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.Email).HasColumnName("email").HasMaxLength(120).IsRequired();
+            e.Property(x => x.Purpose).HasColumnName("purpose").HasMaxLength(24).IsRequired();
+            e.Property(x => x.Code).HasColumnName("code").HasMaxLength(12).IsRequired();
+            e.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            e.Property(x => x.IsUsed).HasColumnName("is_used");
+            e.Property(x => x.Attempts).HasColumnName("attempts");
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
         });
     }
 }

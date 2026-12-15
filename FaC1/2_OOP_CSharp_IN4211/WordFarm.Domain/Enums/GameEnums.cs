@@ -16,7 +16,8 @@ public enum HeroRole
     Alchemist = 6,  // Giả Kim Sư: cấm Bí Ngô, tủ Cà Chua, gắn Axit & nổ lan
     Cleric = 7,     // Mục Sư: cấm Cà Rốt, tủ Dưa Hấu, giải độc & hồi máu
     Blacksmith = 8, // Thợ Rèn: cấm Cà Rốt, tủ Bí Ngô, phá giáp & rèn khiên
-    Bard = 9        // Nhạc Công: cấm Khoai Tây, tủ Cà Rốt, +10s lượt & +20% Vàng/EXP
+    Bard = 9,       // Nhạc Công: cấm Khoai Tây, tủ Cà Rốt, +10s lượt & +20% Vàng/EXP
+    Gundam = 10     // Cơ Giáp Gundam: Súng Beam tầm xa + Đao Beam phá giáp & Khiên Năng Lượng
 }
 
 /// <summary>Trạng thái vòng đời của 1 ô đất Nông Trại (State Machine chuẩn Câu 2 IN4211).</summary>

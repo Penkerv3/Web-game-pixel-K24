@@ -15,6 +15,21 @@ public interface IUserRepository
     Task AddAsync(User user, CancellationToken ct = default);
     Task AddRefreshTokenAsync(RefreshToken token, CancellationToken ct = default);
     Task<RefreshToken?> FindRefreshTokenAsync(string token, CancellationToken ct = default);
+    Task RevokeAllRefreshTokensAsync(Guid userId, CancellationToken ct = default);
+}
+
+public interface ICloudStateRepository
+{
+    Task<PlayerCloudState?> GetByUserIdAsync(Guid userId, CancellationToken ct = default);
+    Task AddAsync(PlayerCloudState state, CancellationToken ct = default);
+}
+
+public interface ISessionManager
+{
+    Task<Guid> AcquireSessionAsync(Guid userId, string username, string deviceLabel, string ipAddress, CancellationToken ct = default);
+    Task<bool> ValidateSessionAsync(Guid userId, Guid sessionId, CancellationToken ct = default);
+    Task<bool> TouchHeartbeatAsync(Guid userId, Guid sessionId, CancellationToken ct = default);
+    Task RevokeSessionAsync(Guid userId, Guid? sessionId = null, CancellationToken ct = default);
 }
 
 public interface IHeroRepository
@@ -67,6 +82,6 @@ public interface IPasswordHasher
 /// <summary>Giao diện ký & xác thực JWT Access Token + Refresh Token.</summary>
 public interface IJwtTokenService
 {
-    string GenerateAccessToken(User user, HeroProfile profile);
+    string GenerateAccessToken(User user, HeroProfile profile, Guid? sessionId = null);
     string GenerateRefreshTokenValue();
 }

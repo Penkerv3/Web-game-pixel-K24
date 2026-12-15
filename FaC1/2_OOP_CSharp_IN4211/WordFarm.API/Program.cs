@@ -9,20 +9,33 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.EntityFrameworkCore;
 using WordFarm.API.Middleware;
+using WordFarm.API.Services;
 using WordFarm.Infrastructure.Persistence;
 using WordFarm.Infrastructure.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Nạp dịch vụ lõi (Clean Architecture DI + PostgreSQL + Cache-Aside)
+// 1. Nạp dịch vụ lõi (Clean Architecture DI + PostgreSQL + Cache-Aside + Live Server Log Buffer)
+var serverLogBuffer = new ServerLogBuffer();
+builder.Services.AddSingleton(serverLogBuffer);
+builder.Logging.AddProvider(new ServerLogBufferLoggerProvider(serverLogBuffer));
 builder.Services.AddWordFarmCore(builder.Configuration);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// 2. Cấu hình CORS cho FrontEnd React Vite (Môn 1)
+// 2. Cấu hình CORS cho FrontEnd React Vite (Local + biến môi trường VPS: Cors__AllowedOrigins)
+var defaultOrigins = new[]
+{
+    "http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176",
+    "http://127.0.0.1:5173", "http://127.0.0.1:5174", "http://127.0.0.1:5175", "http://127.0.0.1:5176"
+};
+var extraOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? "")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+var allowedOrigins = defaultOrigins.Concat(extraOrigins).Distinct().ToArray();
+
 builder.Services.AddCors(opt => opt.AddPolicy("PixelFrontEnd", p =>
-    p.WithOrigins("http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176", "http://127.0.0.1:5173", "http://127.0.0.1:5174", "http://127.0.0.1:5175", "http://127.0.0.1:5176")
+    p.WithOrigins(allowedOrigins)
      .AllowAnyHeader().AllowAnyMethod()));
 
 // 3. Cấu hình Rate Limiter chống spam đăng nhập Brute-Force (429 Too Many Requests)
@@ -34,6 +47,8 @@ builder.Services.AddRateLimiter(opt =>
 
 // 4. Xác thực JWT Bearer Stateless (ClockSkew = Zero)
 var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "WordFarm_Pixel2DST_SuperSecretKey_IN4533_IN4211_2026_Min32Chars!";
+builder.Services.AddSingleton<EmailOtpService>();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(opt =>
     {
@@ -60,29 +75,116 @@ using (var scope = app.Services.CreateScope())
     {
         try
         {
+            static async Task ExecSqlAsync(DbContext ctx, string sql)
+            {
+                var conn = ctx.Database.GetDbConnection();
+                var wasClosed = conn.State != System.Data.ConnectionState.Open;
+                if (wasClosed) await conn.OpenAsync();
+                try
+                {
+                    await using var cmd = conn.CreateCommand();
+                    cmd.CommandText = sql;
+                    await cmd.ExecuteNonQueryAsync();
+                }
+                finally
+                {
+                    if (wasClosed) await conn.CloseAsync();
+                }
+            }
+
             await db.Database.EnsureCreatedAsync();
             if (db.Database.IsNpgsql())
             {
                 var hasOldSchema = await db.Database.SqlQueryRaw<int>(
                     "SELECT CASE WHEN EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='farm_plots') AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='farm_plots' AND column_name='user_id') THEN 1 ELSE 0 END AS \"Value\"").FirstAsync();
                 if (hasOldSchema == 1)
-                    await db.Database.ExecuteSqlRawAsync("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+                    await ExecSqlAsync(db, "DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
 
                 var dbDir = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "3_BackEnd_IN4533", "database"));
-                foreach (var sqlFile in new[] { "01_schema_full.sql", "02_seed_catalogs_and_100_vocab.sql" })
+                foreach (var sqlFile in new[] { "01_schema_full.sql", "02_seed_catalogs_and_100_vocab.sql", "05_cloud_save_and_single_session.sql" })
                 {
                     var sqlPath = Path.Combine(dbDir, sqlFile);
                     if (!File.Exists(sqlPath)) continue;
                     var sqlText = await File.ReadAllTextAsync(sqlPath);
-                    try { await db.Database.ExecuteSqlRawAsync(sqlText); }
+                    try { await ExecSqlAsync(db, sqlText); }
                     catch (Exception schemaEx) { Console.WriteLine($"[DB {sqlFile}] {schemaEx.Message}"); }
                 }
-                await db.Database.ExecuteSqlRawAsync(@"
+                await ExecSqlAsync(db, @"
                     ALTER TABLE hero_profiles ADD COLUMN IF NOT EXISTS unlocked_roles_json TEXT NOT NULL DEFAULT '[""Farmer""]';
+                    ALTER TABLE hero_profiles ALTER COLUMN loadout_json DROP DEFAULT;
                     ALTER TABLE hero_profiles ALTER COLUMN loadout_json TYPE TEXT USING loadout_json::text;
+                    ALTER TABLE hero_profiles ALTER COLUMN loadout_json SET DEFAULT '[""carrot"",""tomato"",""potato""]';
+                    ALTER TABLE hero_profiles ALTER COLUMN active_bag_json DROP DEFAULT;
                     ALTER TABLE hero_profiles ALTER COLUMN active_bag_json TYPE TEXT USING active_bag_json::text;
+                    ALTER TABLE hero_profiles ALTER COLUMN active_bag_json SET DEFAULT '[]';
+                    ALTER TABLE hero_profiles DROP CONSTRAINT IF EXISTS hero_profiles_role_check;
+                    ALTER TABLE hero_profiles ADD CONSTRAINT hero_profiles_role_check
+                      CHECK (role IN ('Farmer','Ranger','Assassin','Paladin','Mage','Trapper','Alchemist','Cleric','Blacksmith','Bard','Gundam'));
+                    ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS session_id UUID NULL;
+                    CREATE TABLE IF NOT EXISTS player_cloud_states (
+                        user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        state_version BIGINT NOT NULL DEFAULT 1,
+                        state_json TEXT NOT NULL DEFAULT '{}',
+                        updated_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                    );
+                    CREATE TABLE IF NOT EXISTS active_sessions (
+                        user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        session_id UUID NOT NULL,
+                        username VARCHAR(32) NOT NULL DEFAULT '',
+                        device_label VARCHAR(128) NOT NULL DEFAULT 'Web Browser',
+                        ip_address VARCHAR(64) NOT NULL DEFAULT '',
+                        created_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                        last_heartbeat_utc TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                        expires_at_utc TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '6 hours')
+                    );
+                    CREATE TABLE IF NOT EXISTS game_admin_configs (
+                        config_key VARCHAR(32) PRIMARY KEY,
+                        config_json TEXT NOT NULL DEFAULT '{}',
+                        updated_by VARCHAR(32) NOT NULL DEFAULT 'system',
+                        updated_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                    );
+                    CREATE TABLE IF NOT EXISTS admin_audit_logs (
+                        id UUID PRIMARY KEY,
+                        admin_username VARCHAR(32) NOT NULL DEFAULT '',
+                        action VARCHAR(48) NOT NULL DEFAULT '',
+                        target VARCHAR(64) NOT NULL DEFAULT '',
+                        summary TEXT NOT NULL DEFAULT '',
+                        ip_address VARCHAR(64) NOT NULL DEFAULT '',
+                        created_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                    );
+                    CREATE INDEX IF NOT EXISTS ix_admin_audit_logs_created ON admin_audit_logs (created_at_utc DESC);
+                    CREATE TABLE IF NOT EXISTS gift_codes (
+                        code VARCHAR(32) PRIMARY KEY,
+                        gold_reward INT NOT NULL DEFAULT 0,
+                        item_code VARCHAR(48) NULL,
+                        item_qty INT NOT NULL DEFAULT 0,
+                        max_uses INT NOT NULL DEFAULT 100,
+                        used_count INT NOT NULL DEFAULT 0,
+                        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                        note VARCHAR(200) NOT NULL DEFAULT '',
+                        expires_at_utc TIMESTAMPTZ NULL,
+                        created_by VARCHAR(32) NOT NULL DEFAULT 'admin',
+                        created_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                    );
+                    CREATE TABLE IF NOT EXISTS gift_code_redemptions (
+                        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        code VARCHAR(32) NOT NULL REFERENCES gift_codes(code) ON DELETE CASCADE,
+                        redeemed_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                        PRIMARY KEY (user_id, code)
+                    );
+                    ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(120) NULL;
+                    CREATE TABLE IF NOT EXISTS email_otp_codes (
+                        id UUID PRIMARY KEY,
+                        email VARCHAR(120) NOT NULL,
+                        purpose VARCHAR(24) NOT NULL DEFAULT 'REGISTER',
+                        code VARCHAR(12) NOT NULL,
+                        expires_at_utc TIMESTAMPTZ NOT NULL,
+                        is_used BOOLEAN NOT NULL DEFAULT FALSE,
+                        attempts INT NOT NULL DEFAULT 0,
+                        created_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                    );
                 ");
-                await db.Database.ExecuteSqlRawAsync(@"
+                await ExecSqlAsync(db, @"
                     ALTER TABLE crop_catalog DROP CONSTRAINT IF EXISTS crop_catalog_crop_key_check;
                     ALTER TABLE crop_catalog ADD CONSTRAINT crop_catalog_crop_key_check
                       CHECK (crop_key IN ('carrot','tomato','potato','watermelon','pumpkin','corn','broccoli','eggplant','berry','beetroot','grape'));
@@ -96,7 +198,65 @@ using (var scope = app.Services.CreateScope())
                     ON CONFLICT (crop_key) DO NOTHING;
                 ");
             }
+            else
+            {
+                await ExecSqlAsync(db, @"
+                    CREATE TABLE IF NOT EXISTS game_admin_configs (
+                        config_key TEXT PRIMARY KEY,
+                        config_json TEXT NOT NULL DEFAULT '{}',
+                        updated_by TEXT NOT NULL DEFAULT 'admin',
+                        updated_at_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    );
+                    CREATE TABLE IF NOT EXISTS admin_audit_logs (
+                        id TEXT PRIMARY KEY,
+                        admin_username TEXT NOT NULL DEFAULT 'admin',
+                        action TEXT NOT NULL DEFAULT 'ACTION',
+                        target TEXT NOT NULL DEFAULT '',
+                        summary TEXT NOT NULL DEFAULT '',
+                        ip_address TEXT NOT NULL DEFAULT '',
+                        created_at_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    );
+                    CREATE TABLE IF NOT EXISTS gift_codes (
+                        code TEXT PRIMARY KEY,
+                        gold_reward INTEGER NOT NULL DEFAULT 0,
+                        item_code TEXT NULL,
+                        item_qty INTEGER NOT NULL DEFAULT 0,
+                        max_uses INTEGER NOT NULL DEFAULT 100,
+                        used_count INTEGER NOT NULL DEFAULT 0,
+                        is_active INTEGER NOT NULL DEFAULT 1,
+                        note TEXT NOT NULL DEFAULT '',
+                        expires_at_utc TEXT NULL,
+                        created_by TEXT NOT NULL DEFAULT 'admin',
+                        created_at_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    );
+                    CREATE TABLE IF NOT EXISTS gift_code_redemptions (
+                        user_id TEXT NOT NULL,
+                        code TEXT NOT NULL,
+                        redeemed_at_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        PRIMARY KEY (user_id, code)
+                    );
+                    CREATE TABLE IF NOT EXISTS email_otp_codes (
+                        id TEXT PRIMARY KEY,
+                        email TEXT NOT NULL,
+                        purpose TEXT NOT NULL DEFAULT 'REGISTER',
+                        code TEXT NOT NULL,
+                        expires_at_utc TEXT NOT NULL,
+                        is_used INTEGER NOT NULL DEFAULT 0,
+                        attempts INTEGER NOT NULL DEFAULT 0,
+                        created_at_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    );
+                ");
+                try { await ExecSqlAsync(db, "ALTER TABLE users ADD COLUMN email TEXT NULL;"); } catch { }
+            }
             await VocabDbSeeder.SeedAsync(db);
+
+            // Áp dụng cấu hình cân bằng Live từ Admin Dashboard ngay khi khởi động Server!
+            var liveCfg = await db.GameAdminConfigs.AsNoTracking().FirstOrDefaultAsync(x => x.ConfigKey == "global");
+            if (liveCfg != null && !string.IsNullOrWhiteSpace(liveCfg.ConfigJson))
+            {
+                WordFarm.Domain.ValueObjects.GameCatalogs.ApplyLiveAdminConfigJson(liveCfg.ConfigJson);
+                serverLogBuffer.Add("INFO", "CONFIG", $"Đã nạp Live Admin Config (cập nhật bởi {liveCfg.UpdatedBy}) vào GameCatalogs.");
+            }
 
             // Tự động tạo tài khoản Full Tính Năng (thaihiep / hiep123) trong PostgreSQL wordfarm_db
             var existingFull = await db.Users.FirstOrDefaultAsync(u => u.Username.ToLower() == "thaihiep");
@@ -114,7 +274,7 @@ using (var scope = app.Services.CreateScope())
                 fullHero.AddGold(99679); // 320 + 99679 = 99,999G
                 fullHero.AddExp(950);    // Lv.10, 50 EXP
                 for (int st = 1; st < 25; st++) fullHero.UnlockNextStage(st); // Mở đủ 25 màn
-                fullHero.SetUnlockedRolesJson("[\"Farmer\",\"Ranger\",\"Assassin\",\"Paladin\",\"Mage\",\"Trapper\",\"Alchemist\",\"Cleric\",\"Blacksmith\",\"Bard\"]");
+                fullHero.SetUnlockedRolesJson("[\"Farmer\",\"Ranger\",\"Assassin\",\"Paladin\",\"Mage\",\"Trapper\",\"Alchemist\",\"Cleric\",\"Blacksmith\",\"Bard\",\"Gundam\"]");
                 fullHero.SetLoadoutJson("[\"pumpkin\",\"watermelon\",\"potato\"]");
                 fullHero.SetActiveBagJson("[\"angel_wings_elixir\",\"crimson_fire_bomb\",\"piercing_arrow\",\"frost_freeze_vial\",\"blood_rage_flask\",\"master_quill_ink\"]");
 
@@ -146,8 +306,10 @@ app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors("PixelFrontEnd");
 app.UseRateLimiter();
+app.UseMiddleware<RequestLoggingMiddleware>();   // Ghi nhận toàn bộ HTTP Request vào Live Server Log Buffer
 app.UseMiddleware<GlobalExceptionMiddleware>(); // Bắt mọi lỗi Domain -> RFC 9457
 app.UseAuthentication();
+app.UseMiddleware<SingleSessionMiddleware>(); // Kiểm soát 1 phiên đăng nhập duy nhất (đá phiên cũ!)
 app.UseAuthorization();
 app.MapControllers();
 
